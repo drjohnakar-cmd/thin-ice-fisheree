@@ -16,3 +16,9 @@ Railway'deki küçük başlatıcı bu deponun belirli bir commit'ini indirip ça
 ## Yerelde dene
     THIN_ICE_BASE=file://$PWD/ THIN_ICE_DATA=. PORT=3000 bun railway/server.ts
 Dockerfile ile başka bir yerde de çalışır; `/data` kalıcı bir birim olmalı.
+
+## Efsane balıklar ve av kartları
+
+- Her gölün bir efsanesi var. Bazı günlerde ortaya çıkar, ilk yakalayan alır ve göldeki herkese duyurulur.
+- Her avın kartı `/c/<numara>` adresinde. Resmi sunucu `@napi-rs/canvas` ile çizer (`/c/<numara>.png`); çizim kodu `wwwroot/index.html` içindeki `art:start` bölümünde.
+- Yazı tipleri `fonts/` içinde: Alfa Slab One ve VT323 (ikisi de SIL Open Font License).

@@ -13,8 +13,18 @@ const load = async (f: string) => {
 const PAGE = await (await load("wwwroot/index.html")).text();
 const card = new Uint8Array(await (await load("wwwroot/card.jpg")).arrayBuffer());
 const block = PAGE.slice(PAGE.indexOf("/* shared:start"), PAGE.indexOf("/* shared:end"));
-const S = new Function(block + ";return{clamp,SP,LV,SPK,SHAPE,LN,HOME,HX,DAY,GAP,roundSeed,eventSeed,spotsFor,eventFor,eventLive,rollFish,rollMystery,rarity,levelOf,cleanName,inches}")();
-const { SP, LV, SPK, DAY, GAP } = S, LAKES = LV.length;
+const S = new Function(block + ";return{clamp,SP,LV,SPK,SHAPE,LN,HOME,HX,DAY,GAP,roundSeed,eventSeed,spotsFor,eventFor,eventLive,rollFish,rollMystery,rarity,levelOf,cleanName,inches,LEG,RAR,spoken,titleOf}")();
+const { SP, LV, SPK, LEG, DAY, GAP } = S, LAKES = LV.length;
+
+/* ---------- catch cards, drawn with the page's own art code ---------- */
+let cards: any = null;
+try {
+  const C = (globalThis as any).__canvas ?? await import("@napi-rs/canvas");
+  for (const [f, n] of [["AlfaSlabOne", "Slab"], ["Pixel", "Pixel"], ["PixelExt", "PixelExt"]]) C.GlobalFonts.register(Buffer.from(await (await load(`fonts/${f}.ttf`)).arrayBuffer()), n);
+  const art = PAGE.slice(PAGE.indexOf("/* art:start"), PAGE.indexOf("/* art:end"));
+  const paint = new Function(block + ";let g;" + art + ";return cardArt")();
+  cards = (q: any) => { const c = C.createCanvas(1200, 630); paint(c.getContext("2d"), (w: number, h: number) => C.createCanvas(w, h), q); return c.encodeSync("png"); };
+} catch (e) { console.error("Catch cards are off", e); }
 
 /* ---------- storage ---------- */
 const dir = Bun.env.RAILWAY_VOLUME_MOUNT_PATH || Bun.env.THIN_ICE_DATA || "";
@@ -30,6 +40,8 @@ CREATE TABLE IF NOT EXISTS junk(pid TEXT NOT NULL, j INTEGER NOT NULL, n INTEGER
 CREATE TABLE IF NOT EXISTS catches(id INTEGER PRIMARY KEY, pid TEXT NOT NULL, s TEXT NOT NULL, v TEXT NOT NULL, w REAL NOT NULL, lake INTEGER NOT NULL, rd INTEGER NOT NULL, at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS catch_rec ON catches(s,w); CREATE INDEX IF NOT EXISTS catch_lake ON catches(lake,s,w); CREATE INDEX IF NOT EXISTS catch_at ON catches(at);
 CREATE TABLE IF NOT EXISTS awards(id INTEGER PRIMARY KEY, rd INTEGER NOT NULL, lake INTEGER NOT NULL, kind TEXT NOT NULL, pid TEXT NOT NULL, detail TEXT NOT NULL, at INTEGER NOT NULL);`);
+for (const t of ["ALTER TABLE species ADD COLUMN cid INTEGER", "ALTER TABLE catches ADD COLUMN rec TEXT", "ALTER TABLE catches ADD COLUMN pb INTEGER"]) try { db.exec(t); } catch { /* already there */ }
+db.exec("UPDATE species SET cid=(SELECT id FROM catches c WHERE c.pid=species.pid AND c.s=species.s AND c.v=species.v AND c.w=species.best ORDER BY id LIMIT 1) WHERE cid IS NULL");
 db.query("DELETE FROM players WHERE fish=0 AND seen<?").run(Date.now() - 30 * 864e5);
 const Q = {
   byKey: db.query("SELECT * FROM players WHERE kh=?"), byId: db.query("SELECT * FROM players WHERE id=?"),
@@ -37,12 +49,13 @@ const Q = {
   seen: db.query("UPDATE players SET name=?,color=?,seen=? WHERE id=?"),
   gain: db.query("UPDATE players SET xp=xp+?,fish=fish+?,lb=lb+? WHERE id=?"),
   xp: db.query("SELECT xp FROM players WHERE id=?"),
-  sp: db.query("SELECT s,v,n,best,lake,at FROM species WHERE pid=?"), best: db.query("SELECT MAX(best) b FROM species WHERE pid=? AND s=?"),
-  spUp: db.query("INSERT INTO species(pid,s,v,n,best,lake,at) VALUES(?1,?2,?3,1,?4,?5,?6) ON CONFLICT(pid,s,v) DO UPDATE SET n=n+1, lake=CASE WHEN ?4>best THEN ?5 ELSE lake END, at=CASE WHEN ?4>best THEN ?6 ELSE at END, best=MAX(best,?4)"),
+  sp: db.query("SELECT s,v,n,best,lake,at,cid FROM species WHERE pid=?"), best: db.query("SELECT MAX(best) b FROM species WHERE pid=? AND s=?"),
+  spUp: db.query("INSERT INTO species(pid,s,v,n,best,lake,at,cid) VALUES(?1,?2,?3,1,?4,?5,?6,?7) ON CONFLICT(pid,s,v) DO UPDATE SET n=n+1, lake=CASE WHEN ?4>best THEN ?5 ELSE lake END, at=CASE WHEN ?4>best THEN ?6 ELSE at END, cid=CASE WHEN ?4>best THEN ?7 ELSE cid END, best=MAX(best,?4)"),
   has: db.query("SELECT 1 FROM species WHERE pid=? AND s=? AND v=?"),
   jk: db.query("SELECT j,n FROM junk WHERE pid=?"), hasJ: db.query("SELECT 1 FROM junk WHERE pid=? AND j=?"),
   jkUp: db.query("INSERT INTO junk VALUES(?,?,1) ON CONFLICT(pid,j) DO UPDATE SET n=n+1"),
-  catchIn: db.query("INSERT INTO catches(pid,s,v,w,lake,rd,at) VALUES(?,?,?,?,?,?,?)"),
+  catchIn: db.query("INSERT INTO catches(pid,s,v,w,lake,rd,at,rec,pb) VALUES(?,?,?,?,?,?,?,?,?)"),
+  one: db.query("SELECT c.*,p.name,p.color FROM catches c JOIN players p ON p.id=c.pid WHERE c.id=?"),
   recLake: db.query("SELECT MAX(w) w, COUNT(*) n FROM catches WHERE lake=? AND s=?"), recAll: db.query("SELECT MAX(w) w FROM catches WHERE s=?"),
   earn: db.query("UPDATE players SET earned=earned+? WHERE id=?"), resc: db.query("UPDATE players SET rescues=rescues+1,xp=xp+30 WHERE id=?"),
   award: db.query("INSERT INTO awards(rd,lake,kind,pid,detail,at) VALUES(?,?,?,?,?,?)"),
@@ -65,11 +78,11 @@ const ipOf = (q: Request) => q.headers.get("x-real-ip") || (q.headers.get("x-for
 /* ---------- rounds and issued fish ---------- */
 const SHIFT = TEST ? Number(Bun.env.THIN_ICE_SHIFT || 0) : 0;
 const clock = () => { const s = (Date.now() + SHIFT) / 1000, rd = Math.floor(s / (DAY + GAP)); return { rd, T: s - rd * (DAY + GAP) }; };
-type Issue = { rd: number, lake: number, sid: string, f: Map<string, any>, n: number, ev: Set<number>, last: number, start: number, v: number, saved: number };
+type Issue = { rd: number, lake: number, sid: string, f: Map<string, any>, n: number, ev: Set<number>, leg?: boolean, last: number, start: number, v: number, saved: number };
 const issues = new Map<string, Issue>();
 const spotCache = new Map<string, any>();
 const spots = (lake: number, rd: number) => { const k = lake + ":" + rd; if (!spotCache.has(k)) { if (spotCache.size > 40) spotCache.clear(); spotCache.set(k, S.spotsFor(lake, S.roundSeed(lake, rd))); } return spotCache.get(k); };
-const wire = (id: string, f: any) => f.my ? [id, -1, f.pull, f.hx, f.l] : [id, SPK.indexOf(f.s), f.w, f.hx, f.l, f.v];
+const wire = (id: string, f: any) => f.my ? [id, f.leg ? -2 : -1, f.pull, f.hx, f.l] : [id, SPK.indexOf(f.s), f.w, f.hx, f.l, f.v];
 const give = (is: Issue, f: any) => { const id = (is.n++).toString(36) + "." + is.sid; is.f.set(id, f); return wire(id, f); };
 function issue(pid: string, lake: number, rd: number) {
   let is = issues.get(pid);
@@ -81,6 +94,23 @@ function issue(pid: string, lake: number, rd: number) {
   return { is, list };
 }
 setInterval(() => { const { rd } = clock(); for (const [k, v] of issues) if (v.rd < rd) issues.delete(k); }, 60000);
+
+/* ---------- legends: at most one per lake per day, and only the first angler to land it gets it ---------- */
+const legs = new Map<string, any>();
+function legend(lake: number, rd: number) {
+  const k = rd + ":" + lake; if (legs.has(k)) return legs.get(k); if (legs.size > 60) legs.clear();
+  const h = spots(lake, rd)[Math.floor(Math.random() * 10)], z = LEG[lake], u = Math.random();
+  const g = TEST || Math.random() < .35 ? { from: TEST ? 0 : 50 + Math.random() * 190, l: h.l, hx: Math.round(h.x), w: Math.round((z.w[0] + (z.w[1] - z.w[0]) * u) * 100) / 100, out: false, got: false } : null;
+  legs.set(k, g); return g;
+}
+const legFish = (lake: number, g: any) => ({ my: 1, leg: 1, s: "leg" + lake, v: "", w: g.w, pull: g.w, hx: g.hx, l: g.l, ref: g });
+function legendTick(rd: number, T: number) {
+  if (T >= DAY - 30) return;
+  for (let lake = 0; lake < LAKES; lake++) {
+    if (!rooms.some(r => r.lake === lake && r.rd === rd)) continue; const g = legend(lake, rd); if (!g || g.out || T < g.from) continue; g.out = true;
+    for (const r of rooms) if (r.lake === lake) for (const w of r.ps.values()) { const is = issues.get(w.data.pid); if (is && is.rd === rd && is.lake === lake && !is.leg) { is.leg = true; put(w, JSON.stringify({ t: "evf", k: -1, f: [give(is, legFish(lake, g))] })); } }
+  }
+}
 
 let rooms: any[] = [], total = 0;
 const put = (ws: any, t: string) => { if (ws.getBufferedAmount() > 600000) ws.terminate(); else ws.send(t); };
@@ -95,10 +125,10 @@ const land = db.transaction((d: any, is: Issue, f: any, rd: number) => {
   if (f.j != null) { const neu = !Q.hasJ.get(pid, f.j); Q.jkUp.run(pid, f.j); const xp = neu ? 40 : 15; Q.gain.run(xp, 0, 0, pid); is.v += 40; return { j: f.j, neu, xp, rar: 1 }; }
   const neu = !Q.has.get(pid, f.s, f.v), old = (Q.best.get(pid, f.s) as any)?.b ?? 0, pb = f.w > old;
   const L: any = Q.recLake.get(d.room.lake, f.s), G: any = Q.recAll.get(f.s), rec = L.n >= 5 && f.w > L.w ? (f.w > G.w ? "world" : "lake") : "";
-  const rar = S.rarity(f.s, f.v, f.w), xp = 10 + [0, 6, 30, 90][rar] + Math.round(20 * Math.min(1.5, f.w / SP[f.s].w[1])) + (neu ? 60 : pb ? 20 : 0) + (rec ? 80 : 0);
-  Q.catchIn.run(pid, f.s, f.v, f.w, d.room.lake, rd, at); Q.spUp.run(pid, f.s, f.v, f.w, d.room.lake, at); Q.gain.run(xp, 1, f.w, pid);
-  is.v += 10 + f.w * SP[f.s].p + (f.v ? 60 : 0); if (f.v) is.v += 60;
-  return { s: f.s, v: f.v, w: f.w, rar, xp, neu, pb: pb && old > 0, rec };
+  const rar = S.rarity(f.s, f.v, f.w), xp = 10 + [0, 6, 30, 90, 400][rar] + Math.round(20 * Math.min(1.5, f.w / SP[f.s].w[1])) + (neu ? 60 : pb ? 20 : 0) + (rec ? 80 : 0);
+  const cid = Number(Q.catchIn.run(pid, f.s, f.v, f.w, d.room.lake, rd, at, rec, pb && old > 0 ? 1 : 0).lastInsertRowid); Q.spUp.run(pid, f.s, f.v, f.w, d.room.lake, at, cid); Q.gain.run(xp, 1, f.w, pid);
+  is.v += 10 + f.w * SP[f.s].p + (f.v ? 60 : 0); if (f.v) is.v += 60; if (f.leg) is.v += 200;
+  return { s: f.s, v: f.v, w: f.w, rar, xp, neu, pb: pb && old > 0, rec, cid };
 });
 function command(ws: any, j: any) {
   const d = ws.data, r = d.room, { rd, T } = clock(), now = Date.now();
@@ -109,7 +139,8 @@ function command(ws: any, j: any) {
     d.pid = id; d.name = name; d.s.pid = id; (d.c ??= {}).pid = id; return sendMe(ws);
   }
   if (!d.pid) return;
-  if (j.q === "start") { const { is, list } = issue(d.pid, r.lake, rd); resOf(r, rd); return put(ws, JSON.stringify({ t: "fish", rd, sid: is.sid, f: list, big: r.big })); }
+  if (j.q === "start") { const { is, list } = issue(d.pid, r.lake, rd); resOf(r, rd); const g = legend(r.lake, rd); if (g && g.out && !g.got && !is.leg) { is.leg = true; list.push(give(is, legFish(r.lake, g))); }
+    return put(ws, JSON.stringify({ t: "fish", rd, sid: is.sid, f: list.filter(q => { const f = is.f.get(q[0]); return !f.ref || !f.ref.got; }), big: r.big })); }
   const is = issues.get(d.pid); if (!is || is.lake !== r.lake) { if (j.q === "land") put(ws, JSON.stringify({ t: "got", id: j.id, ok: false })); return; }
   if (j.q === "event") {
     const k = Number(j.k); if (!Number.isInteger(k) || is.rd !== rd || is.ev.has(k) || !(S.eventLive(k, T, DAY) || S.eventLive(k, T + 1.5, DAY))) return;
@@ -121,8 +152,9 @@ function command(ws: any, j: any) {
   if (j.q === "land") {
     const f = is.f.get(j.id); if (f?.done) return put(ws, JSON.stringify(f.done));
     const x = d.s.x, need = 700 + (f ? Math.min(2600, (f.my ? f.pull : f.w) * 130) : 0);
-    const why = !f ? "unknown" : is.rd !== rd || T > DAY + 4 ? "late" : !f.hook || now - f.hook < need ? "fast" : now - is.last < 1500 ? "rate" : now < (d.sus || 0) ? "moved" : d.s.l !== f.l || Math.abs(x - f.hx) > 1500 ? "far" : "";
+    const why = !f ? "unknown" : f.ref?.got ? "gone" : is.rd !== rd || T > DAY + 4 ? "late" : !f.hook || now - f.hook < need ? "fast" : now - is.last < 1500 ? "rate" : now < (d.sus || 0) ? "moved" : d.s.l !== f.l || Math.abs(x - f.hx) > 1500 ? "far" : "";
     if (why && !(TEST && (why === "moved" || why === "far"))) { console.warn("land refused", why, d.pid); return put(ws, JSON.stringify({ t: "got", id: j.id, ok: false, why })); }
+    if (f.ref) f.ref.got = true;
     is.last = now; const g = land(d, is, f, rd), add: any[] = [];
     if (!f.my && !f.ev) add.push(give(is, S.rollFish(Math.random, r.lake, f.l, spots(r.lake, rd), f.s, f.a, f.b)));
     f.done = { t: "got", id: j.id, ok: true, my: f.my ? 1 : 0, ...g }; put(ws, JSON.stringify({ ...f.done, add })); sendMe(ws);
@@ -131,7 +163,8 @@ function command(ws: any, j: any) {
     const c = { n: d.name, pid: d.pid, s: g.s, v: g.v, w: g.w, rar: g.rar, at: now };
     if (!r.big || g.w > r.big.w) { r.big = c; tell(r, { t: "big", ...c }); }
     const ratio = (q: any) => q.rar * 10 + q.w / SP[q.s].w[1]; if (!r.rare || ratio(c) > ratio(r.rare)) r.rare = c;
-    if (g.rec) tell(r, { t: "news", k: g.rec, n: d.name, s: g.s, v: g.v, w: g.w }, ws); else if (g.rar >= 3) tell(r, { t: "news", n: d.name, s: g.s, v: g.v, w: g.w }, ws);
+    if (f.leg) { for (const q of rooms) if (q.lake === r.lake) tell(q, { t: "legdone", lake: r.lake, pid: d.pid, n: d.name, w: g.w }); }
+    else if (g.rec) tell(r, { t: "news", k: g.rec, n: d.name, s: g.s, v: g.v, w: g.w }, ws); else if (g.rar >= 3) tell(r, { t: "news", n: d.name, s: g.s, v: g.v, w: g.w }, ws);
     return;
   }
   if (j.q === "home") {
@@ -156,7 +189,16 @@ function sunset(r: any, rd: number) {
 /* ---------- web ---------- */
 const html = (o: string) => PAGE.replace("</title>", `</title>
 <meta name="description" content="${ABOUT}"><meta property="og:type" content="website"><meta property="og:url" content="${o}/"><meta property="og:title" content="Thin Ice Fisheree"><meta property="og:description" content="${ABOUT}"><meta property="og:image" content="${o}/card.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Thin Ice Fisheree"><meta name="twitter:description" content="${ABOUT}"><meta name="twitter:image" content="${o}/card.jpg">`);
-const cache = new Map<string, Uint8Array>();
+const cache = new Map<string, Uint8Array>(), drawn = new Map<number, any>();
+const originOf = (q: Request) => { const h = q.headers.get("host") || ""; return /^[\w.:-]+$/.test(h) ? (q.headers.get("x-forwarded-proto") === "https" ? "https://" : "http://") + h : ""; };
+const esc = (t: string) => t.replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const facts = (c: any) => ({ s: c.s, v: c.v, w: c.w, lake: c.lake, name: S.cleanName(c.name), color: c.color, rar: S.rarity(c.s, c.v, c.w), rec: c.rec || "", pb: !!c.pb, date: new Date(c.at).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "long", day: "numeric", year: "numeric" }) });
+function cardPage(c: any, o: string) {
+  const f = facts(c), leg = SP[c.s].leg != null, t = esc(`${f.name} landed ${leg ? SP[c.s].n : "a " + c.w.toFixed(1) + " lb " + S.spoken(c.s, c.v)}`), d = esc(`${LV[c.lake].n}, ${f.date}. Think you can beat it? Play free in your browser.`), u = `${o}/c/${c.id}`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${t}</title><meta name="description" content="${d}"><meta property="og:type" content="website"><meta property="og:url" content="${u}"><meta property="og:title" content="${t}"><meta property="og:description" content="${d}"><meta property="og:image" content="${u}.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${t}"><meta name="twitter:description" content="${d}"><meta name="twitter:image" content="${u}.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow:wght@500;700&display=swap"><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#10223a;color:#f4f8fa;font:500 18px/1.5 Barlow,sans-serif;display:grid;align-content:center;justify-items:center;gap:22px;padding:20px 16px;text-align:center}img{width:min(1000px,100%);height:auto;border-radius:8px;display:block}h1{font:400 clamp(26px,5vw,42px)/1.1 "Alfa Slab One",serif;margin:0}p{margin:0}a{background:#ff6a1f;color:#1c0d02;font-weight:700;font-size:21px;padding:15px 30px;border-radius:6px;text-decoration:none;box-shadow:0 5px 0 #a83a05}</style></head>
+<body><img src="${u}.png" width="1200" height="630" alt="${t}"><h1>${t}</h1><p>${d}</p><a href="/">Go fishing</a></body></html>`;
+}
 const KEYS = new Set("n c rd x l y f m w r hd lb cp sn tp oh bk ch v a pt lc rc".split(" "));
 const json = (o: any, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
 
@@ -173,7 +215,7 @@ Bun.serve({
       return srv.upgrade(q, { data: { lake, ip: ipOf(q) } } as any) ? undefined : new Response("", { status: 400 });
     }
     if (p === "/health") return new Response("ok");
-    if (p === "/api/lakes") { const c = Array(LAKES).fill(0); for (const r of rooms) c[r.lake] += r.ps.size; return json({ now: Date.now() + SHIFT, lakes: c, saved: !temp }); }
+    if (p === "/api/lakes") { const c = Array(LAKES).fill(0); for (const r of rooms) c[r.lake] += r.ps.size; return json({ now: Date.now() + SHIFT, lakes: c, saved: !temp, cards: !!cards }); }
     if (p === "/api/me" && q.method === "POST") {
       if (!allow("me:" + ipOf(q), 40, 60000)) return json({ error: "slow down" }, 429);
       let k = ""; try { k = String(((await q.json()) as any).key); } catch { } if (!KEY.test(k)) return json({}, 400);
@@ -181,9 +223,18 @@ Bun.serve({
     }
     const m = /^\/api\/player\/([0-9a-f]{12})$/.exec(p);
     if (m) { if (!allow("pl:" + ipOf(q), 120, 60000)) return json({ error: "slow down" }, 429); const r = Q.byId.get(m[1]); return r ? json(profile(r)) : json({}, 404); }
+    const cm = /^\/c\/(\d{1,12})(\.png)?$/.exec(p);
+    if (cm) {
+      const row: any = Q.one.get(Number(cm[1])); if (!row || !cards || !SP[row.s]) return Response.redirect("/", 302);
+      if (cm[2]) {
+        let b = drawn.get(row.id); if (!b) { if (!allow("card:" + ipOf(q), 40, 60000)) return new Response("Slow down", { status: 429 }); try { b = cards(facts(row)); } catch (e) { console.error("card", e); return new Response("", { status: 500 }); } if (drawn.size > 150) drawn.delete(drawn.keys().next().value); drawn.set(row.id, b); }
+        return new Response(b, { headers: { "content-type": "image/png", "cache-control": "public,max-age=86400" } });
+      }
+      return new Response(cardPage(row, originOf(q)), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public,max-age=300" } });
+    }
     if (p === "/card.jpg") return new Response(card, { headers: { "content-type": "image/jpeg", "cache-control": "public,max-age=86400" } });
     if (p === "/" || p === "/index.html") {
-      const o = /^[\w.:-]+$/.test(host) ? (q.headers.get("x-forwarded-proto") === "https" ? "https://" : "http://") + host : "";
+      const o = originOf(q);
       if (!cache.has(o)) { if (cache.size > 20) cache.clear(); cache.set(o, Bun.gzipSync(Buffer.from(html(o)))); }
       const gz = (q.headers.get("accept-encoding") || "").includes("gzip"), b = cache.get(o)!;
       return new Response(gz ? b : Bun.gunzipSync(b), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache", vary: "accept-encoding", ...(gz ? { "content-encoding": "gzip" } : {}) } });
@@ -226,6 +277,7 @@ Bun.serve({
 });
 setInterval(() => {
   const { rd, T } = clock();
+  try { legendTick(rd, T); } catch (e) { console.error("legend", e); }
   for (const r of rooms) {
     if (r.rd === rd && !r.done && T >= DAY + 1.2) try { sunset(r, rd); } catch (e) { console.error("sunset", e); }
     const mv = [...r.ps.values()].filter((w: any) => w.data.c).map((w: any) => [w.data.id, `"${w.data.id}":${JSON.stringify(w.data.c)}`]); if (!mv.length) continue;
@@ -233,5 +285,5 @@ setInterval(() => {
   }
 }, 125);
 for (const s of ["SIGTERM", "SIGINT"]) process.on(s, () => { try { db.close(); } catch { } process.exit(0); });
-console.log("Thin Ice server up. Careers " + (temp ? "in memory only" : "saved in " + dir));
+console.log("Thin Ice server up. Careers " + (temp ? "in memory only" : "saved in " + dir) + (cards ? ", catch cards on" : ""));
 export { };
