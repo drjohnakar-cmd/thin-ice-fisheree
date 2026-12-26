@@ -22,3 +22,8 @@ Dockerfile ile başka bir yerde de çalışır; `/data` kalıcı bir birim olmal
 - Her gölün bir efsanesi var. Bazı günlerde ortaya çıkar, ilk yakalayan alır ve göldeki herkese duyurulur.
 - Her avın kartı `/c/<numara>` adresinde. Resmi sunucu `@napi-rs/canvas` ile çizer (`/c/<numara>.png`); çizim kodu `wwwroot/index.html` içindeki `art:start` bölümünde.
 - Yazı tipleri `fonts/` içinde: Alfa Slab One ve VT323 (ikisi de SIL Open Font License).
+
+## Yakındakilerle sohbet
+
+- Mesaj yalnızca yaklaşık 100 yarda içindeki oyunculara gider; mesafeyi, hızı ve içerik kurallarını sunucu denetler. Mesajlar kaydedilmez.
+- Kurallar `wwwroot/index.html` içindeki `cleanChat` işlevinde. Bir saat içinde üç farklı bağlantıdan susturulan oyuncunun sohbeti yarım saat kapanır.

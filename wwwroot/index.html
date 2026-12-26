@@ -74,6 +74,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #cardv{position:fixed;inset:0;z-index:7;background:#0b1a2ef2;display:grid;align-content:safe center;justify-items:center;padding:14px;overflow:auto}#cardv>div{width:min(900px,100%);display:grid;gap:14px}#cardv img{width:100%;aspect-ratio:1200/630;background:#10223a;border-radius:6px;display:block}#cardv .row{justify-content:center}.btn{display:inline-grid;place-items:center;min-height:44px;color:#fff;text-decoration:none;font-weight:700}#cmsg{text-align:center;min-height:1.4em;font-weight:500}
 .book div[data-c]{cursor:pointer}.legs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr));gap:12px}.legs div{background:#5a3b26;border:5px solid #8a6242;border-radius:12px;padding:10px 14px 14px}.legs div.no{background:#17304b;border-color:#24405f}.legs canvas{width:100%;height:112px;display:block}.legs b{display:block;font:400 20px/1.2 var(--slab)}.legs em{font-style:normal;color:#ffcf9e;display:block}.legs span{font-weight:500;font-size:15px;line-height:1.4;display:block;margin-top:6px}.legs div[data-c]{cursor:pointer}
 @media(max-height:480px){#reveal.leg canvas{height:110px}#reveal{top:50%}#reveal canvas{height:84px}}
+#bchat{pointer-events:auto;display:flex;align-items:center;gap:9px;background:#f4f8fa;color:#10223a;border-radius:10px;padding:6px 12px 6px 7px;font-size:15px;text-align:left;justify-self:start;max-width:100%}#bchat i{width:32px;height:32px;flex:none;border-radius:5px;background-size:32px 32px;image-rendering:pixelated}#bchat span{display:flex;align-items:center;gap:8px;min-width:0}#bchat b{overflow:hidden;text-overflow:ellipsis;line-height:1.2}#bchat kbd{font:700 13px/1 Barlow,sans-serif;background:#10223a;color:#fff;border-radius:4px;padding:3px 6px}.touch #bchat kbd{display:none}#bchat.new{background:#ffcf6e}
+#chat{position:fixed;z-index:4;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);width:min(460px,calc(100% - 20px));background:#10223a;border:3px solid #ffcf9e;border-radius:12px;padding:12px 14px;display:grid;gap:10px;touch-action:manipulation}
+#chat .top{display:flex;justify-content:space-between;align-items:center;gap:12px;line-height:1.3}#chat .top button{padding:8px 14px;font-size:15px}#chat .ln{display:flex;gap:8px}#chat .go{padding:8px 18px;font-size:17px;box-shadow:none}
+#chi{flex:1;font:600 17px Barlow,sans-serif;min-height:46px;border-radius:6px;border:2px solid #ffffff66;background:#0b1a2e;color:#fff;padding:6px 12px;user-select:text;-webkit-user-select:text;touch-action:auto}
+#chl{display:grid;gap:4px;max-height:min(170px,24vh);overflow:auto;touch-action:pan-y;font-weight:500;font-size:16px;line-height:1.35}#chl:empty{display:none}#chl p{display:flex;gap:10px;justify-content:space-between;align-items:center;overflow-wrap:anywhere}#chl b{color:#ffcf9e}#chl button{flex:none;white-space:nowrap;background:none;padding:0 6px;font-size:14px;text-decoration:underline;text-underline-offset:3px;touch-action:pan-y}
+#chq{display:flex;flex-wrap:wrap;gap:6px}#chq button{background:#24405f;border-radius:6px;padding:6px 11px;font-size:15px}#chm{font-weight:500;font-size:14px;line-height:1.35}#chm.warn{color:#ffcf6e}
 #recs{position:fixed;inset:0;z-index:4;overflow:auto;touch-action:pan-y;background:#10223a;padding:clamp(16px,3vw,36px) max(16px,4vw)}#recs>div{width:min(860px,100%);margin:auto;display:grid;gap:18px}
 #rcb{background:#6b4429;border:8px solid #8a6242;border-radius:10px;padding:4px 18px}#rcb>div{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:10px 0;border-top:2px solid #543420}#rcb>div:first-child{border-top:0}#rcb canvas{width:120px;height:58px;display:block}
 #rcb b{font:400 20px/1.15 var(--slab);display:block}#rcb strong{font:400 24px/1.1 var(--slab);color:#ffcf9e;white-space:nowrap;text-align:right}#rcb span{font-weight:500;font-size:15px;line-height:1.35;display:block}#rcb .lg{background:#4c2f1b;margin:0 -18px;padding:12px 18px}
@@ -102,7 +108,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .touch #feed{top:176px;right:8px;width:176px;font-size:13px}
 @media(max-width:820px){#banner{top:auto;bottom:250px;max-width:calc(100% - 32px)}.touch #banner{bottom:270px;padding:6px 12px;font-size:14px}.touch #banner b{font-size:16px}}
 @media(orientation:landscape){.touch #side{top:56px}.touch #feed{top:126px}.touch #banner{top:52px;bottom:auto;max-width:calc(100% - 380px);padding:4px 12px;font-size:13px}.touch #banner b{font-size:15px}}
-@media(orientation:portrait){.touch #banner.trav{bottom:auto;top:232px}}
+@media(orientation:portrait){.touch #banner.trav{bottom:160px}}
+@media(min-width:561px) and (max-width:820px){body:not(.touch) #banner{left:246px;right:12px;transform:none;margin:auto;width:max-content;max-width:calc(100% - 262px)}}
 #board .pts,.podium b{font-family:var(--slab);font-weight:400}
 #map{position:fixed;inset:0;background:#0b1a2ef5;padding:14px max(14px,3vw);display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;z-index:3}
 #map canvas{width:100%;height:100%;display:block;touch-action:none}
@@ -122,7 +129,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div id="sled" style="font-size:15px"></div>
   <div class="r"><button id="bmute" aria-label="Sound on or off"></button><button id="bpause" aria-label="Pause"><svg width="18" height="18" fill="currentColor"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button></div>
 </div>
-<div id="side" hidden><div id="board"></div><p id="bigf" hidden></p><div id="tasks"></div><div id="top"></div></div>
+<div id="side" hidden><div id="board"></div><p id="bigf" hidden></p><div id="tasks"></div><button id="bchat" hidden><i></i><span><b></b><kbd>Y</kbd></span></button><div id="top"></div></div>
 <div id="banner" hidden><b></b><span></span></div>
 <div id="feed" hidden></div>
 <button id="mini" hidden aria-label="Open the lake map"><canvas id="mc" width="380" height="190"></canvas><span>Map <kbd>M</kbd></span></button>
@@ -179,6 +186,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 </div>
 <div id="reveal" hidden><canvas></canvas><h3></h3><p></p><div class="tags"></div><p class="tale"></p><div class="row" style="justify-content:center;margin-top:12px"><button class="go" id="rcard" hidden>Catch card</button><button class="alt" id="rclose">Close</button></div></div>
 <div id="cardv" hidden><div><img id="cimg" alt="Catch card"><p id="cmsg"></p><div class="row"><button class="go" id="cshare">Share</button><a class="alt btn" id="cpost" target="_blank" rel="noopener">Post on X</a><a class="alt btn" id="csave">Save picture</a><button class="alt" id="clink">Copy link</button><button class="alt" id="cclose">Close</button></div></div></div>
+<form id="chat" hidden autocomplete="off">
+  <div class="top"><b id="chw"></b><button type="button" class="alt" id="chx">Close</button></div>
+  <div id="chl"></div>
+  <div class="ln"><input id="chi" maxlength="80" enterkeyhint="send" autocomplete="off" aria-label="Message to anglers near you" placeholder="Say something"><button class="go" id="chs">Send</button></div>
+  <div id="chq"></div>
+  <p id="chm"></p>
+</form>
 <div id="recs" hidden><div>
   <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2 id="rcn"></h2><button class="alt" id="rcx">Close</button></div>
   <p id="rcm" style="font-weight:500;max-width:62ch"></p>
@@ -216,6 +230,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <p><b>Score.</b> Every fish scores when you land it and again when it reaches the truck. A bigger haul in one trip pays up to double.</p>
     <p><b>Mystery.</b> A strange sonar signal means something unusual is under the ice. You find out what it is when you land it.</p>
     <p><b>Legends.</b> Every lake has one. When word gets around that it is out, only one angler can land it. Their stories, in My career, tell you how.</p>
+    <p><b>Chat.</b> When another angler is close, a Chat button shows up. <kbd>Y</kbd> opens it. Only people near you see it, and you can mute anyone.</p>
     <p><b>Records.</b> The board by the truck lists the heaviest fish of each kind on that lake, and who landed it.</p>
     <p><b>Career.</b> Online fish build your career: records, fish book, titles. Tap a name on the board to see theirs.</p>
     <p><b>Race.</b> Finish the small challenges on the left. When a live event starts, everyone on the lake is after it.</p>
@@ -319,6 +334,16 @@ const TITLES=[[1,'Rookie'],[5,'Ice Fisher'],[10,'Experienced Angler'],[15,'Lake 
 const titleOf=n=>TITLES.filter(t=>t[0]<=n).pop()[1];
 const RUDE=/fuck|shit|cunt|nigg|fagg|bitch|whore|rapist|hitler|orospu|siktir|yarrak|amcik/;
 const cleanName=n=>{n=String(n??'').replace(/[^\p{L}\p{N} ._'-]/gu,'').trim().slice(0,14);return!n||RUDE.test(n.toLowerCase().replace(/[^a-z]/g,''))?'Angler':n};
+/* chat between anglers who are close to each other. The page and the server apply the same rules; the server has the last word. */
+const HEAR=800,CHATMAX=80,near2=(a,b)=>Math.hypot(a.x-b.x,((a.v??a.l+.5)-(b.v??b.l+.5))*460)<HEAR;
+const RUDE2=/^(ass|asshole\w*|dick\w*|cock|cocks|cocksucker|pussy|pussies|slut\w*|retard\w*|rape|raped|raping|nazi\w*|kys|kike|spic|chink|tranny|fag|fags|porn\w*|sex|sexy|nude|nudes|penis|vagina|amk|aq|orospu\w*|ibne\w*|sik|sikerim|sikeyim|gavat|pezevenk)$/;
+function cleanChat(t){
+ t=String(t??'').normalize('NFKC').replace(/[\p{C}\u115f\u1160\u3164]/gu,' ').replace(/\p{M}{3,}/gu,'').replace(/\s+/g,' ').trim();t=[...t].slice(0,CHATMAX).join('');
+ if(!t)return{why:'empty'};
+ if(/https?:|www\.|[\w-]\s?(\.|\bdot\b)\s?(com|net|org|io|gg|me|tv|co|xyz|ru|link|app|info|biz)\b|\S@\S/i.test(t)||(t.match(/\d/g)||[]).length>6)return{why:'private'};
+ const low=t.toLowerCase(),plain=q=>q.replace(/[@4]/g,'a').replace(/3/g,'e').replace(/[1!|]/g,'i').replace(/0/g,'o').replace(/[$5]/g,'s').replace(/7/g,'t').replace(/[^\p{L}]/gu,''),W=low.split(/[\s,.?/_-]+/),one=low.replace(/(?<![\p{L}\p{N}])([\p{L}\p{N}@$!*])[\s.*_-]+(?=[\p{L}\p{N}@$!*](?![\p{L}\p{N}]))/gu,'$1').split(/\s+/);
+ for(const q of[...W,...one]){const a=plain(q),b=a.replace(/(.)\1+/g,'$1');if(RUDE.test(a)||RUDE.test(b)||RUDE2.test(a)||/kill\s*(yo)?ur\s*self/.test(low))return{why:'rude'}}
+ return{m:t}}
 const heavy=(s,v,w)=>SP[s].leg!=null?`${SP[s].n}, ${w.toFixed(1)} lb`:`${w.toFixed(1)} lb ${fishName(s,v).toLowerCase()}`;
 const spoken=(s,v)=>SP[s].leg!=null?SP[s].n:fishName(s,v).toLowerCase();
 /* shared:end */
@@ -629,7 +654,7 @@ function build(lv,seed,t0=0){
  const NN=[['Gordy',1],['Ingrid',3],['Big Don',2],['Marlys',4]];
  for(let k=0;k<4;k++){const q=PL[Math.floor(rnd(k*PL.length/4,(k+1)*PL.length/4))];if(q.l===HOME&&q.x<1700)continue;npc.push({fy:q.l+.5,a:0,id:'npc'+k,npc:1,n:NN[k][0]+' (local)',c:NN[k][1],l:q.l,cx:q.x,x:q.x,k,f:1,m:'fish',y:0,walk:0,cp:[q.x,q.l,3,2+k],tp:[[q.x+150,q.l,0]],oh:[],bk:[],lb:0,hd:0,ten:0,jig:0,sound:0,crawl:0,r:0,up:0,stun:0})}
  R=Math.random;snow={x:225,l:HOME,fy:HOME+.42};
- P={a:0,fy:HOME+.5,max:0,l:HOME,ride:0,lt:0,ld:0,x:TRUCK-10,y:0,vy:0,f:1,m:'walk',heat:100,crawl:0,walk:0,stun:0,hole:null,drill:0,lure:.4,ly:0,cast:0,fi:null,ten:0,slack:0,len:0,surge:0,st:0,up:0,last:0,spear:null,cd:0,wet:0,jig:0,sound:0};setLane(HOME);known=KN[HOME];P.m='travel';tcx=P.x;tcy=P.fy*PITCH;vx=vy=0;firstTasks();baitBar();for(const k in NET.peers)NET.peers[k].done=null}
+ P={a:0,fy:HOME+.5,max:0,l:HOME,ride:0,lt:0,ld:0,x:TRUCK-10,y:0,vy:0,f:1,m:'walk',heat:100,crawl:0,walk:0,stun:0,hole:null,drill:0,lure:.4,ly:0,cast:0,fi:null,ten:0,slack:0,len:0,surge:0,st:0,up:0,last:0,spear:null,cd:0,wet:0,jig:0,sound:0};setLane(HOME);known=KN[HOME];P.m='travel';tcx=P.x;tcy=P.fy*PITCH;vx=vy=0;chlog=[];unread=0;greeted=new Set();firstTasks();baitBar();for(const k in NET.peers)NET.peers[k].done=null}
 function place(q,away){let x=q.hx+rnd(-200,200);if(away&&q.l===P.l&&Math.abs(q.hx-P.x)<560)x=P.x+(R()<.5?-650:650);
  const f={x,y:rnd(.22,.9),ty:rnd(.25,.9),dir:R()<.5?-1:1,m:'roam',t:rnd(1,5),ph:R()*9,tilt:0,...q};FISH[q.l].push(f);return f}
 
@@ -660,10 +685,11 @@ function campSinks(){const n=Math.ceil(bucket.length/2);for(let i=0;i<n;i++)buck
 const K={},tap={};
 const MAP={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyC:'d',Space:'a',Enter:'a',KeyS:'p',KeyF:'p',KeyE:'e',KeyT:'t',KeyQ:'q',KeyR:'x',KeyB:'o'};
 function press(k){if(!K[k])tap[k]=1;K[k]=1}
-addEventListener('keydown',e=>{if(!$('recs').hidden&&$('prof').hidden&&$('cardv').hidden){if(e.code==='Escape'||e.code==='KeyB'){$('recs').hidden=true;e.preventDefault()}return}if(!$('prof').hidden||!$('cardv').hidden)return;if(st!=='play'){if(e.code==='Escape'&&st==='pause')resume();return}
+addEventListener('keydown',e=>{if(!$('chat').hidden){if(e.code==='Escape')shutChat();return}if(!$('recs').hidden&&$('prof').hidden&&$('cardv').hidden){if(e.code==='Escape'||e.code==='KeyB'){$('recs').hidden=true;e.preventDefault()}return}if(!$('prof').hidden||!$('cardv').hidden)return;if(st!=='play'){if(e.code==='Escape'&&st==='pause')resume();return}
  if(!mapOn&&(e.code==='Escape'||e.code==='KeyP')){pause();return}
  if(e.code==='KeyN'){$('bmute').click();return}
  if(e.code==='KeyM'){toggleMap();return}
+ if(e.code==='KeyY'){e.preventDefault();openChat();return}
  if(mapOn&&e.code==='Escape'){toggleMap();return}
  if(/^Digit[1-4]$/.test(e.code)){const i=+e.code[5]-1;if(P.m==='fish'&&!L.spear)setBait(i);else speak(i);return}
  if(mapOn&&!online)return;
@@ -698,6 +724,7 @@ const IC=(()=>{const C={w:'#f4f8fa',i:'#bfe3ee',b:'#6fb9d2',d:'#1b5a72',k:'#1022
  ride:sky+' o 3 6 8 3 o 8 5 3 2 k 2 5 5 1 b 10 3 2 2 k 1 9 9 2 s 3 10 1 1 s 6 10 1 1 k 11 11 4 1 k 14 10 1 1 y 12 7 1 1 k 9 3 1 3',
  park:sky+' k 4 2 8 8 w 5 3 6 6 k 6 3 1 6 k 7 3 2 1 k 9 4 1 2 k 7 6 2 1',
  board:sky+' n 3 9 2 6 n 11 9 2 6 n 1 2 14 8 y 3 4 6 1 w 3 6 8 1 w 3 8 5 1 y 11 4 2 1 r 12 7 1 1',
+ chat:'b 0 0 16 16 w 2 3 12 8 w 3 2 10 10 w 4 12 3 1 w 4 13 2 1 k 5 6 2 2 k 8 6 2 2 k 11 6 1 2',
  jump:'b 0 0 16 12 '+man+' w 0 13 5 3 w 11 13 5 3 d 5 14 6 2',
  stand:sky+' '+man+' r 0 8 3 1 w 13 2 1 6 w 12 3 3 1 w 11 4 1 1 w 15 4 1 1',
  crawl:sky+' o 4 8 7 3 k 1 9 3 2 f 11 7 3 3 r 11 6 4 1 k 9 11 2 1',
@@ -800,7 +827,7 @@ async function netBoot(){
    w.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}
     if(m.t==='hi'){clearTimeout(to);NET.off=m.now-Date.now();NET.raw=m.peers||{};NET.peers={};for(const k in NET.raw)heard(k,NET.raw[k]);NET.up=true;sent={};tries=0;if(done&&st==='play'){NET.cmd({q:'start',rd:round});for(const m of NET.pend.values())NET.cmd(m)}if(!done){done=1;ok()}}
     else if(m.t==='up'){for(const k in m.d){NET.raw[k]={...(NET.raw[k]||{}),...m.d[k]};heard(k,NET.raw[k])}}
-    else if(careerMsg(m)){}
+    else if(chatMsg(m)||careerMsg(m)){}
     else if(m.t==='bye'){delete NET.raw[m.id];delete NET.peers[m.id]}};
    w.onclose=()=>{clearTimeout(to);if(NET.ws!==w)return;NET.up=false;NET.peers={};if(NET.want!==i)return;if(!done&&++tries>2){NET.want=null;no(new Error('closed'));return}setTimeout(()=>{if(NET.want===i)go()},Math.min(8000,700*2**Math.min(tries++,4)))}};go()});
  NET.cmd=d=>{if(NET.ws&&NET.ws.readyState===1)NET.ws.send(JSON.stringify(d))};
@@ -1066,9 +1093,12 @@ function man(P,k=mc,own=1){
  g.restore();
  if((own?towing():!P.cp&&!P.npc)&&P.m!=='swim'){const sx=x-P.f*(ride?98:52),sy=-Math.max(0,P.y*.8);g.strokeStyle='#3a2a1c';g.lineWidth=1.6;g.beginPath();g.moveTo(x-P.f*6,sy-(P.crawl?10:26));g.lineTo(sx+P.f*20,sy-7);g.stroke();sledAt(sx,sy,own?bucket:[],1)}
  if(own&&hand.length&&m==='walk'&&!P.crawl)hand.slice(0,5).forEach((f,i)=>{g.save();g.translate(x-P.f*(13+i*6),-28-P.y);g.rotate(1.45);drawFish({...f,len:Math.min(f.len,46),dir:-1,ph:0},12,0);g.restore()})}
+function bubble(x,y,t,f=15){g.font=`700 ${f}px Barlow,sans-serif`;g.textAlign='center';const L0=[''],mw=f*13;for(const q of t.split(' ')){const k=L0.length-1,j=(L0[k]+' '+q).trim();if(g.measureText(j).width>mw&&L0[k])L0.push(q);else L0[k]=j}
+ for(let i=0;i<L0.length;i++)while(g.measureText(L0[i]).width>mw*1.25&&L0[i].length>4){const c=Math.ceil(L0[i].length/2);L0.splice(i+1,0,L0[i].slice(c));L0[i]=L0[i].slice(0,c)}
+ const lh=f*1.22,w=Math.max(...L0.map(q=>g.measureText(q).width))+20,h=L0.length*lh+9;rr(x-w/2,y-h-8,w,h,8,'#fff');poly([[x-6,y-9],[x+6,y-9],[x,y]],'#fff');g.fillStyle='#10223a';L0.forEach((q,i)=>g.fillText(q,x,y-h-8+lh*(i+.85)+2))}
 function tag(o,n,cs,ct,me){const y=-(o.r||o.ride?96:o.m==='swim'?66:88)-(o.y||0);g.textAlign='center';g.lineJoin='round';
  if(!me){g.font='700 14px Barlow,sans-serif';g.lineWidth=4;g.strokeStyle='#0b1a2e';g.strokeText(n,o.x,y);g.fillStyle='#fff';g.fillText(n,o.x,y)}
- if(ct>0&&cs){g.font='700 15px Barlow,sans-serif';const w=g.measureText(cs).width+20;rr(o.x-w/2,y-44,w,26,8,'#fff');poly([[o.x-6,y-19],[o.x+6,y-19],[o.x,y-11]],'#fff');g.fillStyle='#10223a';g.fillText(cs,o.x,y-26)}}
+ if(ct>0&&cs)bubble(o.x,y-16,cs)}
 function guest(o){const vis=x=>x>cam-220&&x<cam+W+220;
  if(o.cp&&o.cp[1]===P.l&&vis(o.cp[0])){const c={x:o.cp[0],q:o.cp[2]};tent(c,o.l===P.l&&Math.abs(o.x-c.x)<58&&c.q>=1,o.c);const F=FISH[P.l][0];sledAt(c.x-116,0,F?Array(Math.min(6,o.cp[3])).fill(F):[],c.q<.6);if(o.l!==P.l||Math.abs(o.x-c.x)>120)tag({x:c.x,y:36},o.n+"'s camp")}
  if(o.sn&&o.sn[1]===P.l&&vis(o.sn[0]))sledge(o.sn[0],0,1,o.c);
@@ -1158,7 +1188,7 @@ function drawTop(now){
  if(camp){const Y=(camp.l+.5)*PITCH;topTent(camp.x,Y,mc,camp.q,now,bucket.length);label('Your camp',camp.x,Y-70,'#b5342c','#ffffffdd',17)}
  const sled=(q,c)=>{g.save();g.translate(q[0],q[1]);g.scale(1.55,1.55);g.rotate(-.2);g.fillStyle='#0b1a2e30';g.beginPath();g.ellipse(3,5,32,11,0,0,7);g.fill();rr(-28,-6,34,12,4,'#15191e');g.fillStyle=COL[c][0];g.beginPath();g.moveTo(-8,-9);g.lineTo(18,-10);g.quadraticCurveTo(32,0,18,10);g.lineTo(-8,9);g.fill();rr(-22,-5,18,10,3,'#30373e');g.restore()};
  if(snow)sled([snow.x,(snow.fy??snow.l+.5)*PITCH],mc);
- for(const o of others()){if(o.sn)sled([o.sn[0],(o.sn[1]+.5)*PITCH],o.c);const Y=(o.fy??o.l+.5)*PITCH;if(o.cp&&o.l===o.cp[1]&&Math.abs(o.x-o.cp[0])<60)continue;topMan(o.x,Y,o.rf!=null?o.a:o.f<0?Math.PI:0,o.c,o.r,o.walk,!o.cp&&!o.npc);label(o.n,o.x,Y-36,'#10223a','#ffffffdd',17);if(o.ct>0&&o.cs)label(o.cs,o.x,Y-58,'#b5342c','#ffffff',18)}
+ for(const o of others()){if(o.sn)sled([o.sn[0],(o.sn[1]+.5)*PITCH],o.c);const Y=(o.fy??o.l+.5)*PITCH;if(o.cp&&o.l===o.cp[1]&&Math.abs(o.x-o.cp[0])<60)continue;topMan(o.x,Y,o.rf!=null?o.a:o.f<0?Math.PI:0,o.c,o.r,o.walk,!o.cp&&!o.npc);label(o.n,o.x,Y-36,'#10223a','#ffffffdd',17);if(o.ct>0&&o.cs)bubble(o.x,Y-56,o.cs,18)}
  {const s=stress[col(P.x)],Y=P.fy*PITCH;if(P.def>0&&!onLand(P.x)){g.strokeStyle=`rgba(150,40,24,${clamp(s*1.4,.15,.9)})`;g.lineWidth=2+s*3;for(let i=0;i<7;i++){g.beginPath();let X=P.x,q=Y;g.moveTo(X,q);for(let c=0;c<3;c++){const e=i*.9+(hash(i+c*9)-.5);X+=Math.cos(e)*(14+s*30);q+=Math.sin(e)*(14+s*30);g.lineTo(X,q)}g.stroke()}}
   topMan(P.x,Y,P.a,mc,P.ride,P.walk,towing(),bucket.length);
   if(P.def>0&&s>.03){rr(P.x-58,Y+42,116,16,8,'#0b1a2e');rr(P.x-55,Y+45,110*clamp(s,.05,1),10,5,s>.6?'#ff5a40':'#ffc04a');label(s>.6?'Go!':'Ice cracking',P.x,Y+78,'#fff','#0b1a2e',18)}
@@ -1276,7 +1306,7 @@ function hud(now){
  if($('top').textContent!==tt)$('top').textContent=tt;
  if(!mapOn){drawMap($('mc'),380,190,0)}else bigMap();
  const nf=bucket.length+hand.length;$('sled').textContent=(camp?`Camp box: ${bucket.length} fish, carrying ${hand.length}/${CAP}`:nf?`Sled: ${nf} fish, ${lb(sum(bucket)+sum(hand))}`:'Sled empty')+(nf>1?`, pays x${mult().toFixed(2)}`:'')+(tips.length?`. Tip-ups ${tips.length}/${tipMax()}`:'');
- let t='';const near=holeNear(),tp=near&&tips.find(q=>q.h===near),flag=tips.find(q=>q.s==='up');buttons(near,tp,atT,!online&&b>=L.q-.05);
+ let t='';const near=holeNear(),tp=near&&tips.find(q=>q.h===near),flag=tips.find(q=>q.s==='up');chatTick();buttons(near,tp,atT,!online&&b>=L.q-.05);
  if(P.m==='swim')t=touch?'Tap the two Climb buttons, left, right, left, right!':'Mash <kbd>←</kbd> <kbd>→</kbd> back and forth to climb out!';
  else if(ev&&(!ev.go||!ev.hit)&&P.m==='walk'&&!onLand(P.x))t=`Pressure crack coming! Jump it with ${touch?'Jump':'<kbd>↑</kbd>'}`;
  else if(P.m==='fight')t=P.surge>0?'It\'s running. Let go!':`Hold ${kb('Space')} to bring it up. Let go when it runs`;
@@ -1319,7 +1349,7 @@ function panel(){
  if(shout&&performance.now()>shout.end)shout=null;const e=evNow,bn=$('banner');bn.hidden=!(e||shout)||(P.m==='fight'&&!shout)||P.m==='swim';if(shout){bn.children[0].textContent=shout.t;bn.children[1].textContent=shout.x}else if(e){const z=SP[e.sp].n.toLowerCase(),s=Math.max(0,Math.ceil(e.end-T));bn.children[0].textContent=e.ty==='race'?`Race: first ${z}`:e.ty==='gold'?`Golden ${z}`:'Double points';bn.children[1].textContent=(e.ty==='race'?(claim?'You made it. ':'First one lands 200 points. '):`At ${e.spot.n}. ${e.ty==='gold'?'Worth 250 extra. ':''}`)+s+'s left'}
  $('baits').hidden=P.m!=='fish'||!!L.spear}
 const scr=['title','lobby','how','brief','result','pause'];
-function show(s){st=s;for(const i of scr)$(i).hidden=i!==s;const pl=s==='play';$('hud').hidden=!(pl||s==='pause');$('hint').hidden=!pl||!lastHint;$('mini').hidden=$('side').hidden=$('feed').hidden=!pl;if(!pl){$('banner').hidden=$('baits').hidden=true}if(!pl){mapOn=false;$('map').hidden=true}$('pad').classList.toggle('on',pl);if(!pl&&drone)drone.gain.value=0;clearK()}
+function show(s){st=s;for(const i of scr)$(i).hidden=i!==s;const pl=s==='play';$('hud').hidden=!(pl||s==='pause');$('hint').hidden=!pl||!lastHint;$('mini').hidden=$('side').hidden=$('feed').hidden=!pl;if(!pl){$('banner').hidden=$('baits').hidden=true}if(!pl){shutChat();mapOn=false;$('map').hidden=true}$('pad').classList.toggle('on',pl);if(!pl&&drone)drone.gain.value=0;clearK()}
 function pause(){show('pause')}function resume(){audio();show('play');document.activeElement?.blur?.()}
 function title(){online=false;build(0);P.m='walk';T=118;npc=[];P.x=1180;camp={l:HOME,x:1390,q:3,d:1,ice:9,need:4};HOLES[HOME]=holes=[{x:1196},{x:1560}];tips=[{h:holes[1],l:HOME,s:'up',t:9,f:null}];P.m='fish';P.hole=holes[0];P.cast=1;P.lure=.42;for(let i=0;i<N;i++)known[i]=1;NET.list=[{npc:1,n:'',c:1,l:2,x:900,cp:[760,2,3,2],f:1,m:'walk',walk:0,y:0,oh:[],tp:[],bk:[],hd:0},{npc:1,n:'',c:3,l:2,x:1700,cp:[1880,2,3,2],f:-1,m:'walk',walk:0,y:0,oh:[],tp:[],bk:[],hd:0},{npc:1,n:'',c:2,l:1,x:300,cp:[1500,1,3,1],f:1,m:'walk',walk:0,y:0,oh:[],tp:[],bk:[],hd:0}];
  fish.push({s:'pike',l:HOME,z:SP.pike,w:16,len:118,x:1310,y:.6,hx:1310,dir:-1,m:'pose',t:9,ph:0,ty:.6});bucket=[fish[0],fish[18],fish[24]].filter(Boolean).map(f=>({...f}));
@@ -1425,6 +1455,32 @@ function showProf(p,own){
  paint($('pc'),(w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#5f86b8');q.addColorStop(.72,'#ffcf96');q.addColorStop(.721,'#eef4f6');q.addColorStop(1,'#cfe4ea');g.fillStyle=q;g.fillRect(0,0,w,h);const W0=W;W=w;pines(0,h*.72,34,'#2b4a55',15,3);W=W0;
   const k=Math.round(num(own?mc:p.color,0,5));g.save();g.translate(w*.3,h*.93);g.scale(1.5,1.5);man({x:0,y:0,f:1,m:'walk',walk:0,crawl:0,sound:0,ten:0,jig:0,up:0,cp:1},k,0);g.restore();
   if(big){const z=zOf(big.s,big.v);g.save();g.translate(w*.62,h*.6);g.rotate(-.12);drawFish({z,len:clamp(fishLen(big.s,big.best)*1.35,70,z.k==='pan'?110:w*.62),dir:-1,ph:.4},0,0);g.restore()}})}
+/* ---------- chat with anglers close by. The server passes a message only to people in range; nothing is stored ---------- */
+let muted;try{muted=new Set(JSON.parse(localStorage.getItem('thin-ice-muted')||'[]'))}catch(e){muted=new Set()}
+let hiT=0,chlog=[],unread=0,greeted=new Set();
+const pos=o=>({x:o.x,l:o.l,v:o===P?(P.m==='travel'?P.fy:null):o.rf??null});
+const close2=()=>online&&NET.kind==='ws'&&NET.up?NET.list.filter(o=>!o.npc&&o.pid&&!muted.has(o.pid)&&near2(pos(o),pos(P))):[];
+const names=a=>a.length>2?`${a[0].n} and ${a.length-1} more`:a.map(o=>o.n).join(' and ');
+function chatTick(){const a=close2(),b=$('bchat'),on=a.length>0&&P.m!=='fight'&&P.m!=='swim';if(b.hidden===on)b.hidden=!on;
+ if(on){const t=unread?`${unread} new`:'Chat with '+names(a),q=b.querySelector('b');if(q.textContent!==t)q.textContent=t;b.classList.toggle('new',!!unread||performance.now()<hiT);if(!b.dataset.i){b.dataset.i=1;b.children[0].style.backgroundImage=IC.chat}}
+ for(const o of a)if(!greeted.has(o.pid)){greeted.add(o.pid);b.classList.add('new');hiT=performance.now()+4500}
+ if(!$('chat').hidden){const t=a.length?'Near you: '+a.slice(0,4).map(o=>o.n).join(', ')+(a.length>4?` and ${a.length-4} more`:''):'Nobody is near enough to hear you';if($('chw').textContent!==t)$('chw').textContent=t}}
+function chatNote(t,w){$('chm').textContent=t||'Only anglers close to you see this. Keep it friendly and keep personal details to yourself.';$('chm').className=w?'warn':''}
+function chatLog(){const B=$('chl');B.textContent='';for(const q of chlog.slice(-20)){if(q.pid&&muted.has(q.pid))continue;const p=document.createElement('p'),t=document.createElement('span'),b=document.createElement('b');b.textContent=(q.pid?q.n:'You')+': ';t.append(b,q.m);p.append(t);if(q.pid){const m=document.createElement('button');m.type='button';m.textContent='Mute';m.setAttribute('aria-label','Mute '+q.n);m.onclick=()=>{muted.add(q.pid);try{localStorage.setItem('thin-ice-muted',JSON.stringify([...muted].slice(-300)))}catch(e){}NET.cmd({q:'mute',pid:q.pid});for(const k in NET.peers)if(NET.peers[k].pid===q.pid)NET.peers[k].ct=0;chatLog();chatNote(`${q.n} is muted. You will not see their messages again.`)};p.append(m)}B.append(p)}B.scrollTop=B.scrollHeight}
+function openChat(){if(st!=='play'||!$('chat').hidden)return;if(!close2().length)return toast('Move closer to another angler to chat');$('chat').hidden=false;unread=0;clearK();stick=mouse=null;chatLog();chatNote();chatTick();$('chi').value='';$('chi').focus()}
+function shutChat(){if($('chat').hidden)return;$('chat').hidden=true;$('chi').blur();clearK();scrollTo(0,0)}
+const WHY={rude:'That one will not go through. Keep it friendly.',private:'No links, contact details or long numbers, please.',fast:'Slow down a little, then send it again.',alone:'Nobody is near enough to hear you.',quiet:'Several anglers muted you, so chat is off for a while.'};
+function sendChat(t){const q=cleanChat(t);if(q.why)return q.why==='empty'?0:chatNote(WHY[q.why],1);if(!close2().length)return chatNote(WHY.alone,1);NET.cmd({q:'chat',m:q.m})}
+const talk=(o,m)=>{o.cs=m;o.ct=4+m.length*.07};
+function chatMsg(m){
+ if(m.t==='said'){chlog.push({n:nick,m:m.m});chlog=chlog.slice(-40);if(st==='play')talk(P,m.m);shutChat();return 1}
+ if(m.t==='nosay'){chatNote(WHY[m.why]||WHY.fast,1);return 1}
+ if(m.t==='chat'){const c=cleanChat(m.m);if(c.why||st!=='play'||typeof m.pid!=='string'||muted.has(m.pid))return 1;const n=cleanName(m.n),o=NET.peers[m.id];chlog.push({n,m:c.m,pid:m.pid});chlog=chlog.slice(-40);
+  const seen1=o&&(P.m==='travel'||o.l===P.l&&o.x>cam&&o.x<cam+W);if(o)talk(o,c.m);if(!seen1||touch)toast(`${n}: ${c.m}`);tone(700,900,.1,.1);if($('chat').hidden)unread=Math.min(99,unread+1);else chatLog();return 1}
+ return 0}
+$('bchat').onclick=()=>openChat();$('chx').onclick=()=>shutChat();$('chat').addEventListener('submit',e=>{e.preventDefault();sendChat($('chi').value)});
+$('chi').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')shutChat()});
+for(const t of['Hi there!','Any luck here?','Mind if I set up here?','Thin ice, careful!','Nice catch!','Good luck!']){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>sendChat(t);$('chq').append(b)}
 /* ---------- record boards: one per lake, open to everyone ---------- */
 const day=t=>new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric'});
 let recN=0;
@@ -1460,7 +1516,7 @@ function step(dt){
 let prev=0;
 function frame(now){const dt=Math.min(.05,(now-prev)/1000||0);prev=now;step(dt);draw(now);if(st==='play'){hud(now);publish(now)}requestAnimationFrame(frame)}
 size();title();netBoot();requestAnimationFrame(frame);
-window.game={openRecs,travelBlock,fishBlock,IC,goFish,reveal,openProf,rollMystery,addMystery,careerKey,travel(){startTravel()},stepDown,setBait,get R(){return{score,tasks,evNow,claim,board:board()}},NET,mine,setLane,get W(){return{ICE,OP,HOLES,FISH,PL,HS,npc,snow,way,brk,round,online}},get s(){return{camp,tips,hand,ground,gone,st,P,fish,holes,ice,open,stress,bucket,bank,T,L,sv,ev}},step,K,press,set:o=>{if(o.T!=null)T=o.T},build:i=>{sv.lv=i;brief()}};
+window.game={cleanChat,close2,openRecs,travelBlock,fishBlock,IC,goFish,reveal,openProf,rollMystery,addMystery,careerKey,travel(){startTravel()},stepDown,setBait,get R(){return{score,tasks,evNow,claim,board:board()}},NET,mine,setLane,get W(){return{ICE,OP,HOLES,FISH,PL,HS,npc,snow,way,brk,round,online}},get s(){return{camp,tips,hand,ground,gone,st,P,fish,holes,ice,open,stress,bucket,bank,T,L,sv,ev}},step,K,press,set:o=>{if(o.T!=null)T=o.T},build:i=>{sv.lv=i;brief()}};
 }
 </script>
 </body>

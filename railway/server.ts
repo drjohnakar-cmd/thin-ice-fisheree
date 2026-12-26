@@ -13,7 +13,7 @@ const load = async (f: string) => {
 const PAGE = await (await load("wwwroot/index.html")).text();
 const card = new Uint8Array(await (await load("wwwroot/card.jpg")).arrayBuffer());
 const block = PAGE.slice(PAGE.indexOf("/* shared:start"), PAGE.indexOf("/* shared:end"));
-const S = new Function(block + ";return{clamp,SP,LV,SPK,SHAPE,LN,HOME,HX,DAY,GAP,roundSeed,eventSeed,spotsFor,eventFor,eventLive,rollFish,rollMystery,rarity,levelOf,cleanName,inches,LEG,RAR,spoken,titleOf}")();
+const S = new Function(block + ";return{clamp,SP,LV,SPK,SHAPE,LN,HOME,HX,DAY,GAP,roundSeed,eventSeed,spotsFor,eventFor,eventLive,rollFish,rollMystery,rarity,levelOf,cleanName,inches,LEG,RAR,spoken,titleOf,cleanChat,near2}")();
 const { SP, LV, SPK, LEG, DAY, GAP } = S, LAKES = LV.length;
 
 /* ---------- catch cards, drawn with the page's own art code ---------- */
@@ -142,6 +142,9 @@ const land = db.transaction((d: any, is: Issue, f: any, rd: number) => {
   is.v += 10 + f.w * SP[f.s].p + (f.v ? 60 : 0); if (f.v) is.v += 60; if (f.leg) is.v += 200;
   return { s: f.s, v: f.v, w: f.w, rar, xp, neu, pb: pb && old > 0, rec, cid };
 });
+const quiet = new Map<string, number>(), muters = new Map<string, [string, number][]>();
+const spotOf = (s: any) => ({ x: Number(s.x) || 0, l: Number(s.l) || 0, v: typeof s.v === "number" ? s.v : null });
+setInterval(() => { const n = Date.now(); for (const [k, t] of quiet) if (n > t) quiet.delete(k); for (const [k, m] of muters) if (m.every(q => n - q[1] > 36e5)) muters.delete(k); }, 6e5);
 function command(ws: any, j: any) {
   const d = ws.data, r = d.room, { rd, T } = clock(), now = Date.now();
   if (j.q === "hello") {
@@ -151,6 +154,19 @@ function command(ws: any, j: any) {
     d.pid = id; d.name = name; d.s.pid = id; (d.c ??= {}).pid = id; return sendMe(ws);
   }
   if (!d.pid) return;
+  if (j.q === "chat") {
+    const no = (why: string) => put(ws, JSON.stringify({ t: "nosay", why })), c = S.cleanChat(j.m); if (c.why) return no(c.why);
+    if (now < (quiet.get(d.pid) || 0)) return no("quiet");
+    if (!allow("say:" + d.pid, 5, 12000) || !allow("sayip:" + d.ip, 40, 12000) || c.m === d.lastSay && now - d.lastAt < 15000) return no("fast");
+    const to = "x" in d.s ? [...r.ps.values()].filter((w: any) => w !== ws && w.data.pid && "x" in w.data.s && S.near2(spotOf(d.s), spotOf(w.data.s))) : [];
+    if (!to.length) return no("alone");
+    d.lastSay = c.m; d.lastAt = now; const t = JSON.stringify({ t: "chat", id: d.id, pid: d.pid, n: d.name, m: c.m }); for (const w of to) put(w, t); return put(ws, JSON.stringify({ t: "said", m: c.m }));
+  }
+  if (j.q === "mute") {
+    /* three different connections muting the same person within an hour turns that person's chat off for half an hour */
+    if (typeof j.pid !== "string" || j.pid === d.pid || ![...r.ps.values()].some((w: any) => w.data.pid === j.pid)) return;
+    const m = (muters.get(j.pid) || []).filter(q => now - q[1] < 36e5 && q[0] !== d.ip); m.push([d.ip, now]); muters.set(j.pid, m); if (m.length >= 3) { quiet.set(j.pid, now + 18e5); muters.delete(j.pid); } return;
+  }
   if (j.q === "start") { const { is, list } = issue(d.pid, r.lake, rd); resOf(r, rd); const g = legend(r.lake, rd); if (g && g.out && !g.got && !is.leg) { is.leg = true; list.push(give(is, legFish(r.lake, g))); }
     return put(ws, JSON.stringify({ t: "fish", rd, sid: is.sid, f: list.filter(q => { const f = is.f.get(q[0]); return !f.ref || !f.ref.got; }), big: r.big })); }
   const is = issues.get(d.pid); if (!is || is.lake !== r.lake) { if (j.q === "land") put(ws, JSON.stringify({ t: "got", id: j.id, ok: false })); return; }
