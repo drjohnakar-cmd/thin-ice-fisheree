@@ -57,6 +57,10 @@ const Q = {
   catchIn: db.query("INSERT INTO catches(pid,s,v,w,lake,rd,at,rec,pb) VALUES(?,?,?,?,?,?,?,?,?)"),
   one: db.query("SELECT c.*,p.name,p.color FROM catches c JOIN players p ON p.id=c.pid WHERE c.id=?"),
   recLake: db.query("SELECT MAX(w) w, COUNT(*) n FROM catches WHERE lake=? AND s=?"), recAll: db.query("SELECT MAX(w) w FROM catches WHERE s=?"),
+  topLake: db.query("SELECT c.id,c.s,c.v,c.w,c.at,c.pid,p.name FROM catches c JOIN players p ON p.id=c.pid WHERE c.lake=? AND c.s=? AND p.name<>'Server test' ORDER BY c.w DESC, c.id LIMIT 1"),
+  topWeek: db.query("SELECT c.id,c.s,c.v,c.w,c.at,c.pid,p.name FROM catches c JOIN players p ON p.id=c.pid WHERE c.at>? AND c.lake=? AND c.s=? AND p.name<>'Server test' ORDER BY c.w DESC, c.id LIMIT 1"),
+  firstLeg: db.query("SELECT p.name, (SELECT COUNT(*) FROM catches WHERE lake=?1 AND s=?2) n FROM catches c JOIN players p ON p.id=c.pid WHERE c.lake=?1 AND c.s=?2 ORDER BY c.id LIMIT 1"),
+  champs: db.query("SELECT a.pid,p.name,COUNT(*) n FROM awards a JOIN players p ON p.id=a.pid WHERE a.lake=? AND a.kind='champ' GROUP BY a.pid ORDER BY n DESC, MIN(a.id) LIMIT 3"),
   earn: db.query("UPDATE players SET earned=earned+? WHERE id=?"), resc: db.query("UPDATE players SET rescues=rescues+1,xp=xp+30 WHERE id=?"),
   award: db.query("INSERT INTO awards(rd,lake,kind,pid,detail,at) VALUES(?,?,?,?,?,?)"),
 };
@@ -69,6 +73,14 @@ const profile = (p: any) => {
   return { id: p.id, name: p.name, color: p.color, xp: p.xp, fish: p.fish, lb: p.lb, wins: p.wins, bigwins: p.bigwins, rarewins: p.rarewins, earned: p.earned,
     rescues: p.rescues, since: p.created, species, junk: Q.jk.all(p.id), big: species.reduce((a, q) => !a || q.best > a.best ? q : a, null), temp };
 };
+/* the public record board of one lake; rebuilt at most every few seconds */
+const boards = new Map<number, [number, any]>();
+function board(lake: number) {
+  const c = boards.get(lake), n = Date.now(); if (c && n < c[0]) return c[1];
+  const top: any[] = [], week: any[] = [];
+  for (const s of [...SPK, "leg" + lake]) { const t: any = Q.topLake.get(lake, s); if (!t) continue; if (s.startsWith("leg")) { const f: any = Q.firstLeg.get(lake, s); t.first = f.name; t.n = f.n; } top.push(t); const w = Q.topWeek.get(n - 7 * 864e5, lake, s); if (w) week.push(w); }
+  const b = { top, week, champs: Q.champs.all(lake) }; boards.set(lake, [n + 4000, b]); return b;
+}
 /* simple per-address limits */
 const hits = new Map<string, [number, number]>();
 const allow = (k: string, max: number, ms: number) => { const n = Date.now(), h = hits.get(k); if (!h || n > h[1]) { hits.set(k, [1, n + ms]); return true; } return ++h[0] <= max; };
@@ -216,6 +228,8 @@ Bun.serve({
     }
     if (p === "/health") return new Response("ok");
     if (p === "/api/lakes") { const c = Array(LAKES).fill(0); for (const r of rooms) c[r.lake] += r.ps.size; return json({ now: Date.now() + SHIFT, lakes: c, saved: !temp, cards: !!cards }); }
+    const rm = /^\/api\/records\/([0-4])$/.exec(p);
+    if (rm) return allow("rec:" + ipOf(q), 90, 60000) ? json(board(Number(rm[1]))) : json({ error: "slow down" }, 429);
     if (p === "/api/me" && q.method === "POST") {
       if (!allow("me:" + ipOf(q), 40, 60000)) return json({ error: "slow down" }, 429);
       let k = ""; try { k = String(((await q.json()) as any).key); } catch { } if (!KEY.test(k)) return json({}, 400);
