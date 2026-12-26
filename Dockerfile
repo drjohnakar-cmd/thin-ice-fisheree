@@ -1,11 +1,8 @@
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
-WORKDIR /src
-COPY . .
-RUN dotnet publish -c Release -o /out
-
-FROM mcr.microsoft.com/dotnet/aspnet:8.0
+FROM oven/bun:1
 WORKDIR /app
-ENV DOTNET_gcServer=0
-COPY --from=build /out .
+COPY railway ./railway
+COPY wwwroot ./wwwroot
+ENV THIN_ICE_BASE=file:///app/ THIN_ICE_DATA=/data PORT=8080
+VOLUME /data
 EXPOSE 8080
-ENTRYPOINT ["dotnet", "ThinIce.dll"]
+CMD ["bun", "railway/server.ts"]
