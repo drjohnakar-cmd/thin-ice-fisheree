@@ -32,3 +32,7 @@ Dockerfile ile başka bir yerde de çalışır; `/data` kalıcı bir birim olmal
 
 - Online tur 5 dakika, ara 30 saniye (`DAY` ve `GAP`, `wwwroot/index.html`). Herkes için aynı saatle başlar.
 - Son dakikada balıklar çift puan. Kupa için arkanda en az bir oyuncu bitirmeli: 2 kişide 1, 3 kişide 2, 4 ve üstünde 3 kupa.
+
+## Paylaşım adresi
+
+Kendi alan adını bağladıktan sonra Railway'de `THIN_ICE_PUBLIC_URL` değişkenini ayarla (örnek: `https://thinicefisheree.com`). Sunucu son üç av kartını o adresten çekip doğru karta gittiğini görmeden adresi kullanmaz; olmazsa linkler eski adreste kalır ve nedeni günlüğe yazılır. Kontrol 10 dakikada bir yinelenir.

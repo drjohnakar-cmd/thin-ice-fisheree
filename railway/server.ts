@@ -242,7 +242,26 @@ function sunset(r: any, rd: number) {
 const html = (o: string) => PAGE.replace("</title>", `</title>
 <meta name="description" content="${ABOUT}"><meta property="og:type" content="website"><meta property="og:url" content="${o}/"><meta property="og:title" content="Thin Ice Fisheree"><meta property="og:description" content="${ABOUT}"><meta property="og:image" content="${o}/card.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Thin Ice Fisheree"><meta name="twitter:description" content="${ABOUT}"><meta name="twitter:image" content="${o}/card.jpg">`);
 const cache = new Map<string, Uint8Array>(), drawn = new Map<number, any>();
-const originOf = (q: Request) => { const h = q.headers.get("host") || ""; return /^[\w.:-]+$/.test(h) ? (q.headers.get("x-forwarded-proto") === "https" ? "https://" : "http://") + h : ""; };
+/* ---------- the address used in shared links ----------
+   Set THIN_ICE_PUBLIC_URL (for example https://thinicefisheree.com) once the domain points here. It is only used after this server has
+   fetched its own newest catch cards through that address and got the right cards back; until then links keep the address people came in on. */
+const PUBLIC = (Bun.env.THIN_ICE_PUBLIC_URL || "").trim().replace(/\/+$/, ""), RUN = crypto.randomUUID().slice(0, 8);
+let shareBase = "";
+async function checkShare() {
+  if (!PUBLIC) return; const ok = /^https:\/\/[\w.-]+$/.test(PUBLIC) || TEST && /^http:\/\/[\w.:-]+$/.test(PUBLIC); let why = ok ? "" : "it must look like https://example.com";
+  const get = (u: string) => fetch(u, { redirect: "manual", signal: AbortSignal.timeout(8000) });
+  if (ok) try {
+    if (((await (await get(PUBLIC + "/api/run")).json()) as any).run !== RUN) throw new Error("it leads to a different server");
+    for (const c of db.query("SELECT id FROM catches ORDER BY id DESC LIMIT 3").all() as any[]) {
+      const row: any = Q.one.get(c.id); if (!row) continue; const a = await get(`${PUBLIC}/c/${c.id}`), t = await a.text(), want = cardPage(row, PUBLIC);
+      if (a.status !== 200 || !t.includes(`/c/${c.id}.png"`) || t.match(/<title>(.*?)<\/title>/)?.[1] !== want.match(/<title>(.*?)<\/title>/)?.[1]) throw new Error("card " + c.id + " did not come back right");
+      if (cards) { const p = await get(`${PUBLIC}/c/${c.id}.png`); if (p.status !== 200 || !(p.headers.get("content-type") || "").includes("image/png")) throw new Error("picture " + c.id + " did not load"); }
+    }
+  } catch (e: any) { why = e.message || String(e); }
+  const next = why ? "" : PUBLIC; if (next !== shareBase || why) console.log(why ? `Shared links keep their old address, ${PUBLIC} was not accepted: ${why}` : `Shared links now use ${PUBLIC}`); shareBase = next;
+}
+setTimeout(checkShare, 4000); setInterval(checkShare, 10 * 60000);
+const originOf = (q: Request) => { if (shareBase) return shareBase; const h = q.headers.get("host") || ""; return /^[\w.:-]+$/.test(h) ? (q.headers.get("x-forwarded-proto") === "https" ? "https://" : "http://") + h : ""; };
 const esc = (t: string) => t.replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 const facts = (c: any) => ({ s: c.s, v: c.v, w: c.w, lake: c.lake, name: S.cleanName(c.name), color: c.color, rar: S.rarity(c.s, c.v, c.w), rec: c.rec || "", pb: !!c.pb, date: new Date(c.at).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "long", day: "numeric", year: "numeric" }) });
 function cardPage(c: any, o: string) {
@@ -266,8 +285,9 @@ Bun.serve({
       if (total >= MAXP) return new Response("", { status: 503 });
       return srv.upgrade(q, { data: { lake, ip: ipOf(q) } } as any) ? undefined : new Response("", { status: 400 });
     }
+    if (p === "/api/run") return json({ run: RUN });
     if (p === "/health") return new Response("ok");
-    if (p === "/api/lakes") { const c = Array(LAKES).fill(0); for (const r of rooms) c[r.lake] += r.ps.size; return json({ now: Date.now() + SHIFT, lakes: c, saved: !temp, cards: !!cards, ...winners() }); }
+    if (p === "/api/lakes") { const c = Array(LAKES).fill(0); for (const r of rooms) c[r.lake] += r.ps.size; return json({ now: Date.now() + SHIFT, lakes: c, saved: !temp, cards: !!cards, share: shareBase, ...winners() }); }
     const rm = /^\/api\/records\/([0-4])$/.exec(p);
     if (rm) return allow("rec:" + ipOf(q), 90, 60000) ? json(board(Number(rm[1]))) : json({ error: "slow down" }, 429);
     if (p === "/api/me" && q.method === "POST") {
