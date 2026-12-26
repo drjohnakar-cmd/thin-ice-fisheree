@@ -1,5 +1,5 @@
 // Same relay as Program.cs, for Railway Functions (Bun).
-const LAKES=5,PER=24,MAXP=3000,KEYS=new Set("n c rd x l y f m w r hd lb cp sn tp oh bk ch".split(" "));
+const LAKES=5,PER=24,MAXP=3000,KEYS=new Set("n c rd x l y f m w r hd lb cp sn tp oh bk ch v a pt lc rc".split(" "));
 type P={id:string,s:any,c:any,room:any,al:number,last:number};
 let rooms:any[]=[],total=0;
 /* The page and the preview picture come from this repository, at the commit the launcher names. */

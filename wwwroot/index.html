@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Thin Ice Fisheree</title>
-<meta name="claude:search" content="Multiplayer ice fishing arcade game on five Wisconsin lakes with a lake map and other anglers' camps. Players look for open ice of hidden thickness, pitch a heated shelter, set tip-ups, jig and fight fish, then haul the catch to the truck before the ice breaks or the sun sets. Side view, illustrated winter sunset, plaid and blaze orange. Works on phones and as a solo season.">
+<meta name="claude:search" content="Multiplayer ice fishing arcade game on five Wisconsin lakes with a lake map and other anglers' camps. Players travel the ice from above in any direction, pitch a heated shelter, choose bait, jig and fight fish, finish challenges and race for points on a live leaderboard. Illustrated winter sunset, retro music. Works on phones and as a solo season.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow:wght@500;600;700&display=swap">
 <style>
 :root{color-scheme:dark;--night:#10223a;--snow:#f4f8fa;--org:#ff6a1f;--ice:#a9dbe6;--slab:"Alfa Slab One",Rockwell,Georgia,serif}
@@ -47,8 +47,26 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #mini{position:fixed;right:12px;top:66px;width:190px;padding:0;border:2px solid #ffffff66;border-radius:8px;background:#0b1a2e;overflow:hidden;line-height:0}
 #mini canvas{width:100%;display:block}.touch #mini{width:128px;top:104px}
 @media(orientation:landscape){.touch #mini{top:58px}}
-#top{position:fixed;left:16px;top:76px;font-size:14px;text-shadow:0 1px 3px #0b1a2e;pointer-events:none;line-height:1.35;white-space:pre}
-.touch #top{top:108px;left:12px;font-size:13px}@media(orientation:landscape){.touch #top{top:62px}}
+#side{position:fixed;left:16px;top:72px;width:214px;pointer-events:none;display:grid;gap:8px;font-size:15px;line-height:1.3}
+#board{background:#0b1a2ecc;border-radius:8px;padding:7px 10px;display:grid;gap:3px}
+#board p{display:grid;grid-template-columns:18px 12px minmax(0,1fr) auto;gap:6px;align-items:center}#board p.me{color:#ffcf9e}
+#board i{width:12px;height:12px;border-radius:50%}#board span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#board b{font-variant-numeric:tabular-nums}
+#tasks{display:grid;gap:4px}#tasks p{background:#0b1a2ea8;border-radius:8px;padding:6px 10px;display:flex;justify-content:space-between;gap:8px}#tasks b{color:#ffcf9e;white-space:nowrap}
+#top{font-size:14px;text-shadow:0 1px 3px #0b1a2e;white-space:pre-line}
+#banner{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--org);color:#1c0d02;border-radius:8px;padding:8px 16px;text-align:center;pointer-events:none;max-width:min(430px,calc(100% - 470px));line-height:1.25}
+#banner b{display:block;font:400 19px/1.15 var(--slab)}
+#feed{position:fixed;right:12px;top:172px;width:230px;display:grid;gap:4px;justify-items:end;pointer-events:none;font-size:14px;line-height:1.3}
+#feed p{background:#0b1a2ecc;border-radius:8px;padding:5px 10px}
+#baits{position:fixed;left:50%;bottom:68px;transform:translateX(-50%);display:flex;gap:6px}
+#baits button{background:#0b1a2edd;border:2px solid #ffffff44;border-radius:8px;padding:6px 12px;font-size:15px}#baits button.on{background:#f4f8fa;color:#10223a;border-color:#fff}
+#baits kbd{font:inherit;opacity:.6;margin-right:5px}
+.touch #baits{bottom:206px;gap:4px}.touch #baits button{padding:6px 9px;font-size:14px}.touch #baits kbd{display:none}
+.touch #side{left:8px;top:104px;width:164px;gap:5px;font-size:13px}.touch #board{padding:5px 8px;gap:1px}.touch #tasks p{padding:4px 8px}
+.touch #feed{top:176px;right:8px;width:176px;font-size:13px}
+@media(max-width:820px){#banner{top:auto;bottom:128px;max-width:calc(100% - 32px)}.touch #banner{bottom:260px;padding:6px 12px;font-size:14px}.touch #banner b{font-size:16px}}
+@media(orientation:landscape){.touch #side{top:56px}.touch #feed{top:126px}.touch #baits{bottom:64px}.touch #banner{top:52px;bottom:auto;max-width:calc(100% - 380px);padding:4px 12px;font-size:13px}.touch #banner b{font-size:15px}}
+#pad.trav{justify-content:flex-end}#pad.trav>div:first-child,#pad.trav #bt{display:none}#pad.trav #ba{grid-column:1/-1}#pad.trav #bx{order:-1}
+#board .pts,.podium b{font-family:var(--slab);font-weight:400}
 #map{position:fixed;inset:0;background:#0b1a2ef5;padding:14px max(14px,3vw);display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;z-index:3}
 #map canvas{width:100%;height:100%;display:block;touch-action:none}
 #map h2{font-size:clamp(24px,4vw,36px)}#map .row button{padding:10px 14px;font-size:15px}
@@ -67,11 +85,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div id="sled" style="font-size:15px"></div>
   <div class="r"><button id="bmute" aria-label="Sound on or off"></button><button id="bpause" aria-label="Pause"><svg width="18" height="18" fill="currentColor"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button></div>
 </div>
-<div id="top" hidden></div>
+<div id="side" hidden><div id="board"></div><div id="tasks"></div><div id="top"></div></div>
+<div id="banner" hidden><b></b><span></span></div>
+<div id="feed" hidden></div>
+<div id="baits" hidden></div>
 <button id="mini" hidden aria-label="Open the lake map"><canvas id="mc" width="380" height="190"></canvas></button>
 <div id="hint" hidden></div>
 <div id="pad">
-  <div><button id="bq">Far side</button><button id="bu">Jump</button><button id="bz">Near side</button><button id="bl">Left</button><button id="bd">Crawl</button><button id="br">Right</button></div>
+  <div><button id="bq">Travel</button><button id="bu">Jump</button><button id="bz">Map</button><button id="bl">Left</button><button id="bd">Crawl</button><button id="br">Right</button></div>
   <div class="rt"><button id="bp">Spud</button><button id="bc">Camp</button><button id="bt">Tip-up</button><button id="bx">Ride</button><button id="ba">Drill</button></div>
 </div>
 <style>
@@ -96,7 +117,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 </style>
 <section class="scr" id="title">
   <h1>Thin Ice<br>Fisheree</h1>
-  <p>Find open ice on a shared Wisconsin lake. Pitch camp, set your tip-ups, run for the flags, and haul the catch home before dark.</p>
+  <p>Race other anglers across a shared Wisconsin lake. Find open ice, pitch camp, pick your bait, and outscore everyone before sunset.</p>
   <div id="me"><input id="nick" maxlength="14" autocomplete="off" spellcheck="false" aria-label="Your name on the lake" placeholder="Your name"><div id="cols"></div></div>
   <div class="row"><button class="go" id="bon" disabled>Fish online</button><button class="alt" id="bcont" hidden>Continue</button><button class="alt" id="bnew">Solo season</button><button class="alt" id="bhow">How to play</button></div>
   <claude-share></claude-share>
@@ -105,7 +126,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 </section>
 <section class="scr solid" id="lobby" hidden><div>
   <h2>Pick a lake</h2>
-  <p style="font-weight:500;max-width:60ch">Anglers marked local are part of the lake; everyone else is a real person. You all share the same ice, the same day and the same sunset. Most pounds at the truck wins the day.</p>
+  <p style="font-weight:500;max-width:60ch">Anglers marked local are part of the lake; everyone else is a real person. You all share the same ice, the same day and the same sunset. Most points by sunset wins the day.</p>
   <div class="lk" id="lakes"></div>
   <div class="row"><button class="alt" id="blb">Back</button></div>
 </div></section>
@@ -117,17 +138,16 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <section class="scr solid" id="how" hidden><div>
   <h2>How to play</h2>
   <div class="keys">
-    <p><b>Walk out.</b> <kbd>←</kbd><kbd>→</kbd> walk, <kbd>S</kbd> spud the ice to read its inches, <kbd>↓</kbd> crawl on bad ice, <kbd>↑</kbd> jump cracks and open water.</p>
-    <p><b>Read the map.</b> <kbd>M</kbd> or tap the small map. It shows every camp, open water and the ice you have sounded. Tap a spot to mark it.</p>
-    <p><b>Cross the lake.</b> <kbd>Q</kbd> walks to the far side, <kbd>Z</kbd> to the near side. <kbd>R</kbd> starts and parks the snowmobile: fast, but it needs almost 6 inches.</p>
-    <p><b>Pitch camp.</b> Find 5 inches or more and hold <kbd>E</kbd>. The shelter keeps you warm and holds the fish box, but its heater slowly melts the ice under it.</p>
-    <p><b>Set tip-ups.</b> Hold <kbd>Space</kbd> to drill, then <kbd>T</kbd> to set a tip-up in the hole. When a flag pops, run over and hit <kbd>Space</kbd>.</p>
-    <p><b>Jig.</b> <kbd>Space</kbd> at an empty hole drops a line. Tap to jig, tap on the bite, hold to reel, let go when it runs. <kbd>↑</kbd><kbd>↓</kbd> set the depth.</p>
-    <p><b>Gather the catch.</b> Landed fish lie on the ice. Walk over them to pick up, three at a time, and drop them at camp. Leave one too long and an eagle takes it.</p>
-    <p><b>Haul it home.</b> Hold <kbd>E</kbd> at camp to pack up, then tow the sled to the truck. A full sled needs thicker ice.</p>
+    <p><b>Travel.</b> From above you can go any direction. Arrow keys, or hold the mouse or your thumb where you want to go. <kbd>R</kbd> starts and parks the snowmobile, <kbd>M</kbd> opens the whole lake.</p>
+    <p><b>Step off.</b> <kbd>Space</kbd> stops where you are to fish. <kbd>Q</kbd> goes back to traveling.</p>
+    <p><b>Read the ice.</b> <kbd>S</kbd> spuds it. Dark patches are thin. On foot, <kbd>↓</kbd> crawls and <kbd>↑</kbd> jumps cracks and open water.</p>
+    <p><b>Pitch camp.</b> Hold <kbd>E</kbd> on 5 inches or more. It keeps you warm and holds the fish box, but the heater slowly melts the ice.</p>
+    <p><b>Fish.</b> Hold <kbd>Space</kbd> to drill, tap to jig, tap on the bite, hold to reel, let go when it runs. <kbd>T</kbd> sets a tip-up in a hole.</p>
+    <p><b>Pick a bait.</b> <kbd>1</kbd> to <kbd>4</kbd> with a line down. Waxworms for panfish, minnows for walleye, spoons for whitefish and lake trout, smelt for pike and eelpout.</p>
+    <p><b>Score.</b> Every fish scores when you land it and again when it reaches the truck. A bigger haul in one trip pays up to double.</p>
+    <p><b>Race.</b> Finish the small challenges on the left. When a live event starts, everyone on the lake is after it.</p>
   </div>
-  <p style="font-weight:500">Too many camps in one spot and the bites slow down, so look for open ice. Anglers standing together also load the ice. If you go through, anyone who runs over will help pull you out.</p>
-  <p style="font-weight:500">You need about 4 inches to stand safely. Only fish that reach the truck count, and a bigger haul in one trip pays up to double. Go through the ice and you lose half of what you were carrying.</p>
+  <p style="font-weight:500">Crowded water bites slower, so look for open ice. Fall in and you lose half of what you were carrying, but anyone who runs over helps pull you out.</p>
   <div class="row"><button class="go" id="bback">Got it</button></div>
 </div></section>
 <section class="scr solid" id="brief" hidden><div>
@@ -140,7 +160,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 </div></section>
 <section class="scr solid" id="result" hidden><div>
   <h2 id="rh"></h2><p id="rt" style="font-weight:500;max-width:60ch"></p>
-  <div class="row" style="gap:36px"><p><span class="big" id="rw"></span><br>landed</p><p><span class="big" id="rm"></span><br>earned today</p><p><span class="big" id="rb"></span><br>biggest fish ever</p></div>
+  <div class="row" style="gap:36px"><p><span class="big" id="rw"></span><br><span id="rwl">landed</span></p><p><span class="big" id="rm"></span><br>earned today</p><p><span class="big" id="rb"></span><br>biggest fish ever</p></div>
   <div id="rl"></div>
   <div class="row"><button class="go" id="rgo"></button><button class="alt" id="bqt">Title screen</button></div>
 </div></section>
@@ -215,13 +235,13 @@ try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.up)sv={...sv,...s}}cat
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(sv))}catch(e){}};
 
 /* ---------- sound ---------- */
-let ac,out,mute=false,nb,drone;
+let ac,out,mg,nb,drone,snd=0;try{snd=+(localStorage.getItem('thin-ice-snd')||0)%3||0}catch(e){}
 function audio(){
  if(ac){ac.resume();return}
- try{ac=new (window.AudioContext||window.webkitAudioContext)();out=ac.createGain();out.gain.value=mute?0:.55;out.connect(ac.destination);
+ try{ac=new (window.AudioContext||window.webkitAudioContext)();out=ac.createGain();out.gain.value=snd===2?0:.55;out.connect(ac.destination);
  nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R()*2-1;
- const w=ac.createBufferSource(),f=ac.createBiquadFilter(),v=ac.createGain();w.buffer=nb;w.loop=true;f.type='bandpass';f.frequency.value=380;f.Q.value=.8;v.gain.value=.05;w.connect(f).connect(v).connect(out);w.start();
- const o=ac.createOscillator();drone=ac.createGain();const lf=ac.createBiquadFilter();lf.type='lowpass';lf.frequency.value=500;o.type='sawtooth';o.frequency.value=70;drone.gain.value=0;o.connect(lf).connect(drone).connect(out);o.start()}catch(e){ac=null}}
+ mg=ac.createGain();mg.gain.value=snd?0:.5;mg.connect(out);
+ const o=ac.createOscillator();drone=ac.createGain();const lf=ac.createBiquadFilter();lf.type='lowpass';lf.frequency.value=500;o.type='triangle';o.frequency.value=62;drone.gain.value=0;o.connect(lf).connect(drone).connect(out);o.start()}catch(e){ac=null}}
 function tone(f,f2,t,v=.2,type='sine',at=0){if(!ac)return;const o=ac.createOscillator(),a=ac.createGain(),n=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),n+t);a.gain.setValueAtTime(v,n);a.gain.exponentialRampToValueAtTime(.0005,n+t);o.connect(a).connect(out);o.start(n);o.stop(n+t)}
 function noise(f,t,v=.3,q=1,type='bandpass'){if(!ac)return;const s=ac.createBufferSource(),b=ac.createBiquadFilter(),a=ac.createGain(),n=ac.currentTime;s.buffer=nb;b.type=type;b.frequency.value=f;b.Q.value=q;a.gain.setValueAtTime(v,n);a.gain.exponentialRampToValueAtTime(.0005,n+t);s.connect(b).connect(a).connect(out);s.start(n,R());s.stop(n+t)}
 const S={
@@ -233,9 +253,28 @@ const S={
  land(){[523,659,784,1047].forEach((f,i)=>tone(f,f,.18,.17,'triangle',i*.08))},
  bank(){[392,523,659].forEach((f,i)=>tone(f,f,.22,.2,'triangle',i*.1))},
  snap(){noise(3000,.1,.5,3);tone(500,90,.35,.2,'sawtooth')},
- jig(){tone(420,560,.05,.07)},reel(){noise(4200,.02,.12,6)},step(){noise(900,.05,.1,.8)},
+ jig(){tone(420,560,.05,.07)},reel(){noise(4200,.02,.12,6)},step(){tone(rnd(150,190),90,.05,.05,'triangle')},
+ done(){[659,784,988,1319].forEach((f,i)=>tone(f,f,.13,.12,'square',i*.07))},event(){[523,523,784].forEach((f,i)=>tone(f,f,.16,.13,'square',i*.13))},lead(){[784,988,1175,1568].forEach((f,i)=>tone(f,f,.16,.13,'square',i*.09))},
  throw(){noise(1100,.22,.35,1.5)}
 };
+
+/* ---------- music: an original chiptune polka ---------- */
+const TUNE=['67 71 74 71 79 0 74 0','67 71 74 71 76 74 71 0','66 69 74 69 78 0 74 0','69 72 74 72 71 69 66 0','74 0 72 69 66 69 72 0','74 76 78 76 74 72 69 0','71 74 79 74 71 0 67 0','79 0 74 0 71 0 0 0',
+ '76 0 76 79 84 0 79 76','72 76 79 76 72 0 76 0','74 0 74 79 83 0 79 74','71 74 79 74 71 0 74 0','78 0 76 74 72 0 69 0','66 69 72 74 76 74 72 69','71 74 79 83 81 78 76 74','79 0 0 0 67 0 0 0'].map(b=>b.split(' ').map(Number));
+const CHORD=[[43,59,62],[43,59,62],[38,60,66],[38,60,66],[38,60,66],[38,60,66],[43,59,62],[43,59,62],[36,60,64],[36,60,64],[43,59,62],[43,59,62],[38,60,66],[38,60,66],[43,59,62],[43,59,62]];
+let mStep=0,mAt=0;
+const hz=m=>440*2**((m-69)/12);
+function note(m,t,d,v,type){const o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.value=hz(m);a.gain.setValueAtTime(v,t);a.gain.setValueAtTime(v*.7,t+d*.5);a.gain.linearRampToValueAtTime(0,t+d);o.connect(a).connect(mg);o.start(t);o.stop(t+d+.01)}
+function kick(t){const o=ac.createOscillator(),a=ac.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(42,t+.1);a.gain.setValueAtTime(.32,t);a.gain.linearRampToValueAtTime(0,t+.12);o.connect(a).connect(mg);o.start(t);o.stop(t+.13)}
+setInterval(()=>{if(!ac||snd||document.hidden||ac.state!=='running'){mAt=0;return}
+ const n=ac.currentTime;if(!mAt||mAt<n)mAt=n+.06;
+ while(mAt<n+.35){const late=st==='play'&&L.dur-T<45,q=late?.118:.146,loop=Math.floor(mStep/128)%4,bar=Math.floor(mStep/8)%16,i=mStep%8,m=TUNE[bar][i],c=CHORD[bar];
+  if(m&&loop!==3)note(m+(loop===2?12:0),mAt,q*(TUNE[bar][(i+1)%8]?.9:1.6),loop===2?.045:.075,'square');
+  if(i%4===0){note(c[0]+(i===4?7:0),mAt,q*1.5,.2,'triangle');kick(mAt)}
+  if(i%4===2){note(c[1],mAt,q*.8,.032,'square');note(c[2],mAt,q*.8,.032,'square')}
+  if(loop===3&&i%2===0)note(c[1+(i>>1)%2]+12,mAt,q*1.2,.05,'square');
+  mAt+=q;mStep++}},90);
+document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
 
 /* ---------- world ---------- */
 let W=1000,H=620,HY=250,WD=330,sc=1,dpr=1,cam=0,touch=false;
@@ -250,13 +289,105 @@ function size(){
 addEventListener('resize',size);
 const col=x=>clamp(Math.floor(x/CW),0,N-1);
 const thAt=x=>{const i=col(x);return open[i]?0:(ice[i]+ice[Math.max(0,i-1)]+ice[Math.min(N-1,i+1)])/3};
+/* ---------- bait ---------- */
+const BAIT=[
+ {n:'Waxworm',d:'bluegill, crappie, perch',k:{bluegill:1.9,crappie:1.8,perch:1.4,whitefish:.9}},
+ {n:'Minnow',d:'walleye, crappie, brown trout',k:{walleye:1.9,crappie:1.2,perch:1.1,pike:1.3,brown:1.7,burbot:1,trout:.8}},
+ {n:'Spoon',d:'whitefish, lake trout, perch',k:{whitefish:1.9,trout:1.8,perch:1.2,walleye:1.1,brown:1,pike:.8}},
+ {n:'Smelt',d:'pike, eelpout, big trout',k:{burbot:2,pike:1.9,trout:1.4,brown:1.2,walleye:.7}}];
+let bait=0;
+const likes=(f,b=bait)=>L.spear?1:BAIT[b].k[f.s]??.25;
+function setBait(i){if(L.spear||!BAIT[i])return;bait=i;S.jig();say(P.hole?P.hole.x:P.x,-120,`${BAIT[i].n}: ${BAIT[i].d}`,'#c8f5ff',1);baitBar()}
+function baitBar(){$('baits').innerHTML=BAIT.map((b,i)=>`<button data-i="${i}" class="${i===bait?'on':''}"><kbd>${i+1}</kbd>${b.n}</button>`).join('')}
+$('baits').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(b){e.preventDefault();setBait(+b.dataset.i)}});baitBar();
+/* ---------- score, challenges, live events ---------- */
+const SPK=Object.keys(SP);
+let score=0,tasks=[],used=[],evK=-1,evNow=null,claim=null,lastCatch=null,catchAt=-99,rankWas=0,toasts=[];
+const worth=f=>Math.round(10+f.w*f.z.p);
+function pts(n,why){n=Math.round(n);score+=n;if(why)toast(`${why}  +${n}`);return n}
+function toast(t){const p=document.createElement('p');p.textContent=t;$('feed').prepend(p);while($('feed').children.length>(touch?2:5))$('feed').lastChild.remove();setTimeout(()=>p.remove(),5200)}
+const big=()=>[2.5,3.5,5,65,6][lakeI];
+function pool(){const sp=HS[Math.floor(R()*HS.length)],b=Math.floor(R()*4),w=big(),a=[
+ ['land3','Land 3 fish',3,90,t=>t==='land'],
+ ['kinds','Land 2 kinds of fish',2,80,(t,d,k)=>{if(t!=='land')return 0;k.seen=k.seen||{};if(k.seen[d.f.s])return 0;k.seen[d.f.s]=1;return 1}],
+ ['big',`Land one over ${w} lb`,1,130,(t,d)=>t==='land'&&d.f.w>=w],
+ ['smooth','Smooth reel: line never past 80%',1,90,(t,d)=>t==='land'&&d.max<.8],
+ ['fast','Two fish within a minute',1,110,(t,d)=>t==='land'&&d.gap<60],
+ ['spot',`Catch one at ${sp.n}`,1,130,(t,d)=>t==='land'&&d.l===sp.l&&Math.abs(d.x-sp.x)<420],
+ ['beat','Beat your last fish',1,70,(t,d)=>t==='land'&&d.prev&&d.f.w>d.prev],
+ ['home','Bring 4 fish home in one trip',1,150,(t,d)=>t==='bank'&&d>=4],
+ ['jump','Jump a pressure crack',1,70,t=>t==='jump'],
+ ['visit',"Warm up at a neighbor's camp",1,60,t=>t==='visit'],
+ ['spud','Read the ice 5 times',5,40,t=>t==='spud']];
+ if(!L.spear)a.push(['tip','Catch one on a tip-up',1,90,(t,d)=>t==='land'&&d.tip],['bait',`Catch one on a ${BAIT[b].n.toLowerCase()}`,1,80,(t,d)=>t==='land'&&d.bait===b],['flags','Set 2 tip-ups',2,50,t=>t==='tipset']);
+ return a}
+function newTask(){const a=pool().filter(q=>!used.includes(q[0])&&!tasks.some(t=>t.q[0]===q[0]));const q=a[Math.floor(R()*a.length)];used.push(q[0]);if(used.length>6)used.shift();return{q,k:0}}
+function firstTasks(){used=[];tasks=[{q:['camp','Pitch your camp',1,50,t=>t==='camp'],k:0},{q:['first','Land your first fish',1,50,t=>t==='land'],k:0}];tasks.push(newTask())}
+function track(t,d){for(let i=0;i<tasks.length;i++){const k=tasks[i],n=k.q[4](t,d,k);if(n){k.k+=n===true?1:n;if(k.k>=k.q[2]){pts(k.q[3],`Done: ${k.q[1]}`);sv.cash+=Math.round(k.q[3]/3);if(online)save();S.done();if(P.m!=='travel')burst(P.x,-40,18,'#ffcf9e',190);tasks[i]=newTask()}}}}
+/* the same event for everyone on the lake, worked out from the clock */
+function eventTick(){
+ const k=Math.floor(T/90),q=T-k*90,live=q>=10&&q<74&&k*90+74<L.dur;
+ if(live&&evK!==k){evK=k;claim=null;const g=seeded((online?round*31+lakeI*7:bid*77)+k*101),spot=HS[Math.floor(g()*HS.length)],sp=L.f[Math.floor(g()*L.f.length)][0],ty=['frenzy','race','gold'][Math.floor(g()*3)];evNow={k,ty,spot,sp,end:k*90+74};
+  const z=SP[sp],add=(gold)=>{spawn(sp,.3,.9,spot.l);const f=FISH[spot.l][FISH[spot.l].length-1];f.hx=spot.x;f.x=spot.x+rnd(-170,170);f.ev=k;if(gold){f.gold=1;f.z={...z,n:'Golden '+z.n.toLowerCase(),c:['#d08a14','#ffe88f']}}};
+  if(ty==='gold')add(1);if(ty==='frenzy')for(let i=0;i<7;i++)add();
+  S.event();toast(ty==='race'?`Race: first ${z.n.toLowerCase()}!`:ty==='gold'?`Golden fish at ${spot.n}!`:`Double points at ${spot.n}!`)}
+ if(evNow&&T>evNow.end){for(const l of FISH)for(let i=l.length-1;i>=0;i--)if(l[i].gold&&l[i].m!=='hook'&&l[i].m!=='tip')l.splice(i,1);evNow=null}}
+const nearSpot=(x,l)=>evNow&&evNow.spot.l===l&&Math.abs(evNow.spot.x-x)<430;
+function scored(f){
+ const x=P.hole.x,l=P.l,d={f,x,l,tip:!!P.tip,bait:P.tip?P.tip.b:bait,max:P.max,gap:T-catchAt,prev:lastCatch};let n=worth(f),why=f.z.n;
+ if(evNow&&evNow.ty==='frenzy'&&nearSpot(x,l)){n*=2;why+=', double points'}
+ if(!L.spear&&likes(f,d.bait)>=1.7){n+=15;why+=', right bait'}
+ pts(n,why);if(f.gold)pts(250,'Golden fish!');
+ if(evNow&&evNow.ty==='race'&&f.s===evNow.sp&&!claim){const w=others().filter(o=>!o.npc&&o.rc&&o.rc[0]===evNow.k).length;claim=[evNow.k,Date.now()];pts([200,120,80][Math.min(2,w)],w?'Race finished':'First one! Race won');S.lead()}
+ P.lc=[SPK.indexOf(f.s),Math.round(f.w*10)/10,Date.now()];track('land',d);lastCatch=f.w;catchAt=T}
+/* ---------- traveling the lake from above ---------- */
+const PITCH=460;
+const mid=(A,f)=>{const u=clamp(f-.5,0,LN-1),a=Math.floor(u),b=Math.min(LN-1,a+1),t=(1-Math.cos((u-a)*Math.PI))/2;return lerp(A[a],A[b],t)*CW};
+const cap=f=>{const e=Math.min(f,LN-f);return e<.6?((.6-e)/.6)**2*1100:0};
+const lakeL=f=>mid(SHAPE[lakeI][0],f)+cap(f),lakeR=f=>mid(SHAPE[lakeI][1],f)-cap(f);
+const inLake=(x,f)=>f>.03&&f<LN-.03&&x>lakeL(f)&&x<lakeR(f),atDock=(x,f)=>x>50&&x<HX+60&&Math.abs(f-HOME-.5)<.3;
+function iceAt(x,f){const u=clamp(f-.5,0,LN-1),a=Math.floor(u),b=Math.min(LN-1,a+1),t=u-a,i=col(x),A=ICE[a][i],B=ICE[b][i];return A>50?B:B>50?A:lerp(A,B,t)}
+let stick=null,mouse=null,vx=0,vy=0,tcx=0,tcy=0,trail=[];
+function startTravel(){if(P.m!=='walk'||P.y>0||P.stun>0)return;if(camp&&camp.q<3)return say(P.x,-90,'Finish the camp first','#ffd58a');if(Math.floor(P.fy)!==P.l)P.fy=P.l+.5;P.m='travel';P.crawl=0;P.walk=0;ev=null;evT=Math.max(evT,9);vx=vy=0;tcx=P.x;tcy=P.fy*PITCH;texts=[];veil=1;clearK()}
+function stepDown(){
+ if(P.ride){P.ride=0;snow={x:P.x-30,l:P.l,fy:P.fy}}
+ const x=clamp(P.x,P.l===HOME?70:SHORE+30,END-30);if(open[col(x)]){say(P.x,0,'Open water. Pick another spot','#ff9a8a');return false}
+ P.x=x;P.m='walk';P.y=0;P.f=Math.cos(P.a)<0?-1:1;veil=1;texts=[];cam=clamp(P.x-W*.45,SHORE-250,END+200-W);K.a=0;tap.a=0;return true}
+function travel(dt){
+ let jx=(K.r?1:0)-(K.l?1:0),jy=(K.d?1:0)-(K.u?1:0);
+ if(stick){jx=stick.dx;jy=stick.dy}else if(mouse){jx=mouse.dx;jy=mouse.dy}
+ let n=Math.hypot(jx,jy);if(n>1){jx/=n;jy/=n;n=1}
+ const top=P.ride?500:205,g=Math.min(1,dt*(P.ride?2.6:9));vx+=(jx*top-vx)*g;vy+=(jy*top-vy)*g;
+ const sp=Math.hypot(vx,vy);if(sp>12){let d=Math.atan2(vy,vx)-P.a;d=Math.atan2(Math.sin(d),Math.cos(d));P.a+=d*Math.min(1,dt*(P.ride?7:14))}
+ const ok=(x,f)=>inLake(x,f)||atDock(x,f),nx=P.x+vx*dt,nf=P.fy+vy*dt/PITCH;
+ if(ok(nx,nf)){P.x=nx;P.fy=nf}else if(ok(nx,P.fy)){P.x=nx;vy*=.3}else if(ok(P.x,nf)){P.fy=nf;vx*=.3}else{vx*=.2;vy*=.2}
+ if(sp>20){P.walk+=dt*11;stepT-=dt;if(!P.ride&&stepT<0){S.step();stepT=.27}const q=trail[trail.length-1];if(!q||Math.hypot(q[0]-P.x,q[1]-P.fy*PITCH)>26){trail.push([P.x,P.fy*PITCH,P.ride]);if(trail.length>150)trail.shift()}}else P.walk=0;
+ const l=clamp(Math.floor(P.fy),0,LN-1);if(l!==P.l)setLane(l);
+ const c=col(P.x),off=Math.abs(P.fy-l-.5);
+ if(inLake(P.x,P.fy)&&ice[c]<50){
+  if(open[c]&&off<.2){P.fy=l+.5;return fallIn()}
+  const def=load()-iceAt(P.x,P.fy);P.def=def;
+  if(def>0){const q=.24*Math.pow(def,1.5)*dt;for(let d=-4;d<=4;d++)addStress(c+d,q*(1-Math.abs(d)*.17));if(open[c]){P.fy=l+.5;return fallIn()}}
+ }else P.def=0;
+ if(tap.p)spudTop();
+ if(tap.x){if(P.ride){P.ride=0;snow={x:P.x,l:P.l,fy:P.fy};tone(120,60,.25,.12,'triangle')}else if(snow&&Math.hypot(snow.x-P.x,((snow.fy??snow.l+.5)-P.fy)*PITCH)<110){P.ride=1;snow=null;tone(60,150,.4,.18,'triangle')}else say(P.x,0,snow?'Your snowmobile is parked elsewhere':'Your snowmobile is gone','#ffd58a')}
+ if(P.l===HOME&&P.x<HX-10){if(hand.length||!camp&&bucket.length)bankFish();if(tap.a&&!online&&sum(bank)>=L.q-.05){over=1;return finish('done',0)}}
+ if(tap.e){if(stepDown()){campKey()}}
+ else if(tap.a||tap.q)stepDown()}
+function spudTop(){P.sound=1;const i=col(P.x),t=iceAt(P.x,P.fy);for(let d=-7;d<=7;d++){const j=i+d;if(j>=0&&j<N){KN[P.l][j]=1;const o=P.fy-P.l-.5,m=P.l+(o>0?1:-1);if(Math.abs(o)>.25&&m>=0&&m<LN&&Math.abs(d)<5)KN[m][j]=1}}
+ S.spud(Math.min(12,t));if(t<50){say(P.x,0,`${t.toFixed(1)} inches${t>=4.8?', good for a camp':t<4?', too thin!':''}`,t<2.5?'#ff9a8a':t<4?'#ffd58a':'#c8f5ff',1);track('spud')}}
+cv.addEventListener('pointerdown',e=>{if(st!=='play'||P.m!=='travel')return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}if(e.pointerType==='mouse'){mouse={id:e.pointerId,dx:0,dy:0};aim(e)}else if(!stick)stick={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0}});
+function aim(e){const b=cv.getBoundingClientRect(),z=tz(),x=e.clientX-b.left-b.width/2-(P.x-tcx)*z,y=e.clientY-b.top-b.height/2-(P.fy*PITCH-tcy)*z,n=Math.hypot(x,y)||1,k=Math.min(1,n/70);mouse.dx=x/n*k;mouse.dy=y/n*k}
+cv.addEventListener('pointermove',e=>{if(stick&&e.pointerId===stick.id){const x=e.clientX-stick.x,y=e.clientY-stick.y,n=Math.hypot(x,y),k=n<6?0:Math.min(1,n/46)/n;stick.dx=x*k;stick.dy=y*k}else if(mouse&&e.pointerId===mouse.id)aim(e)});
+for(const t of['pointerup','pointercancel'])cv.addEventListener(t,e=>{if(stick&&e.pointerId===stick.id)stick=null;if(mouse&&e.pointerId===mouse.id)mouse=null});
+const tz=()=>{const w=innerWidth||800,h=innerHeight||600;return Math.max(w/(w<700?600:1080),h/(w<700?1220:780))};
 const seeded=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const st0=l=>SHAPE[lakeI][0][l]*CW,en0=l=>SHAPE[lakeI][1][l]*CW,onLand=x=>x<SHORE||x>END;
 function setLane(l){P.l=l;ice=ICE[l];stress=STR[l];known=KN[l];open=OP[l];fish=FISH[l];holes=HOLES[l];SHORE=st0(l);END=en0(l)}
 function build(lv,seed,t0=0){
  bid++;lakeI=lv;L=LV[lv];if(online)L={...L,dur:DAY,q:0};
  ICE=[];STR=[];KN=[];OP=[];FISH=[];HOLES=[];HS=[];PL=[];brk=[];seen=new Set();npc=[];way=null;veil=0;
- camp=null;hand=[];ground=[];tips=[];bird=null;gone=0;parts=[];texts=[];bucket=[];bank=[];earned=0;T=t0;ev=null;evT=L.wave;warned=0;over=0;shake=0;cam=0;
+ camp=null;hand=[];ground=[];tips=[];bird=null;gone=0;parts=[];texts=[];bucket=[];bank=[];earned=0;score=0;evK=Math.floor(t0/90)-(t0%90<74?1:0);evNow=null;claim=null;lastCatch=null;catchAt=-99;rankWas=0;trail=[];stick=mouse=null;bait=0;joinT=t0;$('feed').textContent='';T=t0;ev=null;evT=L.wave;warned=0;over=0;shake=0;cam=0;
  if(seed!=null)R=seeded(seed);
  const a=R()*9,b=R()*9,c0=R()*9;
  for(let l=0;l<LN;l++){const S0=st0(l),E0=en0(l);ICE[l]=[];STR[l]=new Array(N).fill(0);KN[l]=new Array(N).fill(0);OP[l]=new Array(N).fill(0);FISH[l]=[];HOLES[l]=[];
@@ -270,9 +401,9 @@ function build(lv,seed,t0=0){
  for(let l=0;l<LN;l++)for(const [s,n,a,b] of L.f)for(let i=0;i<Math.round(n*1.7);i++)spawn(s,a,b,l);
  /* local anglers: same spots for everyone, driven by the clock */
  const NN=[['Gordy',1],['Ingrid',3],['Big Don',2],['Marlys',4]];
- for(let k=0;k<4;k++){const q=PL[Math.floor(rnd(k*PL.length/4,(k+1)*PL.length/4))];if(q.l===HOME&&q.x<1700)continue;npc.push({id:'npc'+k,npc:1,n:NN[k][0]+' (local)',c:NN[k][1],l:q.l,cx:q.x,x:q.x,k,f:1,m:'fish',y:0,walk:0,cp:[q.x,q.l,3,2+k],tp:[[q.x+150,q.l,0]],oh:[],bk:[],lb:0,hd:0,ten:0,jig:0,sound:0,crawl:0,r:0,up:0,stun:0})}
- R=Math.random;snow={x:205,l:HOME};
- P={l:HOME,ride:0,lt:0,ld:0,x:TRUCK-10,y:0,vy:0,f:1,m:'walk',heat:100,crawl:0,walk:0,stun:0,hole:null,drill:0,lure:.4,ly:0,cast:0,fi:null,ten:0,slack:0,len:0,surge:0,st:0,up:0,last:0,spear:null,cd:0,wet:0,jig:0,sound:0};setLane(HOME);known=KN[HOME];for(const k in NET.peers)NET.peers[k].done=null}
+ for(let k=0;k<4;k++){const q=PL[Math.floor(rnd(k*PL.length/4,(k+1)*PL.length/4))];if(q.l===HOME&&q.x<1700)continue;npc.push({fy:q.l+.5,a:0,id:'npc'+k,npc:1,n:NN[k][0]+' (local)',c:NN[k][1],l:q.l,cx:q.x,x:q.x,k,f:1,m:'fish',y:0,walk:0,cp:[q.x,q.l,3,2+k],tp:[[q.x+150,q.l,0]],oh:[],bk:[],lb:0,hd:0,ten:0,jig:0,sound:0,crawl:0,r:0,up:0,stun:0})}
+ R=Math.random;snow={x:225,l:HOME,fy:HOME+.42};
+ P={a:0,fy:HOME+.5,max:0,l:HOME,ride:0,lt:0,ld:0,x:TRUCK-10,y:0,vy:0,f:1,m:'walk',heat:100,crawl:0,walk:0,stun:0,hole:null,drill:0,lure:.4,ly:0,cast:0,fi:null,ten:0,slack:0,len:0,surge:0,st:0,up:0,last:0,spear:null,cd:0,wet:0,jig:0,sound:0};setLane(HOME);known=KN[HOME];P.m='travel';tcx=P.x;tcy=P.fy*PITCH;vx=vy=0;firstTasks();baitBar();for(const k in NET.peers)NET.peers[k].done=null}
 function spawn(s,a,b,l,away){
  const S0=st0(l)+80,E0=en0(l)-20;let u=lerp(a,b,R()),hx=lerp(S0,E0,u);
  if(R()<.6){const h=HS.filter(h=>h.l===l&&(h.x-S0)/(E0-S0)>a-.06&&(h.x-S0)/(E0-S0)<b+.06);if(h.length){hx=h[Math.floor(R()*h.length)].x+rnd(-190,190);u=clamp((hx-S0)/(E0-S0),a,b)}}
@@ -299,21 +430,21 @@ function campSinks(){const n=Math.ceil(bucket.length/2);for(let i=0;i<n;i++)buck
 
 /* ---------- input ---------- */
 const K={},tap={};
-const MAP={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyC:'d',Space:'a',Enter:'a',KeyS:'p',KeyF:'p',KeyE:'e',KeyT:'t',KeyQ:'q',KeyZ:'z',KeyR:'x'};
+const MAP={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyC:'d',Space:'a',Enter:'a',KeyS:'p',KeyF:'p',KeyE:'e',KeyT:'t',KeyQ:'q',KeyR:'x'};
 function press(k){if(!K[k])tap[k]=1;K[k]=1}
 addEventListener('keydown',e=>{if(st!=='play'){if(e.code==='Escape'&&st==='pause')resume();return}
  if(!mapOn&&(e.code==='Escape'||e.code==='KeyP')){pause();return}
  if(e.code==='KeyN'){$('bmute').click();return}
  if(e.code==='KeyM'){toggleMap();return}
  if(mapOn&&e.code==='Escape'){toggleMap();return}
- if(/^Digit[1-4]$/.test(e.code)){speak(+e.code[5]-1);return}
+ if(/^Digit[1-4]$/.test(e.code)){const i=+e.code[5]-1;if(P.m==='fish'&&!L.spear)setBait(i);else speak(i);return}
  if(mapOn&&!online)return;
  const k=MAP[e.code];if(k){e.preventDefault();if(!e.repeat)press(k)}});
 addEventListener('keyup',e=>{const k=MAP[e.code];if(k)K[k]=0});
 const clearK=()=>{for(const k in K)K[k]=0;for(const k in tap)tap[k]=0};
 addEventListener('blur',()=>{clearK();if(st==='play'&&!online)pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&st==='play'&&!online)pause()});
-for(const [i,k] of[['bl','l'],['br','r'],['bu','u'],['bd','d'],['bp','p'],['bc','e'],['bt','t'],['bq','q'],['bz','z'],['bx','x'],['ba','a']]){const b=$(i),off=()=>{K[k]=0;b.classList.remove('d')};
+for(const [i,k] of[['bl','l'],['br','r'],['bu','u'],['bd','d'],['bp','p'],['bc','e'],['bt','t'],['bq','q'],['bx','x'],['ba','a']]){const b=$(i),off=()=>{K[k]=0;b.classList.remove('d')};
  b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}press(k);b.classList.add('d')});b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('contextmenu',e=>e.preventDefault())}
 function setTouch(){if(touch)return;touch=true;document.body.classList.add('touch');size()}
 if(matchMedia('(pointer:coarse)').matches)setTouch();
@@ -321,12 +452,12 @@ addEventListener('touchstart',setTouch,{passive:true});
 
 /* ---------- update ---------- */
 function die(why){if(over)return;if(online&&why==='cold')return bail();over=1;const lost=bucket.length+hand.length+ground.length;bucket=[];hand=[];finish(why,lost)}
-function bail(){const n=hand.length+(camp?0:bucket.length);for(const l of FISH)for(const f of l)if(f.m==='hook'||f.m==='bite'||f.m==='look')free(f);hand=[];if(!camp)bucket=[];P.fi=null;P.tip=null;P.hole=null;P.ride=0;P.m='walk';P.y=0;P.vy=0;P.heat=65;P.wet=0;P.x=TRUCK-10;setLane(HOME);veil=1;if(!snow&&!P.lost){snow={x:205,l:HOME};P.lost=1}say(P.x,-120,n?`Too cold! Friends hauled you in. Lost ${n} fish`:'Too cold! Friends hauled you in','#ffd58a',1)}
-function park(){P.ride=0;snow={x:P.x-P.f*4,l:P.l};noise(200,.3,.3)}
-function startLane(d){const l=P.l+d;if(l<0||l>=LN||P.x<st0(l)+24||P.x>en0(l)-24)return say(P.x,-90,'Shoreline is in the way','#ffd58a');P.m='lane';P.ld=d;P.lt=0;P.crawl=0;P.walk=0}
+function bail(){const n=hand.length+(camp?0:bucket.length);for(const l of FISH)for(const f of l)if(f.m==='hook'||f.m==='bite'||f.m==='look')free(f);hand=[];if(!camp)bucket=[];P.fi=null;P.tip=null;P.hole=null;P.ride=0;P.m='walk';P.y=0;P.vy=0;P.heat=65;P.wet=0;P.x=TRUCK-10;P.fy=HOME+.5;setLane(HOME);P.m='travel';vx=vy=0;tcx=P.x;tcy=P.fy*PITCH;veil=1;if(!snow&&!P.lost){snow={x:225,l:HOME,fy:HOME+.42};P.lost=1}say(P.x,-120,n?`Too cold! Friends hauled you in. Lost ${n} fish`:'Too cold! Friends hauled you in','#ffd58a',1)}
+function park(){P.ride=0;snow={x:P.x-P.f*4,l:P.l};tone(120,60,.25,.12,'triangle')}
 /* ---------- other anglers ---------- */
 const others=()=>NET.list;
 const pressure=(x,l)=>others().reduce((a,o)=>a+(o.cp&&o.cp[2]>1?(o.cp[1]===l&&Math.abs(o.cp[0]-x)<560?1:Math.abs(o.cp[1]-l)===1&&Math.abs(o.cp[0]-x)<260?.5:0):0),0);
+const RUDE=/fuck|shit|cunt|nigg|fagg|bitch|whore|rapist|hitler|orospu|siktir|yarrak|amcik/;
 const NET={kind:null,room:null,ws:null,peers:{},list:[],off:0,counts:[0,0,0,0,0],last:'',lt:0,join:null,leave:null,send:null,up:false};
 const now=()=>Date.now()+NET.off;
 const num=(v,a,b,d=0)=>typeof v==='number'&&isFinite(v)?clamp(v,a,b):d;
@@ -338,22 +469,23 @@ function heard(id,p){
  let o=NET.peers[id];const x=num(p.x,0,X1),l=cl(p.l);
  if(!o)o=NET.peers[id]={id,x,rx:x,l,walk:0,ten:.3,jig:0,sound:0,stun:0,up:.3};
  if(o.l!==l||Math.abs(o.x-x)>900)o.x=x;
- o.rx=x;o.l=l;o.y=num(p.y,0,120);o.f=p.f===-1?-1:1;o.m=['walk','fish','fight','swim','drill','camp','lane'].includes(p.m)?p.m:'walk';o.crawl=p.w===1?1:0;o.r=p.r===1?1:0;
- o.n=String(p.n??'Angler').replace(/[^\p{L}\p{N} ._'-]/gu,'').slice(0,14)||'Angler';o.c=Math.round(num(p.c,0,5));o.hd=Math.round(num(p.hd,0,5));o.lb=num(p.lb,0,9999);o.rd=num(p.rd,0,1e12);
+ o.rx=x;o.l=l;o.y=num(p.y,0,120);o.f=p.f===-1?-1:1;o.rf=typeof p.v==='number'?num(p.v,0,LN):null;o.a=num(p.a,-7,7);o.pt=Math.round(num(p.pt,0,999999));o.rc=Array.isArray(p.rc)?[num(p.rc[0],0,999),0]:null;o.m=['walk','fish','fight','swim','drill','camp'].includes(p.m)?p.m:'walk';o.crawl=p.w===1?1:0;o.r=p.r===1?1:0;
+ o.n=String(p.n??'Angler').replace(/[^\p{L}\p{N} ._'-]/gu,'').slice(0,14)||'Angler';if(RUDE.test(o.n.toLowerCase().replace(/[^a-z]/g,'')))o.n='Angler';o.c=Math.round(num(p.c,0,5));o.hd=Math.round(num(p.hd,0,5));o.lb=num(p.lb,0,9999);o.rd=num(p.rd,0,1e12);
  o.cp=Array.isArray(p.cp)?[num(p.cp[0],0,X1),cl(p.cp[1]),num(p.cp[2],0,3),Math.round(num(p.cp[3],0,99))]:null;
  o.sn=Array.isArray(p.sn)?[num(p.sn[0],0,X1),cl(p.sn[1])]:null;
  o.tp=arr(p.tp,5,t=>[num(t[0],0,X1),cl(t[1]),Math.round(num(t[2],0,2))]);o.oh=arr(p.oh,12,t=>[num(t[0],0,X1),cl(t[1])]);
  o.bk=arr(p.bk,30,t=>[Math.round(num(t[0],2,N-3)),cl(t[1])]);
+ if(Array.isArray(p.lc)&&p.lc[2]!==o.lct){const z=SP[SPK[num(p.lc[0],0,SPK.length-1,-1)]];if(o.lct!==undefined&&z&&st==='play'&&o.rd===round)toast(`${o.n} landed a ${lb(num(p.lc[1],0,999))} ${z.n.toLowerCase()}`);o.lct=p.lc[2]}else if(!p.lc)o.lct=0;
  const c=Array.isArray(p.ch)?p.ch:null;if(c&&c[1]!==o.cht){if(o.cht!==undefined||now()-num(c[1],0,1e15)<6000){o.cs=SAY[Math.round(num(c[0],0,3))];o.ct=4.5;if(st==='play')tone(700,900,.1,.1)}o.cht=c[1]}else if(!c)o.cht=0}
 function syncOthers(dt){
  const li=[];for(const o of npc){const u=((T/34+o.k*.37)%1+1)%1,x0=o.x;if(u<.6){o.x=o.cx;o.m='fish'}else{o.m='walk';o.x=o.cx+Math.sin((u-.6)/.4*Math.PI)*150}const dx=o.x-x0;if(Math.abs(dx)>.01&&o.m==='walk'){o.f=dx>0?1:-1;o.walk+=dt*9}else o.walk=0;if(OP[o.l][col(o.x)])continue;li.push(o)}
- if(online)for(const k in NET.peers){const o=NET.peers[k];if(o.rd!==round)continue;const d=o.rx-o.x;o.x+=d*Math.min(1,dt*8);o.walk=Math.abs(d)>1.5?o.walk+dt*11:0;if(o.ct>0)o.ct-=dt;li.push(o);
+ if(online)for(const k in NET.peers){const o=NET.peers[k];if(o.rd!==round)continue;const d=o.rx-o.x;o.x+=d*Math.min(1,dt*8);const tf=o.rf??o.l+.5,df=tf-(o.fy??tf);o.fy=(o.fy??tf)+df*Math.min(1,dt*8);if(Math.abs(df)>1)o.fy=tf;o.walk=Math.hypot(d,df*PITCH)>1.5?o.walk+dt*11:0;if(!o.hi){o.hi=1;if(T-joinT>3)toast(`${o.n} is on the ice`)}if(o.ct>0)o.ct-=dt;li.push(o);
   for(const [c,l] of o.bk)if(!seen.has(c+','+l))breakAt(c,l,true)}
  NET.list=li}
-function mine(){const o={n:nick,c:mc,rd:round,x:Math.round(P.x),l:P.l,y:Math.round(P.y),f:P.f,m:P.m,w:P.crawl?1:0,r:P.ride?1:0,hd:hand.length,lb:Math.round(sum(bank)*10)/10,
+function mine(){const o={n:nick,c:mc,rd:round,x:Math.round(P.x),l:P.l,y:Math.round(P.y),f:P.f,v:P.m==='travel'?Math.round(P.fy*100)/100:null,a:P.m==='travel'?Math.round(P.a*100)/100:null,pt:score,lc:P.lc||null,rc:claim,m:P.m==='travel'?'walk':P.m,w:P.crawl?1:0,r:P.ride?1:0,hd:hand.length,lb:Math.round(sum(bank)*10)/10,
  cp:camp?[Math.round(camp.x),camp.l,Math.round(camp.q*10)/10,bucket.length]:null,sn:snow&&!(snow.l===HOME&&snow.x<HX)?[Math.round(snow.x),snow.l]:null,tp:tips.slice(0,5).map(t=>[Math.round(t.h.x),t.l,t.s==='up'?1:t.s==='empty'?2:0]),
  oh:HOLES.flatMap((h,l)=>h.map(q=>[Math.round(q.x),l])).slice(-12),bk:brk.slice(-30),ch:P.ch||null};return o}
-let sent={};
+let sent={},joinT=0;
 function publish(t){if(!online||!NET.up||t-NET.lt<110)return;NET.lt=t;const o=mine(),d={};let any=0;for(const k in o){const j=JSON.stringify(o[k]);if(j!==sent[k]){sent[k]=j;d[k]=o[k];any=1}}if(any)NET.send(d)}
 function speak(i){if(!online)return;P.ch=[i,Date.now()];P.cs=SAY[i];P.ct=4.5}
 async function netBoot(){
@@ -385,7 +517,7 @@ function goFish(h){P.m='fish';P.hole=h;P.x=h.x-16;P.f=1;P.lure=.35;P.ly=0;P.cast
 function free(f){f.m='flee';f.t=2.5;f.dir=f.x<P.x?-1:1;if(R()<.5)f.dir*=-1}
 function fallIn(){
  for(const f of fish)if(f.m==='hook'||f.m==='bite'||f.m==='look'||f.m==='come')free(f);
- P.m='swim';P.y=0;P.vy=0;P.up=0;P.wet=1;if(P.ride){P.ride=0;say(P.x,-165,'Your snowmobile sank','#ff9a8a',1)}P.fi=null;if(P.tip){P.tip.s='empty';P.tip.f=null;P.tip=null}P.crawl=0;P.heat-=sv.up.suit?6:12;S.splash();shake=12;burst(P.x,0,34,'#bfe9f2',230);
+ P.m='swim';P.y=0;P.vy=0;stick=mouse=null;P.up=0;P.wet=1;if(P.ride){P.ride=0;say(P.x,-165,'Your snowmobile sank','#ff9a8a',1)}P.fi=null;if(P.tip){P.tip.s='empty';P.tip.f=null;P.tip=null}P.crawl=0;P.heat-=sv.up.suit?6:12;S.splash();shake=12;burst(P.x,0,34,'#bfe9f2',230);
  const A=camp?hand:(bucket.push(...hand.splice(0)),bucket),n=Math.ceil(A.length/2);if(n){for(let i=0;i<n;i++)A.splice(Math.floor(R()*A.length),1);say(P.x,-135,`Lost ${n} fish!`,'#ffb27d',1)}}
 function update(dt){
  T=online?(now()-round*(DAY+GAP)*1000)/1000:T+dt;veil=Math.max(0,veil-dt*2.2);crackT-=dt;shake=Math.max(0,shake-dt*18);P.cd-=dt;P.jig=Math.max(0,P.jig-dt*5);P.sound=Math.max(0,P.sound-dt*2.4);
@@ -403,16 +535,18 @@ function update(dt){
  if(P.wet)P.wet=Math.max(0,P.wet-.01*dt);
  /* weight on ice */
  const c=col(P.x);
- if(P.m!=='swim'&&P.m!=='lane'&&P.y<=0&&!onLand(P.x)){
+ if(P.m!=='swim'&&P.m!=='travel'&&P.y<=0&&!onLand(P.x)){
   if(open[c])return fallIn();
   const need=load(),def=need-thAt(P.x)*(1-stress[c]*.15);P.def=def;
   if(def>0){const r=.28*Math.pow(def,1.5)*dt;for(let d=-4;d<=4;d++)addStress(c+d,r*(1-Math.abs(d)*.17));if(open[c])return fallIn()}
- }else P.def=0;
- campTick(dt);if(over)return;
+ }else if(P.m!=='travel')P.def=0;
+ campTick(dt);eventTick();if(over)return;
+ if(P.host&&P.host!==P.wasHost)track('visit');P.wasHost=P.host;
  /* modes */
  const mv=(K.r?1:0)-(K.l?1:0);
- if(P.m!=='walk'&&P.m!=='fish'&&P.m!=='camp')tap.e=tap.t=0;
- if(P.m==='walk'){
+ if(P.m!=='walk'&&P.m!=='fish'&&P.m!=='camp'&&P.m!=='travel')tap.e=tap.t=0;
+ if(P.m==='travel')travel(dt);
+ else if(P.m==='walk'){
   P.stun-=dt;P.crawl=K.d&&P.y<=0?1:0;
   if(P.ride)P.crawl=0;
   if(mv&&P.stun<=0){P.f=mv;P.x=clamp(P.x+mv*(P.crawl?55:P.ride?440:158)*dt,P.l===HOME?70:SHORE-50,END+40);P.walk+=dt*(P.crawl?6:11);if(P.ride){stepT=1;if(R()<dt*26)burst(P.x-P.f*40,0,1,'#fff',120)}stepT-=dt;if(stepT<0&&P.y<=0){S.step();stepT=P.crawl?.4:.27}}else P.walk=0;
@@ -420,24 +554,22 @@ function update(dt){
   if(P.y>0||P.vy>0){P.y+=P.vy*dt;P.vy-=820*dt;if(P.y<=0){P.y=0;P.vy=0;noise(300,.12,.3);const d=load()-thAt(P.x);if(d>0&&!onLand(P.x)&&!open[col(P.x)])for(let k=-2;k<=2;k++)addStress(col(P.x)+k,.07*d)}}
   if(P.ride&&P.y<=0&&(tap.e||tap.t||tap.a||tap.p||tap.x)){park();tap.x=0}
   if(tap.x&&P.y<=0){if(snow&&snow.l===P.l&&Math.abs(snow.x-P.x)<70){if(camp&&camp.q<3)say(P.x,-90,'Finish the camp first','#ffd58a');else{P.ride=1;snow=null;noise(180,.5,.5);tone(60,130,.5,.2,'sawtooth')}}else say(P.x,-90,snow?'Your snowmobile is parked elsewhere':'Your snowmobile is gone','#ffd58a')}
-  if((tap.q||tap.z)&&P.y<=0&&P.stun<=0)startLane(tap.q?-1:1);
+  if(tap.q&&P.y<=0&&P.stun<=0){startTravel();if(P.m==='travel')return}
   if(tap.p&&P.y<=0&&P.m==='walk'&&P.x>SHORE-60){P.sound=1;const i=col(P.x),ps=P.f;for(let d=-3;d<=9;d++){const j=i+d*ps;if(j>=0&&j<N)known[j]=1}
-   const a=P.x+ps*24,b=P.x+ps*92,ta=thAt(a),tb=thAt(b);S.spud(ta);burst(a,0,5,'#fff',70);
+   const a=P.x+ps*24,b=P.x+ps*92,ta=thAt(a),tb=thAt(b);S.spud(ta);track('spud');burst(a,0,5,'#fff',70);
    for(const [x,t] of[[a,ta],[b,tb]])if(x>SHORE&&x<END)say(x,-14,t<.1?'open':t.toFixed(1)+'"',t<2.5?'#ff9a8a':t<4?'#ffd58a':'#c8f5ff')}
   if(P.y<=0&&P.m==='walk'){
    const h=holeNear(),tp=h&&tips.find(t=>t.h===h);
    if(atT){if((hand.length||!camp&&bucket.length)&&P.x<TRUCK+30)bankFish();if(tap.a&&!online&&sum(bank)>=L.q-.05){over=1;return finish('done',0)}}
    else if(tap.e)campKey();
    else if(tap.t)tipKey(h,tp);
-   else if(tap.a&&tp){K.a=0;if(tp.s==='up'){P.hole=h;P.x=h.x-16;P.f=1;P.tip=tp;hook(tp.f);tp.f=null}else if(tp.s==='empty'){tp.s='set';say(h.x,-50,'Rebaited','#c8f5ff');S.jig()}else say(h.x,-50,'Nothing yet','#c8f5ff')}
+   else if(tap.a&&tp){K.a=0;if(tp.s==='up'){P.hole=h;P.x=h.x-16;P.f=1;P.tip=tp;hook(tp.f);tp.f=null}else if(tp.s==='empty'){tp.s='set';tp.b=bait;say(h.x,-50,'Rebaited','#c8f5ff');S.jig()}else say(h.x,-50,'Nothing yet','#c8f5ff')}
    else if(tap.a&&h){if(L.spear&&!inCamp(h.x))say(P.x,-90,'Spear from inside your shelter','#ffd58a');else goFish(h)}
    else if(K.a&&!mv&&!h&&P.x>SHORE+50&&P.x<END-40&&P.stun<=0&&!P.ride){P.m='drill';P.drill=0}
   }
- }else if(P.m==='lane'){P.lt+=dt/(P.ride?.75:1.5);P.walk+=dt*11;
-  if(P.lt>=1){const l=P.l+P.ld;for(const f of FISH[P.l])if(f.m!=='tip')f.m='roam';setLane(l);P.m='walk';P.walk=0;veil=1;texts=[];say(P.x,-110,`Line ${l+1} of ${LN}`,'#c8f5ff')}
  }else if(P.m==='camp'){
   if(!K.e||!camp||mv)P.m='walk';else{const o=Math.floor(camp.q);P.sound=.5+Math.abs(Math.sin(T*9))*.45;camp.q+=camp.d*dt*(camp.d>0?.75:1.15);if(Math.floor(camp.q)!==o){S.spud(5);burst(camp.x,0,8,'#fff')}
-   if(camp.d>0&&camp.q>=3){camp.q=3;P.m='walk';K.e=0;say(camp.x,-150,'Camp is up!','#bdf5a6',1);S.land()}
+   if(camp.d>0&&camp.q>=3){camp.q=3;P.m='walk';K.e=0;track('camp');say(camp.x,-150,'Camp is up!','#bdf5a6',1);S.land()}
    else if(camp.q<=0){camp=null;bucket.push(...hand.splice(0));P.m='walk';K.e=0;say(P.x,-110,'Packed up. Haul it home.','#bdf5a6',1);S.bank()}}
  }else if(P.m==='drill'){
   if(!K.a||mv)P.m='walk';else{P.drill+=dt/(thAt(P.x)*(sv.up.auger?.13:.32)+.15);if(R()<dt*22)burst(P.x+16,0,1,'#fff',90);
@@ -448,7 +580,7 @@ function update(dt){
   else if(L.spear)spear(dt);
   else if(tap.a){const b=fish.find(f=>f.m==='bite');
    if(b)hook(b);else{P.jig=1;S.jig();const lx=P.hole.x,ly=P.lure;let spook=0;
-    for(const f of fish){const dx=Math.abs(f.x-lx),dy=Math.abs(f.y-ly)*WD;if(f.m==='look'||(f.m==='come'&&dx<42)){if(R()<.45){free(f);spook=1}}else if(f.m==='roam'&&dx<300&&R()<(.5-dx/900-dy/1200)/(1+.5*pressure(P.x,P.l)))f.m='come'}
+    for(const f of fish){const dx=Math.abs(f.x-lx),dy=Math.abs(f.y-ly)*WD;if(f.m==='look'||(f.m==='come'&&dx<42)){if(R()<.45){free(f);spook=1}}else if(f.m==='roam'&&dx<300&&R()<(.5-dx/900-dy/1200)*likes(f)/(1+.5*pressure(P.x,P.l)))f.m='come'}
     if(spook)say(lx,ly*WD,'Spooked!','#ffd58a')}}
  }else if(P.m==='fight')fight(dt);
  else if(P.m==='swim'){
@@ -458,12 +590,12 @@ function update(dt){
   if(P.up>=1){let i=c;while(i>0&&open[i])i--;P.x=i*CW-22;P.m='walk';P.stun=.35;for(let d=-6;d<=1;d++)if(ice[i+d]<50){ice[i+d]=Math.max(ice[i+d],3.6);stress[i+d]=0;known[i+d]=1}say(P.x,-90,'Made it out!','#c8f5ff',1);S.land()}}
  if(P.m!=='swim'&&P.y<=0&&open[col(P.x)])return fallIn();
  swim(dt);waves(dt);
- if(drone)drone.gain.value+=((P.m==='drill'?(sv.up.auger?.2:.09):P.ride?(mv||P.m==='lane'?.16:.06):0)-drone.gain.value)*.25;
+ if(drone)drone.gain.value+=((P.m==='drill'?(sv.up.auger?.2:.09):P.ride?(P.m==='walk'&&mv||P.m==='travel'&&Math.hypot(vx,vy)>60?.12:.04):0)-drone.gain.value)*.25;
  for(const k in tap)tap[k]=0}
 const holeNear=()=>holes.filter(h=>Math.abs(h.x-P.x-8)<30).sort((a,b)=>Math.abs(a.x-P.x-8)-Math.abs(b.x-P.x-8))[0];
 function campKey(){
  if(gone)return say(P.x,-90,'Your camp is at the bottom','#ffd58a');
- if(camp){if(camp.l!==P.l)return say(P.x,-90,`Your camp is on line ${camp.l+1}`,'#ffd58a');if(Math.abs(P.x-camp.x)>80)return say(P.x,-90,`Camp is to the ${camp.x<P.x?'left':'right'}`,'#ffd58a');if(camp.q>=3)camp.d=-1;P.m='camp';return}
+ if(camp){if(camp.l!==P.l)return say(P.x,-90,'Your camp is somewhere else. Check the map','#ffd58a');if(Math.abs(P.x-camp.x)>80)return say(P.x,-90,`Camp is to the ${camp.x<P.x?'left':'right'}`,'#ffd58a');if(camp.q>=3)camp.d=-1;P.m='camp';return}
  let t=99;for(let i=col(P.x-48);i<=col(P.x+48);i++)t=Math.min(t,open[i]?0:ice[i]);
  if(P.x>END-90||P.x<SHORE+90&&P.l!==HOME)return say(P.x,-90,'Too close to shore','#ffd58a');
  {const o=others().find(o=>o.cp&&o.cp[1]===P.l&&Math.abs(o.cp[0]-P.x)<250);if(o)return say(P.x,-90,`Too close to ${o.n}. Find open ice`,'#ffd58a',1)}
@@ -476,7 +608,7 @@ function tipKey(h,t){
  if(!h)return say(P.x,-90,'Drill a hole first','#ffd58a');
  if(!campUp()&&!tips.length)return say(P.x,-90,'Pitch camp first to unpack the tip-ups','#ffd58a');
  if(tips.length>=tipMax())return say(P.x,-90,`All ${tipMax()} tip-ups are out`,'#ffd58a');
- tips.push({h,l:P.l,s:'set',t:0,f:null});say(h.x,-60,`Tip-up ${tips.length} of ${tipMax()} set`,'#c8f5ff');S.jig()}
+ track('tipset');tips.push({b:bait,h,l:P.l,s:'set',t:0,f:null});say(h.x,-60,`Tip-up ${tips.length} of ${tipMax()} set`,'#c8f5ff');S.jig()}
 function campTick(dt){
  if(camp&&camp.q>=3){const c=col(camp.x),ice=ICE[camp.l],known=KN[camp.l],need=4+bucket.reduce((s,f)=>s+f.w,0)*.006;let t=99;
   for(let i=c-3;i<=c+3;i++){if(ice[i]<50)ice[i]=Math.max(.7,ice[i]-.017*dt*(sv.up.floor?.5:1));known[i]=1;if(ice[i]<t)t=ice[i]}
@@ -484,8 +616,8 @@ function campTick(dt){
   if(t<need){if(!camp.w){camp.w=1;S.crack();say(P.x,-160,'Camp ice is failing! Pack up!','#ff9a8a',1)}for(let i=c-3;i<=c+3;i++)if(camp)addStress(i,.12*Math.pow(need-t+.3,1.4)*dt+.025*dt,camp.l)}
   if(camp&&camp.l===P.l&&Math.abs(P.x-camp.x)<74&&hand.length&&P.m==='walk'){say(camp.x,-130,`${hand.length} fish in the box`,'#bdf5a6');bucket.push(...hand.splice(0));S.bank()}}
  for(const t of tips){
-  if(t.s==='set'){let b=null,d=280,n=0;for(const f of FISH[t.l])if(f.m==='roam'){const q=Math.abs(f.x-t.h.x);if(q<280){n++;if(q<d){d=q;b=f}}}
-   if(b&&R()<dt*.02*Math.min(4,n+1)/(1+.7*pressure(t.h.x,t.l))){t.s='up';t.t=17;t.f=b;b.m='tip';b.x=t.h.x;b.hx=t.h.x;S.bite();tone(1760,1760,.5,.15,'sine',.25);say(t.l===P.l?clamp(t.h.x,cam+60,cam+W-60):P.x,-120,t.l===P.l?'Flag!':`Flag on line ${t.l+1}!`,'#ffb27d',1)}}
+  if(t.s==='set'){let b=null,d=280,n=0;for(const f of FISH[t.l])if(f.m==='roam'){const q=Math.abs(f.x-t.h.x);if(q<280){n++;const z=q/likes(f,t.b);if(z<d){d=z;b=f}}}
+   if(b&&R()<dt*.02*Math.min(4,n+1)*clamp(likes(b,t.b),.4,1.8)/(1+.7*pressure(t.h.x,t.l))){t.s='up';t.t=17;t.f=b;b.m='tip';b.x=t.h.x;b.hx=t.h.x;S.bite();tone(1760,1760,.5,.15,'sine',.25);say(t.l===P.l?clamp(t.h.x,cam+60,cam+W-60):P.x,-120,t.l===P.l?'Flag!':'Flag up at another hole!','#ffb27d',1)}}
   else if(t.s==='up'){t.t-=dt;if(t.f){t.f.x=t.h.x+Math.sin(T*4)*16;t.f.dir=Math.cos(T*4)>0?1:-1;t.f.y+=(.5-t.f.y)*dt}if(t.t<0){t.s='empty';if(t.f)free(t.f);t.f=null;if(t.l===P.l)say(clamp(t.h.x,cam+60,cam+W-60),-100,'Stole the bait','#ffd58a')}}}
  for(const q of ground){q.t+=dt;
   if(OP[q.l][col(q.x)]){q.x=-1;say(P.x,-90,'A fish slid back in','#ffd58a');continue}
@@ -502,8 +634,8 @@ function landed(f){
  if(inCamp(P.hole.x)){bucket.push(f);return}
  let x=P.hole.x-90;if(x<SHORE+10||open[col(x)])x=P.hole.x-30;ground.push({f,x,l:P.l,t:0})}
 function endFight(){P.fi=null;K.a=0;if(P.tip){P.tip.s='empty';P.tip=null;P.m='walk'}else{P.m='fish';P.cast=0;P.lure=.35}}
-function bankFish(){if(!camp)hand=hand.concat(bucket.splice(0));const bucket_=hand;if(!bucket_.length)return;const m=mult(bucket_.length);let pay=0;for(const f of bucket_){pay+=f.w*f.z.p*m;bank.push(f)}pay=Math.round(pay);earned+=pay;say(P.x,-110,`${bucket_.length} fish banked, $${pay}${m>1?`  x${m.toFixed(2)}`:''}`,'#bdf5a6',1);hand=[];S.bank();if(online)sv.cash+=pay,save();else if(sum(bank)>=L.q-.05)say(P.x,-140,'Quota made!','#fff',1)}
-function hook(f){f.m='hook';P.m='fight';P.fi=f;P.ten=.35;P.slack=0;P.len=f.y;P.surge=-1;P.st=.9;S.bite();burst(P.hole.x,0,6,'#bfe9f2');say(P.hole.x,-80,'Fish on!','#ffb27d',1)}
+function bankFish(){if(!camp)hand=hand.concat(bucket.splice(0));const bucket_=hand;if(!bucket_.length)return;const m=mult(bucket_.length);let pay=0;for(const f of bucket_){pay+=f.w*f.z.p*m;bank.push(f)}pay=Math.round(pay);earned+=pay;track('bank',bucket_.length);pts(bucket_.reduce((s,f)=>s+worth(f),0)*m,`${bucket_.length} fish home`);say(P.x,-110,`${bucket_.length} fish banked, $${pay}${m>1?`  x${m.toFixed(2)}`:''}`,'#bdf5a6',1);hand=[];S.bank();if(online)sv.cash+=pay,save();else if(sum(bank)>=L.q-.05)say(P.x,-140,'Quota made!','#fff',1)}
+function hook(f){f.m='hook';P.m='fight';P.fi=f;P.ten=.35;P.max=0;P.slack=0;P.len=f.y;P.surge=-1;P.st=.9;S.bite();burst(P.hole.x,0,6,'#bfe9f2');say(P.hole.x,-80,'Fish on!','#ffb27d',1)}
 function spear(dt){
  if(P.spear){P.spear.y+=2.1*dt;const y=P.spear.y,h=P.hole.x;
   for(const f of fish)if(f.m!=='flee'&&f.m!=='tip'&&Math.abs(f.y-y)*WD<14+f.len*.1&&Math.abs(f.x-h)<f.len*.46){P.spear=null;hook(f);return}
@@ -517,11 +649,11 @@ function fight(dt){
  const s=P.surge>0;
  if(K.a){P.ten+=(s?.5+p*.85:.1+p*.14)*dt;P.len-=(s?.04:.235/(.75+p*.55))*dt;if(R()<dt*18)S.reel()}
  else{P.ten-=(s?.32:.75)*dt;if(s)P.len=Math.min(.97,P.len+.13*p*dt)}
- P.ten=Math.max(0,P.ten);P.slack=P.ten<.05?P.slack+dt:0;
+ P.ten=Math.max(0,P.ten);P.max=Math.max(P.max,P.ten);P.slack=P.ten<.05?P.slack+dt:0;
  f.y=Math.max(0,P.len);f.x=P.hole.x+Math.sin(T*(s?7:2.6)+f.ph)*(s?52:20)*Math.min(1,P.len*3);f.dir=Math.cos(T*(s?7:2.6)+f.ph)>0?1:-1;
  if(P.ten>1){S.snap();say(P.hole.x,-80,L.spear?'It tore loose!':'Line snapped!','#ff9a8a',1);free(f);endFight()}
  else if(P.slack>1.7){say(P.hole.x,-80,'Too much slack. It got away.','#ffd58a',1);free(f);endFight()}
- else if(P.len<=.02){FISH[P.l].splice(FISH[P.l].indexOf(f),1);landed(f);S.land();burst(P.hole.x,0,16,'#bfe9f2',170);
+ else if(P.len<=.02){FISH[P.l].splice(FISH[P.l].indexOf(f),1);landed(f);S.land();scored(f);burst(P.hole.x,0,16,'#bfe9f2',170);
   let rec='';if(f.w>sv.best){sv.best=f.w;sv.bn=f.z.n;save();rec=' New record!'}
   say(P.hole.x,-96,`${f.z.n}, ${lb(f.w)}.${rec}`,'#fff',1);parts.push({fish:f,x:P.hole.x,y:-6,vx:-95,vy:-300,g:620,t:.95});endFight();const B=bid;setTimeout(()=>{if(B===bid)spawn(f.s,f.a,f.b,f.l,1)},9000)}}
 function swim(dt){
@@ -534,17 +666,18 @@ function swim(dt){
   else if(f.m==='come'){
    if(L.spear){if(f.x>lx+150)f.dir=-1;if(f.x<lx-150)f.dir=1;f.x+=f.dir*72*dt;f.y+=(ly-f.y)*.9*dt;if(R()<dt*.05)free(f)}
    else{const tx=lx,dx=tx-f.x-f.dir*f.len*.45,dy=(ly-f.y)*WD,d=Math.hypot(dx,dy);if(Math.abs(tx-f.x)>f.len*.6)f.dir=tx>f.x?1:-1;const v=Math.min(78,30+d)*dt/Math.max(d,1);f.x+=dx*v;f.y+=dy*v/WD;if(d<9){f.m='look';f.t=rnd(.5,1.7)}}}
-  else if(f.m==='look'){f.t-=dt;f.y+=(ly-f.y)*3*dt;if(f.t<0){if(fish.some(o=>o.m==='bite')||R()<.2)free(f);else{f.m='bite';f.t=.85;S.bite()}}}
+  else if(f.m==='look'){f.t-=dt;f.y+=(ly-f.y)*3*dt;if(f.t<0){if(fish.some(o=>o.m==='bite')||R()<(L.spear?.2:.55-.3*likes(f)))free(f);else{f.m='bite';f.t=.85;S.bite()}}}
   else if(f.m==='bite'){f.t-=dt;f.y=ly+Math.sin(T*40)*.006;if(f.t<0){free(f);say(lx,ly*WD,'Missed it','#ffd58a')}}
  }}
 function waves(dt){
+ if(P.m==='travel'){ev=null;return}
  if(!ev){evT-=dt;if(evT<0){const d=R()<.5?-1:1;ev={d,t:1.7,x:0,go:0};S.boom();shake=5;say(P.x,-125,d>0?'Pressure crack from the left!':'Pressure crack from the right!','#ffd58a',1)}}
  else if(!ev.go){ev.t-=dt;if(ev.t<0){ev.go=1;ev.x=P.x-ev.d*620;noise(200,1.6,.5,.6,'lowpass')}}
  else{const o=ev.x;ev.x+=ev.d*430*dt;
   for(let i=Math.min(col(o),col(ev.x));i<Math.max(col(o),col(ev.x));i++)if(ice[i]<4.6)addStress(i,rnd(.04,.17));
   if(R()<dt*30){burst(ev.x,0,3,'#f2fcff',150)}
-  if(!ev.hit&&(ev.x-P.x)*ev.d>0){ev.hit=1;if(!onLand(P.x)&&P.m!=='swim'&&P.m!=='lane'){
-   if(P.y>8){say(P.x,-90,'Clean jump!','#bdf5a6');tone(600,1100,.15,.15)}
+  if(!ev.hit&&(ev.x-P.x)*ev.d>0){ev.hit=1;if(!onLand(P.x)&&P.m!=='swim'){
+   if(P.y>8){say(P.x,-90,'Clean jump!','#bdf5a6');track('jump');tone(600,1100,.15,.15)}
    else{shake=8;S.crack();for(let k=-3;k<=3;k++)addStress(col(P.x)+k,P.m==='walk'&&!P.crawl?.24:.12);if(P.m==='walk'){P.stun=.6;say(P.x,-80,'Oof!','#ffd58a')}if(P.m==='fight')P.ten+=.2}}}
   if((ev.x-P.x)*ev.d>900){ev=null;evT=L.wave*rnd(.7,1.3)*(T>L.dur*.6?.75:1)}}}
 
@@ -661,33 +794,99 @@ function beyond(){const cx=cam+W/2,put=(x,d,f)=>{const z=[.46,.31][d-1],sx=cx+(x
   if(camp&&camp.l===l)put(camp.x,d,()=>tent(camp,0));if(snow&&snow.l===l)put(snow.x,d,()=>sledge(snow.x,0,1,mc));for(const t of tips)if(t.l===l)put(t.h.x,d,()=>tipDraw(t))}}
 /* ---------- map ---------- */
 function drawMap(c,w,h,big){
- const q=c.getContext('2d');q.clearRect(0,0,w,h);const pt=big?14:8,bh=(h-pt*2)/LN,px=x=>pt+x/(N*CW)*(w-pt*2),py=l=>pt+(l+.5)*bh;
+ const q=c.getContext('2d');q.clearRect(0,0,w,h);const pt=big?14:8,bh=(h-pt*2)/LN,px=x=>pt+x/(N*CW)*(w-pt*2),py=l=>pt+(l+.5)*bh,fyo=o=>o.fy!=null?o.fy-.5:o.l;
  q.fillStyle='#2f4a3c';q.fillRect(0,0,w,h);if(big){q.fillStyle='#26402f';for(let i=0;i<260;i++){const x=hash(i)*w,y=hash(i+500)*h;q.beginPath();q.moveTo(x-5,y+6);q.lineTo(x,y-7);q.lineTo(x+5,y+6);q.fill()}}
  const pts=[];for(let l=0;l<LN;l++)pts.push([px(st0(l)),py(l)]);const top0=pts[0],bot=pts[LN-1];pts.push([bot[0]+w*.06,py(LN-1)+bh*.55]);const ri=[];for(let l=LN-1;l>=0;l--)ri.push([px(en0(l)),py(l)]);pts.push([ri[0][0]-w*.06,py(LN-1)+bh*.55],...ri,[ri[LN-1][0]-w*.06,py(0)-bh*.55],[top0[0]+w*.06,py(0)-bh*.55]);
  q.beginPath();for(let i=0;i<=pts.length;i++){const a=pts[i%pts.length],b=pts[(i+1)%pts.length],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;i?q.quadraticCurveTo(a[0],a[1],mx,my):q.moveTo(mx,my)}q.closePath();q.fillStyle='#dcebf0';q.fill();q.lineWidth=big?3:2;q.strokeStyle='#f8fcfd';q.stroke();
  const cw=(w-pt*2)/N;
  for(let l=0;l<LN;l++){const y=py(l);for(let i=0;i<N;i++){if(ICE[l][i]>50)continue;if(OP[l][i]){q.fillStyle='#174a5c';q.fillRect(px(i*CW),y-bh*.3,cw+.8,bh*.6)}else if(KN[l][i]){const t=ICE[l][i];q.fillStyle=t<2.5?'#e0705f':t<4?'#e8b955':t<4.8?'#8cc9d8':'#3f9dbb';q.fillRect(px(i*CW),y-bh*.2,cw+.8,bh*.4)}}
-  if(big){q.fillStyle='#10223a22';q.fillRect(px(st0(l)),y+bh/2-.5,px(en0(l))-px(st0(l)),1)}}
+  }
  q.textAlign='center';
  if(big)for(const s of HS){const x=px(s.x),y=py(s.l);q.strokeStyle='#3d6f80';q.lineWidth=1.5;for(const k of[1,.6]){q.beginPath();q.ellipse(x,y,w*.032*k,bh*.36*k,0,0,7);q.stroke()}q.font=`600 ${w<560?12:14}px Barlow,sans-serif`;q.fillStyle='#24505f';q.fillText(s.n,x,y+bh*.34+8)}
+ if(evNow&&st==='play'&&evNow.ty!=='race'){const u=(performance.now()/1100)%1;q.beginPath();q.ellipse(px(evNow.spot.x),py(evNow.spot.l),(big?16:7)*(1+u),(big?16:7)*(1+u),0,0,7);q.strokeStyle=`rgba(255,90,20,${1-u*.8})`;q.lineWidth=big?4:2.5;q.stroke()}
  const dot=(x,l,c,rad)=>{q.beginPath();q.arc(px(x),py(l),rad,0,7);q.fillStyle=c;q.fill();q.lineWidth=1.6;q.strokeStyle='#0b1a2e';q.stroke()},
  hut=(x,l,k,n,me)=>{const X=px(x),Y=py(l),z=big?9:5;if(big){q.beginPath();q.ellipse(X,Y,250/(N*CW)*(w-pt*2),bh*.42,0,0,7);q.fillStyle=COL[k][0]+'33';q.fill()}q.beginPath();q.moveTo(X-z,Y+z*.7);q.quadraticCurveTo(X,Y-z*2,X+z,Y+z*.7);q.closePath();q.fillStyle=COL[k][0];q.fill();q.lineWidth=big?2:1.4;q.strokeStyle='#0b1a2e';q.stroke();
   if(big){q.font='700 14px Barlow,sans-serif';q.lineWidth=4;q.lineJoin='round';q.strokeStyle='#fff';const tx=clamp(X,34,w-34);q.strokeText(n,tx,Y-z*1.7);q.fillStyle='#10223a';q.fillText(n,tx,Y-z*1.7)}};
- for(const o of others()){if(o.cp)hut(o.cp[0],o.cp[1],o.c,o.n);if(!o.cp||o.l!==o.cp[1]||Math.abs(o.x-o.cp[0])>90){dot(o.x,o.l,COL[o.c][0],big?6:3.4);if(big&&!o.cp){q.font='700 14px Barlow,sans-serif';q.lineWidth=4;q.strokeStyle='#fff';q.strokeText(o.n,px(o.x),py(o.l)-11);q.fillStyle='#10223a';q.fillText(o.n,px(o.x),py(o.l)-11)}}}
+ for(const o of others()){if(o.cp)hut(o.cp[0],o.cp[1],o.c,o.n);if(!o.cp||o.l!==o.cp[1]||Math.abs(o.x-o.cp[0])>90){dot(o.x,fyo(o),COL[o.c][0],big?6:3.4);if(big&&!o.cp){q.font='700 14px Barlow,sans-serif';q.lineWidth=4;q.strokeStyle='#fff';q.strokeText(o.n,px(o.x),py(fyo(o))-11);q.fillStyle='#10223a';q.fillText(o.n,px(o.x),py(fyo(o))-11)}}}
  if(camp)hut(camp.x,camp.l,mc,'Your camp',1);
  for(const t of tips){const x=px(t.h.x),y=py(t.l);q.fillStyle=t.s==='up'?'#ff3d1f':'#10223a';if(t.s==='up'){q.fillRect(x-1,y-12,2,12);q.beginPath();q.moveTo(x,y-13);q.lineTo(x+9,y-9);q.lineTo(x,y-5);q.fill()}else q.fillRect(x-2,y-2,4,4)}
  if(snow){q.fillStyle='#10223a';q.fillRect(px(snow.x)-5,py(snow.l)+3,10,4)}
  {const x=px(150),y=py(HOME);q.fillStyle='#10223a';q.fillRect(x-(big?9:5),y-(big?5:3),big?18:10,big?10:6);if(big){q.font='700 14px Barlow,sans-serif';q.textAlign='left';q.lineWidth=4;q.lineJoin='round';q.strokeStyle='#0b1a2e';q.strokeText('Truck',6,y-11);q.fillStyle='#fff';q.fillText('Truck',6,y-11);q.textAlign='center'}}
  if(way){const x=px(way.x),y=py(way.l);q.strokeStyle='#d1261b';q.lineWidth=big?4:2.5;const z=big?8:5;q.beginPath();q.moveTo(x-z,y-z);q.lineTo(x+z,y+z);q.moveTo(x+z,y-z);q.lineTo(x-z,y+z);q.stroke()}
- const pu=(performance.now()/900)%1;q.beginPath();q.arc(px(P.x),py(P.l),(big?7:4)+pu*(big?12:7),0,7);q.strokeStyle=`rgba(209,38,27,${1-pu})`;q.lineWidth=2.5;q.stroke();dot(P.x,P.l,'#d1261b',big?7:4);
- if(big){q.font='700 14px Barlow,sans-serif';q.lineWidth=4;q.strokeStyle='#fff';q.strokeText('You',px(P.x),py(P.l)+22);q.fillStyle='#d1261b';q.fillText('You',px(P.x),py(P.l)+22)}}
+ const pu=(performance.now()/900)%1;q.beginPath();q.arc(px(P.x),py(P.m==='travel'?P.fy-.5:P.l),(big?7:4)+pu*(big?12:7),0,7);q.strokeStyle=`rgba(209,38,27,${1-pu})`;q.lineWidth=2.5;q.stroke();dot(P.x,P.m==='travel'?P.fy-.5:P.l,'#d1261b',big?7:4);
+ if(big){q.font='700 14px Barlow,sans-serif';q.lineWidth=4;q.strokeStyle='#fff';q.strokeText('You',px(P.x),py(P.m==='travel'?P.fy-.5:P.l)+22);q.fillStyle='#d1261b';q.fillText('You',px(P.x),py(P.m==='travel'?P.fy-.5:P.l)+22)}}
 function toggleMap(){if(st!=='play')return;mapOn=!mapOn;$('map').hidden=!mapOn;clearK();if(mapOn){$('mapn').textContent=LV[lakeI].n;$('says').innerHTML=(online?SAY.map((t,i)=>`<button class="alt" data-i="${i}">${t}</button>`).join(''):'')+'<span style="font-weight:500;font-size:15px">Tap the lake to mark a spot. Blue ice you sounded holds a camp, yellow is thin, red is bad.</span>';bigMap()}}
 function bigMap(){const c=$('mapc'),b=c.getBoundingClientRect(),w=b.width,h=b.height;if(!w)return;if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}c.getContext('2d').setTransform(dpr,0,0,dpr,0,0);drawMap(c,w,h,1)}
 $('mapc').addEventListener('pointerdown',e=>{const b=$('mapc').getBoundingClientRect(),l=clamp(Math.floor((e.clientY-b.top-14)/((b.height-28)/LN)),0,LN-1),x=clamp((e.clientX-b.left-14)/(b.width-28),0,1)*N*CW;way=way&&way.l===l&&Math.abs(way.x-x)<120?null:{l,x:clamp(x,st0(l)+30,en0(l)-30)}});
 $('says').addEventListener('click',e=>{const b=e.target.closest('button');if(b){speak(+b.dataset.i);toggleMap()}});
-$('mini').onclick=()=>{toggleMap();$('mini').blur()};$('bmc').onclick=toggleMap;
+$('bz').addEventListener('click',()=>toggleMap());$('mini').onclick=()=>{toggleMap();$('mini').blur()};$('bmc').onclick=toggleMap;
 const flakes=Array.from({length:130},()=>({x:R(),y:R(),z:rnd(.4,1)}));
+function topMan(x,y,a,k,ride,walk,tow,box){const C=COL[k];g.save();g.translate(x,y);g.rotate(a);g.scale(1.55,1.55);
+ g.fillStyle='#0b1a2e30';g.beginPath();g.ellipse(3,5,ride?34:13,ride?13:11,0,0,7);g.fill();
+ if(tow){const d=ride?-66:-34;g.strokeStyle='#3a2a1c';g.lineWidth=1.3;g.beginPath();g.moveTo(ride?-26:-6,0);g.lineTo(d+15,0);g.stroke();rr(d-16,-9,32,18,6,'#1d4f3c');rr(d-12,-6,24,12,3,'#2c7357');if(box)for(let i=0;i<Math.min(4,box);i++){g.fillStyle=['#8c9a35','#7f98a0','#7d7430','#4f7f86'][i];g.beginPath();g.ellipse(d-7+i*5,0,2.4,6,.3,0,7);g.fill()}else rr(d-8,-5,15,10,3,'#b5342c')}
+ if(ride){g.strokeStyle='#8a939c';g.lineWidth=3;g.lineCap='round';g.beginPath();g.moveTo(12,-10);g.lineTo(34,-10);g.moveTo(12,10);g.lineTo(34,10);g.stroke();rr(-28,-6,34,12,4,'#15191e');g.fillStyle=C[0];g.beginPath();g.moveTo(-8,-9);g.lineTo(18,-10);g.quadraticCurveTo(32,0,18,10);g.lineTo(-8,9);g.fill();g.fillStyle=C[1];g.fillRect(-8,-2,26,4);poly([[8,-8],[13,-6],[13,6],[8,8]],'#cfe8f0');g.translate(-6,0)}
+ else{const w=Math.sin(walk)*6;rr(-3+w,-7,11,5,2.5,'#5b3a22');rr(-3-w,2,11,5,2.5,'#5b3a22')}
+ g.fillStyle=C[1];g.beginPath();g.ellipse(3,-10,7,4,.5,0,7);g.ellipse(3,10,7,4,-.5,0,7);g.fill();g.fillStyle=C[0];g.beginPath();g.ellipse(-1,0,8,12,0,0,7);g.fill();
+ g.fillStyle='#1a1a1a';g.beginPath();g.ellipse(7,0,4,5.5,0,0,7);g.fill();g.fillStyle='#c2272d';g.beginPath();g.arc(1,0,7.5,0,7);g.fill();g.fillStyle='#1a1a1a77';g.fillRect(-1,-7,3,14);g.fillRect(-6,-1.5,14,3);g.restore()}
+function topTent(x,y,k,q,now,fish){const C=COL[k];g.save();g.translate(x,y);g.scale(1.3,1.3);const z=clamp(q,.25,1)*44;g.fillStyle='#0b1a2e30';g.beginPath();g.ellipse(6,9,z*1.05,z*.95,0,0,7);g.fill();
+ if(q>=3){const w=g.createRadialGradient(0,0,20,0,0,92);w.addColorStop(0,'rgba(255,200,110,.5)');w.addColorStop(1,'rgba(255,200,110,0)');g.fillStyle=w;g.fillRect(-92,-92,184,184)}
+ const p=[];for(let i=0;i<8;i++)p.push([Math.cos(i*Math.PI/4+.39)*z,Math.sin(i*Math.PI/4+.39)*z]);poly(p,C[2]);p.forEach((a,i)=>{if(i%2)poly([[0,0],a,p[(i+1)%8]],C[3])});g.fillStyle='#ffffff30';g.beginPath();g.arc(0,0,z*.55,0,7);g.fill();g.fillStyle='#f4fafc';g.beginPath();g.arc(0,0,z*.3,0,7);g.fill();
+ rr(-9,z*.78,18,12,3,q>=3?'#ffd27a':'#5a1a16');rr(-z-34,-9,30,18,6,'#1d4f3c');if(fish)for(let i=0;i<Math.min(5,fish);i++){g.fillStyle='#8fb0a8';g.beginPath();g.ellipse(-z-29+i*5,0,2.2,6,.3,0,7);g.fill()}
+ if(q>=3)for(let i=0;i<3;i++){const u=(now/2600+i/3)%1;g.fillStyle=`rgba(240,244,248,${.55*(1-u)})`;g.beginPath();g.arc(14+u*36,-14-u*40,5+u*12,0,7);g.fill()}g.restore()}
+function pineTop(x,y,h){g.fillStyle='#0b1a2e22';g.beginPath();g.ellipse(x+7,y+3,h*.36,h*.14,0,0,7);g.fill();for(let i=0;i<3;i++){const b=y-i*h*.24,w=h*(.34-i*.075);poly([[x-w,b],[x,b-h*.42],[x+w,b]],i%2?'#24524c':'#1c443f');poly([[x-w*.5,b-h*.2],[x,b-h*.42],[x+w*.3,b-h*.29]],'#eef6f8')}}
+function label(t,x,y,c='#10223a',b='#ffffffcc',f=15){g.font=`700 ${f}px Barlow,sans-serif`;g.textAlign='center';g.lineJoin='round';g.lineWidth=4;g.strokeStyle=b;g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y)}
+function drawTop(now){
+ const w=innerWidth||800,h=innerHeight||600,z=tz(),p=clamp(T/L.dur,0,1),s2=skyAt(p)[1],dark=clamp((p-.72)/.28,0,1),k=dpr*z;
+ const lx=vx*.28,ly=vy*.28;tcx+=(P.x+lx-tcx)*.09;tcy+=(P.fy*PITCH+ly-tcy)*.09;
+ const vw=w/z,vh=h/z,x0=tcx-vw/2,y0=tcy-vh/2-(touch&&h>w?40/z:0),x1=x0+vw,y1=y0+vh;
+ g.setTransform(k,0,0,k,-x0*k,-y0*k);
+ const land=mix([226,236,232],s2,.1+dark*.2),iceC=mix([176,216,228],s2,.12+dark*.25);
+ g.fillStyle=css(land);g.fillRect(x0,y0,vw,vh);
+ /* ice */
+ const a=clamp(y0/PITCH-.2,.03,LN-.03),b=clamp(y1/PITCH+.2,.03,LN-.03),L1=[],R1=[];for(let i=0;i<=44;i++){const f=lerp(a,b,i/44);L1.push([lakeL(f),f*PITCH]);R1.push([lakeR(f),f*PITCH])}
+ g.fillStyle=css(iceC);g.strokeStyle='#ffffff';g.lineWidth=16;g.lineJoin='round';g.beginPath();L1.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));R1.reverse().forEach(q=>g.lineTo(...q));g.closePath();g.stroke();g.fill();
+ g.save();g.clip();
+ for(let i=Math.floor(x0/170);i<=x1/170;i++)for(let j=Math.floor(y0/150);j<=y1/150;j++){const n=i*53+j*197,u=hash(n);g.fillStyle='rgba(255,255,255,.42)';g.beginPath();g.ellipse(i*170+u*110,j*150+hash(n+1)*90,34+u*62,9+hash(n+2)*16,-.25,0,7);g.fill();if(u>.72){g.strokeStyle='rgba(70,130,150,.35)';g.lineWidth=2;g.beginPath();let X=i*170,Y=j*150;g.moveTo(X,Y);for(let c=0;c<4;c++){X+=26+hash(n+c+5)*34;Y+=(hash(n+c+9)-.5)*52;g.lineTo(X,Y)}g.stroke()}}
+ const i0=clamp(Math.floor(x0/CW)-2,0,N-1),i1=clamp(Math.ceil(x1/CW)+2,0,N-1);
+ for(let l=Math.max(0,Math.floor(y0/PITCH)-1);l<=Math.min(LN-1,Math.ceil(y1/PITCH));l++){const y=(l+.5)*PITCH;
+  for(let i=i0-i0%3;i<=i1;i+=3){const t=ICE[l][i];if(t<3.6){g.fillStyle=`rgba(38,92,116,${clamp((3.8-t)*.1,.04,.2)})`;g.beginPath();g.ellipse(i*CW,y+(hash(i+l*40)-.5)*110,88,74+hash(i*3)*46,hash(i+9)-.5,0,7);g.fill()}}
+  for(let i=i0;i<=i1;i++){if(KN[l][i]&&ICE[l][i]<50&&!OP[l][i]&&i%2===0){const t=ICE[l][i];g.fillStyle=t<2.5?'#d9503f':t<4?'#e2a42e':t<4.8?'#5fb3c8':'#1f86a8';g.beginPath();g.arc(i*CW,y,4.5,0,7);g.fill()}}
+  for(let i=i0;i<=i1;i++)if(OP[l][i]){g.fillStyle='#fff';g.beginPath();g.ellipse(i*CW+8,y,22,66,0,0,7);g.fill()}
+  for(let i=i0;i<=i1;i++)if(OP[l][i]){g.fillStyle='#174a5c';g.beginPath();g.ellipse(i*CW+8,y,17,58+hash(i)*5,0,0,7);g.fill()}}
+ for(const q of HS){const X=q.x,Y=(q.l+.5)*PITCH;if(X<x0-300||X>x1+300||Y<y0-200||Y>y1+200)continue;g.strokeStyle='rgba(30,90,112,.4)';g.lineWidth=2.5;for(const e of[1,.68,.36]){g.beginPath();g.ellipse(X,Y,230*e,120*e,0,0,7);g.stroke()}label(q.n,X,Y+148,'#1b5266','#ffffff99',18)}
+ if(evNow&&evNow.ty!=='race'){const X=evNow.spot.x,Y=(evNow.spot.l+.5)*PITCH,u=(now/1200)%1;g.lineWidth=7;for(const e of[u,(u+.5)%1]){g.strokeStyle=`rgba(255,96,24,${1-e})`;g.beginPath();g.ellipse(X,Y,120+e*220,70+e*120,0,0,7);g.stroke()}}
+ g.strokeStyle='rgba(74,124,146,.4)';g.lineWidth=5;g.lineCap='round';g.beginPath();trail.forEach((q,i)=>{const o=trail[i-1];o&&Math.hypot(o[0]-q[0],o[1]-q[1])<120?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});g.stroke();
+ g.restore();
+ /* landing */
+ {const Y=(HOME+.5)*PITCH;rr(-160,Y-60,HX+140,120,20,css(mix([205,196,184],s2,.15)));g.save();g.translate(78,Y+26);g.scale(1.25,1.25);truck(0);g.restore();label('Your truck',86,Y+64,'#10223a','#ffffffcc',17)}
+ for(let i=Math.floor(x0/74)-1;i<=x1/74+1;i++)for(let j=Math.floor(y0/62)-1;j<=y1/62+2;j++){const n=i*31+j*411,X=i*74+hash(n)*46,Y=j*62+hash(n+3)*30,f=Y/PITCH;if(hash(n+7)<.24||Math.abs(f-HOME-.5)<.2&&X<HX+20&&X>-200)continue;const o=f<.06||f>LN-.06;if(o||X<lakeL(f)-42||X>lakeR(f)+42)pineTop(X,Y,56+hash(n+1)*40)}
+ /* camps, holes, people */
+ const hole=(x,l)=>{g.fillStyle='#fff';g.beginPath();g.arc(x+3,(l+.5)*PITCH+3,13,0,7);g.fill();g.fillStyle='#174a5c';g.beginPath();g.arc(x,(l+.5)*PITCH,9,0,7);g.fill()},
+ flagT=(x,l,u)=>{const Y=(l+.5)*PITCH;g.strokeStyle='#8a5a2c';g.lineWidth=5;g.lineCap='round';g.beginPath();g.moveTo(x-15,Y-9);g.lineTo(x+15,Y+9);g.moveTo(x+15,Y-9);g.lineTo(x-15,Y+9);g.stroke();if(u===1){g.strokeStyle='#eee';g.lineWidth=3;g.beginPath();g.moveTo(x,Y);g.lineTo(x,Y-52);g.stroke();poly([[x,Y-54],[x+32,Y-43+Math.sin(now/90)*3],[x,Y-32]],'#ff5a1f')}};
+ HOLES.forEach((q,l)=>q.forEach(t=>hole(t.x,l)));for(const o of others())for(const [x,l] of o.oh||[])hole(x,l);
+ for(const t of tips)flagT(t.h.x,t.l,t.s==='up'?1:0);for(const o of others())for(const [x,l,u] of o.tp||[])flagT(x,l,u);
+ for(const o of others())if(o.cp){const Y=(o.cp[1]+.5)*PITCH;topTent(o.cp[0],Y,o.c,o.cp[2],now,o.cp[3]);label(o.n,o.cp[0],Y-70,'#10223a','#ffffffdd',17)}
+ if(camp){const Y=(camp.l+.5)*PITCH;topTent(camp.x,Y,mc,camp.q,now,bucket.length);label('Your camp',camp.x,Y-70,'#b5342c','#ffffffdd',17)}
+ const sled=(q,c)=>{g.save();g.translate(q[0],q[1]);g.scale(1.55,1.55);g.rotate(-.2);g.fillStyle='#0b1a2e30';g.beginPath();g.ellipse(3,5,32,11,0,0,7);g.fill();rr(-28,-6,34,12,4,'#15191e');g.fillStyle=COL[c][0];g.beginPath();g.moveTo(-8,-9);g.lineTo(18,-10);g.quadraticCurveTo(32,0,18,10);g.lineTo(-8,9);g.fill();rr(-22,-5,18,10,3,'#30373e');g.restore()};
+ if(snow)sled([snow.x,(snow.fy??snow.l+.5)*PITCH],mc);
+ for(const o of others()){if(o.sn)sled([o.sn[0],(o.sn[1]+.5)*PITCH],o.c);const Y=(o.fy??o.l+.5)*PITCH;if(o.cp&&o.l===o.cp[1]&&Math.abs(o.x-o.cp[0])<60)continue;topMan(o.x,Y,o.rf!=null?o.a:o.f<0?Math.PI:0,o.c,o.r,o.walk,!o.cp&&!o.npc);label(o.n,o.x,Y-36,'#10223a','#ffffffdd',17);if(o.ct>0&&o.cs)label(o.cs,o.x,Y-58,'#b5342c','#ffffff',18)}
+ {const s=stress[col(P.x)],Y=P.fy*PITCH;if(P.def>0&&!onLand(P.x)){g.strokeStyle=`rgba(150,40,24,${clamp(s*1.4,.15,.9)})`;g.lineWidth=2+s*3;for(let i=0;i<7;i++){g.beginPath();let X=P.x,q=Y;g.moveTo(X,q);for(let c=0;c<3;c++){const e=i*.9+(hash(i+c*9)-.5);X+=Math.cos(e)*(14+s*30);q+=Math.sin(e)*(14+s*30);g.lineTo(X,q)}g.stroke()}}
+  topMan(P.x,Y,P.a,mc,P.ride,P.walk,towing(),bucket.length);
+  if(P.def>0&&s>.03){rr(P.x-58,Y+42,116,16,8,'#0b1a2e');rr(P.x-55,Y+45,110*clamp(s,.05,1),10,5,s>.6?'#ff5a40':'#ffc04a');label(s>.6?'Go!':'Ice cracking',P.x,Y+78,'#fff','#0b1a2e',18)}
+  let q=0;for(const t of texts.slice(-3).reverse()){g.globalAlpha=clamp(t.t*2,0,1);label(t.s,P.x,Y-50-q*26-(1.6-Math.min(1.6,t.t))*14,t.c,'#0b1a2e',t.big?22:19);q++}g.globalAlpha=1}
+ /* light and arrows */
+ g.setTransform(dpr,0,0,dpr,0,0);
+ if(p>.45){g.fillStyle=`rgba(255,140,70,${clamp((p-.45)*.35,0,.13)})`;g.fillRect(0,0,w,h)}if(dark>0){g.fillStyle=`rgba(10,18,48,${dark*.42})`;g.fillRect(0,0,w,h)}
+ const n=calm?20:L.snow?110:34;g.fillStyle='#ffffffdd';for(let i=0;i<n;i++){const f=flakes[i],u=now/1000*f.z;let X=(f.x*w-u*(L.snow?260:18)-x0*z*f.z*.25)%w;if(X<0)X+=w;let Y=(f.y*h+u*(L.snow?150:34)-y0*z*f.z*.25)%h;if(Y<0)Y+=h;g.fillRect(X,Y,L.snow?6*f.z:2.6*f.z,2.4*f.z)}
+ if(L.snow){g.fillStyle=`rgba(226,236,242,${.2+.1*Math.sin(now/2300)})`;g.fillRect(0,0,w,h)}
+ const pill=(t,wx,wy,c)=>{const X=(wx-x0)*z,Y=(wy-y0)*z;if(X>30&&X<w-30&&Y>70&&Y<h-(touch?170:70))return;const cx=w/2,cy=h/2,q=Math.atan2(Y-cy,X-cx),e=Math.min((w/2-64)/Math.max(.001,Math.abs(Math.cos(q))),(h/2-(touch?(h>w?190:84):110))/Math.max(.001,Math.abs(Math.sin(q)))),A=cx+Math.cos(q)*e;let B=cy+Math.sin(q)*e;if(A<250&&B<(touch?200:300))B=touch?212:312;if(A>w-250&&B<(touch?230:300))B=touch?h>w?270:180:320;g.font='700 14px Barlow,sans-serif';const s=`${t} ${Math.round(Math.hypot(wx-P.x,wy-P.fy*PITCH)/8)} yd`,m=g.measureText(s).width+18;rr(A-m/2,B-13,m,26,13,c);g.save();g.translate(A+Math.cos(q)*(m/2*Math.abs(Math.cos(q))+20),B+Math.sin(q)*26);g.rotate(q);poly([[-6,-8],[9,0],[-6,8]],c);g.restore();g.fillStyle=c==='#0b1a2e'?'#fff':'#1c0d02';g.textAlign='center';g.fillText(s,A,B+5)};
+ if(P.x>700)pill('Truck',86,(HOME+.5)*PITCH,'#0b1a2e');if(camp)pill('Camp',camp.x,(camp.l+.5)*PITCH,'#ffcf9e');if(evNow&&evNow.ty!=='race')pill(evNow.spot.n,evNow.spot.x,(evNow.spot.l+.5)*PITCH,'#ff6a1f');for(const t of tips)if(t.s==='up')pill('Flag',t.h.x,(t.l+.5)*PITCH,'#ff8f5a');if(way)pill('Mark',way.x,(way.l+.5)*PITCH,'#ffffff');
+ if(stick){g.fillStyle='#ffffff30';g.beginPath();g.arc(stick.x,stick.y,52,0,7);g.fill();g.strokeStyle='#ffffffaa';g.lineWidth=2;g.stroke();g.fillStyle='#ff6a1f';g.beginPath();g.arc(stick.x+stick.dx*46,stick.y+stick.dy*46,22,0,7);g.fill()}
+ else if(touch&&T-joinT<14&&st==='play'){g.fillStyle='#ffffff26';g.beginPath();g.arc(86,h-96,50,0,7);g.fill();g.strokeStyle='#ffffff99';g.lineWidth=2;g.stroke();g.fillStyle='#ffffffcc';g.beginPath();g.arc(86+Math.cos(now/500)*24,h-96+Math.sin(now/500)*24,20,0,7);g.fill()}
+ if(P.heat<30){const gr=g.createRadialGradient(w/2,h/2,h*.3,w/2,h/2,Math.max(w,h)*.65);gr.addColorStop(0,'rgba(190,230,245,0)');gr.addColorStop(1,`rgba(190,230,245,${(30-P.heat)/40})`);g.fillStyle=gr;g.fillRect(0,0,w,h)}
+ if(veil>0){g.fillStyle=`rgba(236,244,248,${veil*.85})`;g.fillRect(0,0,w,h)}}
 function draw(now){
+ if(P.m==='travel'&&(st==='play'||st==='pause'||st==='result'))return drawTop(now);
  const p=clamp(T/L.dur,0,1),[s1,s2]=skyAt(p),dark=clamp((p-.72)/.28,0,1);
  g.setTransform(dpr*sc,0,0,dpr*sc,0,0);
  let gr=g.createLinearGradient(0,0,0,HY);gr.addColorStop(0,css(s1));gr.addColorStop(1,css(s2));g.fillStyle=gr;g.fillRect(0,0,W,HY+2);
@@ -747,7 +946,7 @@ g.save();g.translate(SHORE-HX,0);pinesNear();g.restore();g.restore()}
  for(const q of ground)if(q.l===P.l&&q.t>.95){const w=q.t<9?Math.sin(q.t*22)*Math.max(0,1-q.t/9):0;drawFish({...q.f,len:Math.min(q.f.len,110),dir:1,tilt:w*.35,ph:q.t*12},q.x,-9-Math.abs(w)*7)}
  if(bird&&bird.g.l===P.l)eagle(bird);
  if(ev&&ev.go){g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();for(let i=0;i<9;i++)g.lineTo(ev.x-ev.d*i*26,-5-(i%2?0:14*(1-i/9)));g.stroke();g.strokeStyle='#1c5468';g.lineWidth=2;g.beginPath();for(let i=0;i<14;i++)g.lineTo(ev.x-ev.d*i*22,3+(i%2)*6);g.stroke()}
- if(P.m==='lane'){const k=P.lt,aw=P.ld<0,z=aw?1-.5*k:1+.35*k;g.save();g.translate(P.x,aw?-22*k:26*k);g.scale(z,z);g.translate(-P.x,0);g.globalAlpha=aw?1:1-k*.7;man(P);g.restore()}else man(P);
+ man(P);
  if(online&&st==='play')tag(P,nick,P.cs,P.ct,1);
  for(const q of parts){if(q.fish){drawFish({...q.fish,tilt:q.t*7,len:Math.min(q.fish.len,110)},q.x,q.y);continue}g.fillStyle=q.c;g.globalAlpha=clamp(q.t*2,0,1);g.fillRect(q.x,q.y,q.r,q.r)}g.globalAlpha=1;
  /* gauges by the angler */
@@ -774,15 +973,16 @@ function gauge(x,y,v,c,s,w=120){x=clamp(x,cam+w/2+8,cam+W-w/2-8);rr(x-w/2-3,y-3,
 
 /* ---------- interface ---------- */
 let lastHint='',lastHud=0;
-const kb=s=>touch?{Space:'the orange button',Q:'Far side',Z:'Near side',R:P.ride?'Park':'Ride',S:'Spud',E:'Camp',T:'Tip-up',Left:'Left',Up:'Jump'}[s]||s:`<kbd>${s}</kbd>`;
+const kb=s=>touch?{Space:'the orange button',Q:'Travel',R:P.ride?'Park':'Ride',S:'Spud',E:'Camp',T:'Tip-up',Left:'Left',Up:'Jump'}[s]||s:`<kbd>${s}</kbd>`;
 function hud(now){
  if(now-lastHud<100)return;lastHud=now;
  const p=T/L.dur,mi=Math.floor(p*105)+195,h=Math.floor(mi/60),b=sum(bank),atT=P.l===HOME&&P.x<HX,k=sum(bucket)+sum(hand)+ground.reduce((a,q)=>a+q.f.w,0);
- $('clock').textContent=`${h}:${String(mi%60).padStart(2,'0')} PM`;$('lake').textContent=`${L.n}, line ${P.l+1}`;
+ $('clock').textContent=`${h}:${String(mi%60).padStart(2,'0')} PM`;$('lake').textContent=(q=>q?`${L.n}, ${q.n}`:L.n)(HS.find(h=>h.l===P.l&&Math.abs(h.x-P.x)<430));
  $('wb').style.width=P.heat+'%';$('qb').style.width=(L.q?Math.min(100,b/L.q*100):Math.min(100,b/Math.max(20,b,...others().map(o=>o.lb))*100))+'%';$('qp').style.width=L.q?Math.min(100,(b+k)/L.q*100)+'%':0;
- $('qt').textContent=`${touch?'Truck':'At the truck'}: ${b.toFixed(1)}${L.q?' / '+L.q:''} lb`;
- let tt='';if(online){const li=board();const me=li.findIndex(q=>q.me);tt=(NET.up?'':'Reconnecting...\n')+li.slice(0,3).map((q,i)=>`${i+1}. ${q.n}  ${q.lb.toFixed(1)} lb`).join('\n')+(me>2?`\n${me+1}. ${nick}  ${b.toFixed(1)} lb`:'')}
- if(way){const dl=way.l-P.l,dx=way.x-P.x;if(!dl&&Math.abs(dx)<50)way=null;else tt+=(tt?'\n':'')+`Mark: ${Math.abs(dx)<50?'':Math.round(Math.abs(dx)/8)+' yd '+(dx>0?'right':'left')}${dl?`${Math.abs(dx)<50?'':', '}${Math.abs(dl)} line${Math.abs(dl)>1?'s':''} ${dl<0?'far side':'near side'}`:''}`}
+ $('qt').textContent=online?`${score} points`:`${touch?'Truck':'At the truck'}: ${b.toFixed(1)} / ${L.q} lb`;
+ if(online){const li=board();$('qb').style.width=Math.min(100,score/Math.max(300,li[0].pt)*100)+'%'}
+ panel();let tt=online&&!NET.up?'Reconnecting...':'';
+ if(way){const dl=way.l-P.l,dx=way.x-P.x;if(!dl&&Math.abs(dx)<90)way=null;else tt+=(tt?'\n':'')+`Mark: ${Math.abs(dx)<50?'':Math.round(Math.abs(dx)/8)+' yd '+(dx>0?'right':'left')}${dl?`${Math.abs(dx)<50?'':', '}${Math.round(Math.abs(dl)*PITCH/8)} yd ${dl<0?'up':'down'}`:''}`}
  if($('top').textContent!==tt)$('top').textContent=tt;
  if(!mapOn){drawMap($('mc'),380,190,0)}else bigMap();
  const nf=bucket.length+hand.length;$('sled').textContent=(camp?`Camp box: ${bucket.length} fish, carrying ${hand.length}/${CAP}`:nf?`Sled: ${nf} fish, ${lb(sum(bucket)+sum(hand))}`:'Sled empty')+(nf>1?`, pays x${mult().toFixed(2)}`:'')+(tips.length?`. Tip-ups ${tips.length}/${tipMax()}`:'');
@@ -790,16 +990,17 @@ function hud(now){
  if(P.m==='swim')t=touch?'Tap Left and Right back and forth to climb out!':'Mash <kbd>←</kbd> <kbd>→</kbd> back and forth to climb out!';
  else if(ev&&(!ev.go||!ev.hit)&&P.m==='walk'&&!onLand(P.x))t=`Pressure crack coming! Jump it with ${touch?'Jump':'<kbd>↑</kbd>'}`;
  else if(P.m==='fight')t=P.surge>0?'It\'s running. Let go!':`Hold ${kb('Space')} to reel. Let go when it runs`;
- else if(P.m==='fish')t=L.spear?`${touch?'Jump and Crawl':'<kbd>↑</kbd><kbd>↓</kbd>'} move the decoy. ${kb('Space')} throws the spear`:fish.some(f=>f.m==='bite')?`Hit ${kb('Space')} now!`:fish.some(f=>f.m==='come'||f.m==='look')?`One's looking. Hold still and wait for the bite`:`Tap ${kb('Space')} to jig. ${touch?'Jump and Crawl':'<kbd>↑</kbd><kbd>↓</kbd>'} set depth. ${touch?'Left or Right':'<kbd>←</kbd><kbd>→</kbd>'} to leave`;
+ else if(P.m==='fish')t=L.spear?`${touch?'Jump and Crawl':'<kbd>↑</kbd><kbd>↓</kbd>'} move the decoy. ${kb('Space')} throws the spear`:fish.some(f=>f.m==='bite')?`Hit ${kb('Space')} now!`:fish.some(f=>f.m==='come'||f.m==='look')?`One's looking. Hold still and wait for the bite`:`Tap ${kb('Space')} to jig. ${touch?'Jump and Crawl':'<kbd>↑</kbd><kbd>↓</kbd>'} set depth. Try another bait if they pass`;
  else if(P.m==='drill'||P.m==='camp')t='Keep holding';
- else if(P.def>0)t=touch?'Ice is cracking. Move, or hold Crawl':'Ice is cracking. Move, or hold <kbd>↓</kbd> to crawl';
- else if(P.m==='lane')t=P.ld<0?'Crossing to the far side':'Crossing to the near side';
- else if(P.ride)t=`${kb('Q')} ${kb('Z')} cross lines. ${kb('R')} parks`;
+ else if(P.def>0&&P.m!=='travel')t=touch?'Ice is cracking. Move, or hold Crawl':'Ice is cracking. Move, or hold <kbd>↓</kbd> to crawl';
+
+ else if(P.m==='travel')t=P.def>0?'Ice is cracking. Keep moving!':P.x<HX&&P.l===HOME&&!online&&b>=L.q-.05?`Quota made. ${kb('Space')} to call it a day`:flag?'Flag up! Follow the arrow to your tip-up':L.dur-T<60&&(camp||bucket.length||hand.length)?(camp?'Getting late. Pack up your camp':'Get that sled to the truck'):T-joinT<14?(touch?'Drag anywhere on the ice to steer':'Arrow keys, or hold the mouse, to go any direction'):!P.ride&&snow&&Math.hypot(snow.x-P.x,((snow.fy??snow.l+.5)-P.fy)*PITCH)<110?`${kb('R')} starts the snowmobile`:camp?`${kb('Space')} stops here`:`${kb('S')} reads the ice. Hold ${kb('E')} to pitch camp here`;
+ else if(P.ride)t=`${kb('Q')} to travel any direction. ${kb('R')} parks`;
  else if(atT&&(online||!bank.length))t=T%14<7&&snow&&snow.l===HOME&&snow.x<HX+60?`${kb('R')} starts the snowmobile`:touch?'Tap the small map to find open ice':`${kb('M')} opens the map. Look for open ice`;
  else if(P.host&&P.heat<99)t=`Warming up in ${esc(P.host.n)}'s camp`;
  else if(atT)t=camp&&b>=L.q-.05?`Quota made, but your camp is still out there. ${kb('Space')} leaves it behind ($40)`:b>=L.q-.05?`Quota made. ${kb('Space')} to call it a day, or go out for more`:bank.length?`${(L.q-b).toFixed(1)} lb to go`:`Walk out ${touch?'with Right':'<kbd>→</kbd>'} and sound the ice with ${kb('S')}`;
  else if(tp)t=tp.s==='up'?`Fish on the tip-up! Hit ${kb('Space')}`:tp.s==='empty'?`${kb('Space')} to rebait. ${kb('T')} picks it up`:`Tip-up is set. ${kb('T')} picks it up`;
- else if(flag)t=flag.l!==P.l?`Flag up on line ${flag.l+1}!`:`Flag up! Run ${flag.h.x<P.x?'left':'right'}`;
+ else if(flag)t=flag.l!==P.l?`Flag up at another hole. ${kb('Q')} to travel`:`Flag up! Run ${flag.h.x<P.x?'left':'right'}`;
  else if(near)t=L.spear?`${kb('Space')} to start spearing`:`${kb('Space')} to jig${campUp()&&tips.length<tipMax()?`, ${kb('T')} to set a tip-up`:''}`;
  else if(campUp()&&camp.ice<camp.need+.25)t=`Camp ice is failing. Hold ${kb('E')} there to pack up`;
  else if(L.dur-T<55&&(camp||bucket.length))t=camp?`Getting late. Hold ${kb('E')} at camp to pack up`:'Get that sled to the truck';
@@ -809,14 +1010,24 @@ function hud(now){
  else if(campUp()&&!L.spear&&tips.length<tipMax())t=`Hold ${kb('Space')} to drill near camp, then ${kb('T')} for a tip-up`;
  else if(hot&&P.heat<99)t='Warming up';
  if(t!==lastHint){lastHint=t;$('hint').innerHTML=t;$('hint').hidden=!t}
- $('ba').textContent=P.m==='fight'?'Reel':P.m==='fish'?(L.spear?'Throw':fish.some(f=>f.m==='bite')?'Set hook!':'Jig'):atT&&!online&&b>=L.q-.05?'Finish day':tp?(tp.s==='up'?'Fish on!':tp.s==='empty'?'Rebait':'Check'):near?'Fish':'Drill';$('bc').textContent=camp?'Pack':'Camp';$('bx').textContent=P.ride?'Park':'Ride';
+ $('pad').classList.toggle('trav',P.m==='travel');
+ $('ba').textContent=P.m==='travel'?(P.x<HX&&P.l===HOME&&!online&&b>=L.q-.05?'Finish day':'Stop here'):P.m==='fight'?'Reel':P.m==='fish'?(L.spear?'Throw':fish.some(f=>f.m==='bite')?'Set hook!':'Jig'):atT&&!online&&b>=L.q-.05?'Finish day':tp?(tp.s==='up'?'Fish on!':tp.s==='empty'?'Rebait':'Check'):near?'Fish':'Drill';$('bc').textContent=camp?'Pack':'Camp';$('bx').textContent=P.ride?'Park':'Ride';
  $('bu').textContent=P.m==='fish'?'Up':'Jump';$('bd').textContent=P.m==='fish'?'Down':'Crawl'}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const board=()=>[{n:nick,lb:sum(bank),me:1},...others().filter(o=>!o.npc).map(o=>({n:o.n,lb:o.lb}))].sort((a,b)=>b.lb-a.lb);
+const board=()=>[{n:nick,pt:score,lb:sum(bank),c:mc,me:1},...others().filter(o=>!o.npc).map(o=>({n:o.n,pt:o.pt||0,lb:o.lb,c:o.c}))].sort((a,b)=>b.pt-a.pt);
+function panel(){
+ const li=board(),me=li.findIndex(q=>q.me),max=touch?3:5,show=li.slice(0,max);if(me>=max)show[max-1]=li[me];const B=$('board');
+ while(B.children.length<show.length){const p=document.createElement('p');p.innerHTML='<b></b><i></i><span></span><b class="pts"></b>';B.append(p)}while(B.children.length>show.length)B.lastChild.remove();
+ show.forEach((q,i)=>{const p=B.children[i],c=p.children;p.className=q.me?'me':'';const set=(e,t)=>{if(e.textContent!==t)e.textContent=t};set(c[0],String(li.indexOf(q)+1));c[1].style.background=COL[q.c][0];set(c[2],q.n);set(c[3],String(q.pt))});
+ if(online&&li.length>1&&score>0){if(me===0&&rankWas>0){toast('You took the lead!');S.lead()}else if(me>0&&rankWas===0)toast(`${li[0].n} took the lead`);rankWas=me}else rankWas=me;
+ const V=touch?[tasks[Math.floor(T/7)%tasks.length]]:tasks,H=$('tasks');while(H.children.length<V.length){const p=document.createElement('p');p.innerHTML='<span></span><b></b>';H.append(p)}while(H.children.length>V.length)H.lastChild.remove();
+ V.forEach((t,i)=>{const c=H.children[i].children,a=t.q[1]+(t.q[2]>1?` ${t.k}/${t.q[2]}`:''),b='+'+t.q[3];if(c[0].textContent!==a)c[0].textContent=a;if(c[1].textContent!==b)c[1].textContent=b});
+ const e=evNow,bn=$('banner');bn.hidden=!e||P.m==='fight'||P.m==='swim';if(e){const z=SP[e.sp].n.toLowerCase(),s=Math.max(0,Math.ceil(e.end-T));bn.children[0].textContent=e.ty==='race'?`Race: first ${z}`:e.ty==='gold'?`Golden ${z}`:'Double points';bn.children[1].textContent=(e.ty==='race'?(claim?'You made it. ':'First one lands 200 points. '):`At ${e.spot.n}. ${e.ty==='gold'?'Worth 250 extra. ':''}`)+s+'s left'}
+ $('baits').hidden=P.m!=='fish'||!!L.spear}
 const scr=['title','lobby','how','brief','result','pause'];
-function show(s){st=s;for(const i of scr)$(i).hidden=i!==s;const pl=s==='play';$('hud').hidden=!(pl||s==='pause');$('hint').hidden=!pl||!lastHint;$('mini').hidden=$('top').hidden=!pl;if(!pl){mapOn=false;$('map').hidden=true}$('pad').classList.toggle('on',pl);if(!pl&&drone)drone.gain.value=0;clearK()}
+function show(s){st=s;for(const i of scr)$(i).hidden=i!==s;const pl=s==='play';$('hud').hidden=!(pl||s==='pause');$('hint').hidden=!pl||!lastHint;$('mini').hidden=$('side').hidden=$('feed').hidden=!pl;if(!pl){$('banner').hidden=$('baits').hidden=true}if(!pl){mapOn=false;$('map').hidden=true}$('pad').classList.toggle('on',pl);if(!pl&&drone)drone.gain.value=0;clearK()}
 function pause(){show('pause')}function resume(){audio();show('play');document.activeElement?.blur?.()}
-function title(){online=false;build(0);T=118;npc=[];P.x=1180;camp={l:HOME,x:1390,q:3,d:1,ice:9,need:4};HOLES[HOME]=holes=[{x:1196},{x:1560}];tips=[{h:holes[1],l:HOME,s:'up',t:9,f:null}];P.m='fish';P.hole=holes[0];P.cast=1;P.lure=.42;for(let i=0;i<N;i++)known[i]=1;NET.list=[{npc:1,n:'',c:1,l:2,x:900,cp:[760,2,3,2],f:1,m:'walk',walk:0,y:0,oh:[],tp:[],bk:[],hd:0},{npc:1,n:'',c:3,l:2,x:1700,cp:[1880,2,3,2],f:-1,m:'walk',walk:0,y:0,oh:[],tp:[],bk:[],hd:0},{npc:1,n:'',c:2,l:1,x:300,cp:[1500,1,3,1],f:1,m:'walk',walk:0,y:0,oh:[],tp:[],bk:[],hd:0}];
+function title(){online=false;build(0);P.m='walk';T=118;npc=[];P.x=1180;camp={l:HOME,x:1390,q:3,d:1,ice:9,need:4};HOLES[HOME]=holes=[{x:1196},{x:1560}];tips=[{h:holes[1],l:HOME,s:'up',t:9,f:null}];P.m='fish';P.hole=holes[0];P.cast=1;P.lure=.42;for(let i=0;i<N;i++)known[i]=1;NET.list=[{npc:1,n:'',c:1,l:2,x:900,cp:[760,2,3,2],f:1,m:'walk',walk:0,y:0,oh:[],tp:[],bk:[],hd:0},{npc:1,n:'',c:3,l:2,x:1700,cp:[1880,2,3,2],f:-1,m:'walk',walk:0,y:0,oh:[],tp:[],bk:[],hd:0},{npc:1,n:'',c:2,l:1,x:300,cp:[1500,1,3,1],f:1,m:'walk',walk:0,y:0,oh:[],tp:[],bk:[],hd:0}];
  fish.push({s:'pike',l:HOME,z:SP.pike,w:16,len:118,x:1310,y:.6,hx:1310,dir:-1,m:'pose',t:9,ph:0,ty:.6});bucket=[fish[0],fish[18],fish[24]].filter(Boolean).map(f=>({...f}));
  $('bcont').hidden=!(sv.lv>0||sv.cash>0);$('bnew').textContent=$('bcont').hidden?'Solo season':'New solo season';if(sv.lv<LV.length)$('bcont').textContent=`Continue solo at ${LV[sv.lv].n}`;show('title')}
 function shop(){
@@ -838,20 +1049,20 @@ async function headOut(){
  $('bgo').disabled=true;$('bgo').textContent='Walking out...';
  try{if(!NET.up||NET.at!==lakeI){if(NET.at!=null&&NET.at!==lakeI)NET.leave();await NET.join(lakeI);NET.at=lakeI}
   const q=now()/1000,rd=Math.floor(q/(DAY+GAP)),t=q-rd*(DAY+GAP);if(t>DAY-5){$('bgo').textContent='Next day starts in a moment';setTimeout(headOut,1000);return}
-  round=rd;sent={};build(lakeI,rd*7+lakeI*1013+17,t);lastHint='';show('play');document.activeElement?.blur?.();$('bgo').disabled=false;$('bgo').textContent='Head out'}
+  round=rd;sent={};build(lakeI,rd*7+lakeI*1013+17,t);joinT=T;lastHint='';show('play');document.activeElement?.blur?.();$('bgo').disabled=false;$('bgo').textContent='Head out'}
  catch(e){NET.at=null;$('bgo').disabled=false;$('bgo').textContent='Try again';$('btext').textContent='Could not reach the lake. Check your connection and try again.'}}
 function quit(){if(online){NET.leave&&NET.leave();NET.at=null}title()}
 function brief(){const l=LV[online?lakeI:sv.lv];$('bday').textContent=online?`Online derby. ${l.d}`:`Day ${sv.lv+1} of 5. ${l.d}`;$('bqp').hidden=online;$('bgo').textContent='Head out';$('bgo').disabled=false;$('bname').textContent=l.n;$('btext').textContent=l.x;$('bqq').textContent=l.q+' lb';shop();show('brief');$('brief').scrollTop=0}
 function finish(why,lost){
- if(online){NET.lt=0;publish(1e15);const li=board(),me=li.findIndex(q=>q.me),b=sum(bank);$('rh').textContent=li.length>1?(me===0&&b>0?'You won the day':`${['First','Second','Third'][me]||'Number '+(me+1)} of ${li.length}`):'Sunset';
+ if(online){NET.lt=0;publish(1e15);const li=board(),me=li.findIndex(q=>q.me),b=sum(bank);$('rh').textContent=li.length>1?(me===0&&score>0?'You won the day':`${['First','Second','Third'][me]||'Number '+(me+1)} of ${li.length}`):'Sunset';
   $('rt').textContent=(why==='dark'?'The sun set with you still on the ice.':'Sunset, and you are back at the truck.')+(lost?` ${lost} fish never made it in.`:'')+' A fresh day starts in a few seconds, with new ice and new spots.';
-  $('rw').textContent=lb(b);$('rm').textContent='$'+earned;$('rb').textContent=sv.best?lb(sv.best)+' '+sv.bn.toLowerCase():'None yet';$('rl').textContent='';for(const [i,q] of li.slice(0,10).entries()){const e=document.createElement('span');e.textContent=`${i+1}. ${q.n}, ${q.lb.toFixed(1)} lb`;$('rl').append(e)}
+  $('rw').textContent=score;$('rwl').textContent='points';$('rm').textContent='$'+earned;$('rb').textContent=sv.best?lb(sv.best)+' '+sv.bn.toLowerCase():'None yet';$('rl').textContent='';for(const [i,q] of li.slice(0,10).entries()){const e=document.createElement('span');e.textContent=`${i+1}. ${q.n}, ${q.pt} points`;$('rl').append(e)}
   $('rgo').textContent='Next day';S.land();save();show('result');return}
  const b=sum(bank),ok=b>=L.q-.05,last=sv.lv===LV.length-1;const left=camp?Math.min(40,sv.cash+earned):0;sv.cash+=earned-left;
  const W1={dark:'The sun set with you still out there. You got pulled off the ice.',cold:'You got too cold to keep going. Somebody hauled you in.',time:'Sunset, and you are back on shore.',done:'Back at the truck with daylight to spare.'}[why];
  $('rh').textContent=ok?(last?'Fisheree champion':'Quota made'):'Short of the quota';
  $('rt').textContent=W1+(lost?` ${lost} fish stayed on the lake.`:'')+(left?` Replacing the gear you left out cost $${left}.`:'')+(ok?(last?' Five lakes, one season, and you are dry enough. Fish fry is on the house.':''):` You needed ${L.q} lb. Keep your money, gear up and try again.`);
- $('rw').textContent=lb(b);$('rm').textContent='$'+earned;$('rb').textContent=sv.best?lb(sv.best)+' '+sv.bn.toLowerCase():'None yet';
+ $('rwl').textContent=`landed, ${score} points`;$('rw').textContent=lb(b);$('rm').textContent='$'+earned;$('rb').textContent=sv.best?lb(sv.best)+' '+sv.bn.toLowerCase():'None yet';
  $('rl').innerHTML=bank.slice().sort((a,b)=>b.w-a.w).slice(0,12).map(f=>`<span>${f.z.n}, ${lb(f.w)}</span>`).join('');
  $('rgo').textContent=ok?(last?'Fish the season again':'Next lake'):'Try again';
  if(ok){if(last){sv.won=1;sv.lv=0}else sv.lv++;S.land()}else tone(300,90,.9,.25,'triangle');
@@ -860,8 +1071,8 @@ $('bnew').onclick=()=>{audio();online=false;sv={lv:0,cash:0,up:{},best:sv.best,b
 $('bcont').onclick=()=>{audio();online=false;brief()};$('bhow').onclick=()=>show('how');$('bback').onclick=()=>show('title');
 $('bgo').onclick=()=>{audio();headOut()};
 $('rgo').onclick=()=>brief();$('bres').onclick=resume;$('bpause').onclick=pause;$('bquit').onclick=quit;$('bqt').onclick=quit;
-const mi=()=>$('bmute').innerHTML=`<svg width="20" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6h4l5-4v14l-5-4H2z" fill="currentColor"/>${mute?'<path d="M14 6l5 6M19 6l-5 6"/>':'<path d="M14 5q3 4 0 8"/>'}</svg>`;
-$('bmute').onclick=()=>{mute=!mute;if(out)out.gain.value=mute?0:.55;mi();$('bmute').blur()};mi();
+const mi=()=>{const b=$('bmute');b.setAttribute('aria-label',['Music and sounds on','Sounds only','Muted'][snd]);b.innerHTML=snd===0?'<svg width="20" height="20" fill="currentColor"><path d="M7 3l11-2v13a3 3 0 1 1-2-2.8V5.4L9 6.7V16a3 3 0 1 1-2-2.8z"/></svg>':`<svg width="20" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6h4l5-4v14l-5-4H2z" fill="currentColor"/>${snd===2?'<path d="M14 6l5 6M19 6l-5 6"/>':'<path d="M14 5q3 4 0 8"/>'}</svg>`};
+$('bmute').onclick=()=>{snd=(snd+1)%3;try{localStorage.setItem('thin-ice-snd',snd)}catch(e){}if(out){out.gain.value=snd===2?0:.55;mg.gain.value=snd?0:.5}mi();$('bmute').blur();if(st==='play')toast(['Music and sounds on','Music off, sounds on','Everything muted'][snd])};mi();
 
 /* ---------- loop ---------- */
 function step(dt){
@@ -873,7 +1084,7 @@ function step(dt){
 let prev=0;
 function frame(now){const dt=Math.min(.05,(now-prev)/1000||0);prev=now;step(dt);draw(now);if(st==='play'){hud(now);publish(now)}requestAnimationFrame(frame)}
 size();title();netBoot();requestAnimationFrame(frame);
-window.game={NET,mine,setLane,get W(){return{ICE,OP,HOLES,FISH,PL,HS,npc,snow,way,brk,round,online}},get s(){return{camp,tips,hand,ground,gone,st,P,fish,holes,ice,open,stress,bucket,bank,T,L,sv,ev}},step,K,press,set:o=>{if(o.T!=null)T=o.T},build:i=>{sv.lv=i;brief()}};
+window.game={travel(){startTravel()},stepDown,setBait,get R(){return{score,tasks,evNow,claim,board:board()}},NET,mine,setLane,get W(){return{ICE,OP,HOLES,FISH,PL,HS,npc,snow,way,brk,round,online}},get s(){return{camp,tips,hand,ground,gone,st,P,fish,holes,ice,open,stress,bucket,bank,T,L,sv,ev}},step,K,press,set:o=>{if(o.T!=null)T=o.T},build:i=>{sv.lv=i;brief()}};
 }
 </script>
 </body>

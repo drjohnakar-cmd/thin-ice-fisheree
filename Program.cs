@@ -171,7 +171,7 @@ sealed class Player(WebSocket socket)
 
 sealed class Room(int lake)
 {
-    static readonly HashSet<string> Keys = ["n", "c", "rd", "x", "l", "y", "f", "m", "w", "r", "hd", "lb", "cp", "sn", "tp", "oh", "bk", "ch"];
+    static readonly HashSet<string> Keys = ["n", "c", "rd", "x", "l", "y", "f", "m", "w", "r", "hd", "lb", "cp", "sn", "tp", "oh", "bk", "ch", "v", "a", "pt", "lc", "rc"];
     readonly object _lock = new();
     public readonly int Lake = lake;
     public readonly ConcurrentDictionary<string, Player> Players = new();
