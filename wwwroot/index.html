@@ -175,7 +175,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #title p{max-width:36ch;font-size:19px;text-shadow:0 1px 3px #0b1a2e}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .foot{font-size:14px;margin-top:auto}
-@media(max-width:600px){#title{background:linear-gradient(#0b1a2ecc,#0b1a2e00 40%)}#title p{font-size:17px}#title #me{margin-top:auto}#title .row{margin-top:0}#title .foot{margin-top:0;font-size:14px}}
+@media(max-width:600px){#title{background:linear-gradient(#0b1a2ecc,#0b1a2e00 40%)}#title p{font-size:17px}#title #me{margin-top:auto}@media(max-height:700px){#title{gap:9px;padding-top:12px}#title h1{font-size:38px}#title p{font-size:15px;line-height:1.3}}#title .row{margin-top:0}#title .foot{margin-top:0;font-size:14px}}
 .solid{background:#10223af2;display:grid;align-content:safe center;justify-items:center}
 .solid>div{width:min(860px,100%);display:grid;gap:18px}
 /* menus scroll even when the finger starts on a button; only the game's own controls block it */
@@ -193,7 +193,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 </style>
 <section class="scr" id="title">
   <h1>Thin Ice<br>Fisheree</h1>
-  <p>Race other anglers across a shared Wisconsin lake. Find open ice, pitch camp, pick your bait, and outscore everyone before sunset.</p>
+  <p>Race other anglers on a frozen Wisconsin lake. Five minutes a round, top three take a cup.</p>
   <div id="me"><input id="nick" maxlength="14" autocomplete="off" spellcheck="false" aria-label="Your name on the lake" placeholder="Your name"><div id="cols"></div></div>
   <div class="row"><button class="go" id="bon" disabled>Fish online</button><button class="alt" id="bcont" hidden>Continue</button><button class="alt" id="bcar">My career</button><button class="alt" id="bnew">Solo season</button><button class="alt" id="bhow">How to play</button></div>
   <claude-share></claude-share>
