@@ -27,3 +27,8 @@ Dockerfile ile başka bir yerde de çalışır; `/data` kalıcı bir birim olmal
 
 - Mesaj yalnızca yaklaşık 100 yarda içindeki oyunculara gider; mesafeyi, hızı ve içerik kurallarını sunucu denetler. Mesajlar kaydedilmez.
 - Kurallar `wwwroot/index.html` içindeki `cleanChat` işlevinde. Bir saat içinde üç farklı bağlantıdan susturulan oyuncunun sohbeti yarım saat kapanır.
+
+## Turlar
+
+- Online tur 5 dakika, ara 30 saniye (`DAY` ve `GAP`, `wwwroot/index.html`). Herkes için aynı saatle başlar.
+- Son dakikada balıklar çift puan. Kupa için arkanda en az bir oyuncu bitirmeli: 2 kişide 1, 3 kişide 2, 4 ve üstünde 3 kupa.

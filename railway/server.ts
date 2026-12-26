@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS junk(pid TEXT NOT NULL, j INTEGER NOT NULL, n INTEGER
 CREATE TABLE IF NOT EXISTS catches(id INTEGER PRIMARY KEY, pid TEXT NOT NULL, s TEXT NOT NULL, v TEXT NOT NULL, w REAL NOT NULL, lake INTEGER NOT NULL, rd INTEGER NOT NULL, at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS catch_rec ON catches(s,w); CREATE INDEX IF NOT EXISTS catch_lake ON catches(lake,s,w); CREATE INDEX IF NOT EXISTS catch_at ON catches(at);
 CREATE TABLE IF NOT EXISTS awards(id INTEGER PRIMARY KEY, rd INTEGER NOT NULL, lake INTEGER NOT NULL, kind TEXT NOT NULL, pid TEXT NOT NULL, detail TEXT NOT NULL, at INTEGER NOT NULL);`);
-for (const t of ["ALTER TABLE species ADD COLUMN cid INTEGER", "ALTER TABLE catches ADD COLUMN rec TEXT", "ALTER TABLE catches ADD COLUMN pb INTEGER"]) try { db.exec(t); } catch { /* already there */ }
+for (const t of ["ALTER TABLE species ADD COLUMN cid INTEGER", "ALTER TABLE catches ADD COLUMN rec TEXT", "ALTER TABLE catches ADD COLUMN pb INTEGER", "ALTER TABLE players ADD COLUMN silver INTEGER NOT NULL DEFAULT 0", "ALTER TABLE players ADD COLUMN bronze INTEGER NOT NULL DEFAULT 0", "CREATE INDEX award_at ON awards(at)"]) try { db.exec(t); } catch { /* already there */ }
 db.exec("UPDATE species SET cid=(SELECT id FROM catches c WHERE c.pid=species.pid AND c.s=species.s AND c.v=species.v AND c.w=species.best ORDER BY id LIMIT 1) WHERE cid IS NULL");
 db.query("DELETE FROM players WHERE fish=0 AND seen<?").run(Date.now() - 30 * 864e5);
 const Q = {
@@ -61,18 +61,28 @@ const Q = {
   topWeek: db.query("SELECT c.id,c.s,c.v,c.w,c.at,c.pid,p.name FROM catches c JOIN players p ON p.id=c.pid WHERE c.at>? AND c.lake=? AND c.s=? AND p.name<>'Server test' ORDER BY c.w DESC, c.id LIMIT 1"),
   firstLeg: db.query("SELECT p.name, (SELECT COUNT(*) FROM catches WHERE lake=?1 AND s=?2) n FROM catches c JOIN players p ON p.id=c.pid WHERE c.lake=?1 AND c.s=?2 ORDER BY c.id LIMIT 1"),
   champs: db.query("SELECT a.pid,p.name,COUNT(*) n FROM awards a JOIN players p ON p.id=a.pid WHERE a.lake=? AND a.kind='champ' GROUP BY a.pid ORDER BY n DESC, MIN(a.id) LIMIT 3"),
+  lastWin: db.query("SELECT a.pid,a.lake,a.detail,a.at,p.name FROM awards a JOIN players p ON p.id=a.pid WHERE a.kind='champ' AND a.lake=? ORDER BY a.id DESC LIMIT 1"),
+  recent: db.query("SELECT a.pid,a.lake,a.detail,a.at,p.name FROM awards a JOIN players p ON p.id=a.pid WHERE a.kind='champ' ORDER BY a.id DESC LIMIT 6"),
+  cups: db.query("SELECT a.pid,p.name,SUM(a.kind='champ') g,SUM(a.kind='second') s,SUM(a.kind='third') b FROM awards a JOIN players p ON p.id=a.pid WHERE a.at>? AND a.kind IN ('champ','second','third') GROUP BY a.pid ORDER BY g DESC,s DESC,b DESC LIMIT 6"),
+  plus: db.query("UPDATE players SET xp=xp+? WHERE id=?"),
   earn: db.query("UPDATE players SET earned=earned+? WHERE id=?"), resc: db.query("UPDATE players SET rescues=rescues+1,xp=xp+30 WHERE id=?"),
   award: db.query("INSERT INTO awards(rd,lake,kind,pid,detail,at) VALUES(?,?,?,?,?,?)"),
 };
-const win: any = { champ: ["wins", 150], big: ["bigwins", 120], rare: ["rarewins", 80] };
+const win: any = { champ: ["wins", 150], second: ["silver", 100], third: ["bronze", 70], big: ["bigwins", 120], rare: ["rarewins", 80] };
 const winQ: any = Object.fromEntries(Object.entries(win).map(([k, [c]]: any) => [k, db.query(`UPDATE players SET ${c}=${c}+1,xp=xp+? WHERE id=?`)]));
 const sha = (t: string) => new Bun.CryptoHasher("sha256").update(t).digest("hex");
 const KEY = /^[0-9A-HJKMNP-TV-Z]{20}$/;
 const profile = (p: any) => {
   const species = Q.sp.all(p.id) as any[];
-  return { id: p.id, name: p.name, color: p.color, xp: p.xp, fish: p.fish, lb: p.lb, wins: p.wins, bigwins: p.bigwins, rarewins: p.rarewins, earned: p.earned,
+  return { id: p.id, name: p.name, color: p.color, xp: p.xp, fish: p.fish, lb: p.lb, wins: p.wins, silver: p.silver, bronze: p.bronze, bigwins: p.bigwins, rarewins: p.rarewins, earned: p.earned,
     rescues: p.rescues, since: p.created, species, junk: Q.jk.all(p.id), big: species.reduce((a, q) => !a || q.best > a.best ? q : a, null), temp };
 };
+/* who has been winning, for the lake picker */
+let wins1: any = null, winsT = 0;
+function winners() {
+  if (wins1 && Date.now() < winsT) return wins1; winsT = Date.now() + 5000; const f = (q: any) => q && { pid: q.pid, name: q.name, lake: q.lake, at: q.at, pt: JSON.parse(q.detail).pt || 0 };
+  return wins1 = { last: LV.map((_: any, i: number) => f(Q.lastWin.get(i)) || null), win: { recent: Q.recent.all().map(f), week: Q.cups.all(Date.now() - 7 * 864e5) } };
+}
 /* the public record board of one lake; rebuilt at most every few seconds */
 const boards = new Map<number, [number, any]>();
 function board(lake: number) {
@@ -88,6 +98,7 @@ setInterval(() => { const n = Date.now(); for (const [k, h] of hits) if (n > h[1
 const ipOf = (q: Request) => q.headers.get("x-real-ip") || (q.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "local";
 
 /* ---------- rounds and issued fish ---------- */
+const BUILD = sha(PAGE).slice(0, 10);
 const SHIFT = TEST ? Number(Bun.env.THIN_ICE_SHIFT || 0) : 0;
 const clock = () => { const s = (Date.now() + SHIFT) / 1000, rd = Math.floor(s / (DAY + GAP)); return { rd, T: s - rd * (DAY + GAP) }; };
 type Issue = { rd: number, lake: number, sid: string, f: Map<string, any>, n: number, ev: Set<number>, leg?: boolean, last: number, start: number, v: number, saved: number };
@@ -112,7 +123,7 @@ const legs = new Map<string, any>();
 function legend(lake: number, rd: number) {
   const k = rd + ":" + lake; if (legs.has(k)) return legs.get(k); if (legs.size > 60) legs.clear();
   const h = spots(lake, rd)[Math.floor(Math.random() * 10)], z = LEG[lake], u = Math.random();
-  const g = TEST || Math.random() < .35 ? { from: TEST ? 0 : 50 + Math.random() * 190, l: h.l, hx: Math.round(h.x), w: Math.round((z.w[0] + (z.w[1] - z.w[0]) * u) * 100) / 100, out: false, got: false } : null;
+  const g = TEST || Math.random() < .25 ? { from: TEST ? 0 : 30 + Math.random() * 130, l: h.l, hx: Math.round(h.x), w: Math.round((z.w[0] + (z.w[1] - z.w[0]) * u) * 100) / 100, out: false, got: false } : null;
   legs.set(k, g); return g;
 }
 const legFish = (lake: number, g: any) => ({ my: 1, leg: 1, s: "leg" + lake, v: "", w: g.w, pull: g.w, hx: g.hx, l: g.l, ref: g });
@@ -187,7 +198,7 @@ function command(ws: any, j: any) {
     if (!f.my && !f.ev) add.push(give(is, S.rollFish(Math.random, r.lake, f.l, spots(r.lake, rd), f.s, f.a, f.b)));
     f.done = { t: "got", id: j.id, ok: true, my: f.my ? 1 : 0, ...g }; put(ws, JSON.stringify({ ...f.done, add })); sendMe(ws);
     if (g.j != null) return;
-    const res = resOf(r, rd), me = res.get(d.pid) || { n: d.name, pid: d.pid, pt: 0, cnt: 0 }; me.n = d.name; me.cnt++; res.set(d.pid, me);
+    const res = resOf(r, rd), me = res.get(d.pid) || { n: d.name, pid: d.pid, pt: 0, cnt: 0 }; me.n = d.name; me.c = S.clamp(Math.round(Number(d.s.c) || 0), 0, 5); me.cnt++; res.set(d.pid, me);
     const c = { n: d.name, pid: d.pid, s: g.s, v: g.v, w: g.w, rar: g.rar, at: now };
     if (!r.big || g.w > r.big.w) { r.big = c; tell(r, { t: "big", ...c }); }
     const ratio = (q: any) => q.rar * 10 + q.w / SP[q.s].w[1]; if (!r.rare || ratio(c) > ratio(r.rare)) r.rare = c;
@@ -205,13 +216,26 @@ function command(ws: any, j: any) {
     is.saved = now; d.swam = 0; Q.resc.run(o.data.pid); put(o, JSON.stringify({ t: "resc", n: d.name })); sendMe(o);
   }
 }
-/* sunset: three separate titles. They go on careers only when at least two people caught fish. */
+/* end of a round. A cup means somebody finished behind you: two anglers play for one cup, three for two, four or more for three. */
+const CASH = [40, 25, 15], runs = new Map<string, [number, number]>();
 function sunset(r: any, rd: number) {
-  r.done = true; const res = [...r.res.values()]; if (!res.length) return; const at = Date.now();
-  const champ = res.filter(q => q.pt > 0).sort((a, b) => b.pt - a.pt || a.ptAt - b.ptAt)[0] || null, out: any = { t: "end", rd, champ, big: r.big, rare: r.rare };
-  tell(r, out); if (res.length < 2) return;
-  db.transaction(() => { for (const k of ["champ", "big", "rare"]) { const q = out[k]; if (!q) continue; winQ[k].run(win[k][1], q.pid); Q.award.run(rd, r.lake, k, q.pid, JSON.stringify(k === "champ" ? { pt: q.pt } : { s: q.s, v: q.v, w: q.w }), at); } })();
-  for (const p of new Set([champ, r.big, r.rare].filter(Boolean).map((q: any) => q.pid))) for (const w of wsOf(p as string)) sendMe(w);
+  r.done = true; const res = [...r.res.values()]; const at = Date.now();
+  const rank = res.filter(q => q.pt > 0).sort((a, b) => b.pt - a.pt || (a.ptAt || 0) - (b.ptAt || 0)), cups = Math.min(3, Math.max(0, res.length - 1), rank.length);
+  tell(r, { t: "end", rd, top: rank.slice(0, 20).map((q, i) => ({ n: q.n, pid: q.pid, c: q.c, pt: q.pt, cup: i < cups })), big: r.big, rare: r.rare }); if (!res.length) return;
+  const xp = new Map<string, number>(), plus = (p: string, n: number) => xp.set(p, (xp.get(p) || 0) + n);
+  db.transaction(() => {
+    for (const q of res) { Q.plus.run(20, q.pid); plus(q.pid, 20); }
+    if (res.length < 2) return;
+    ["champ", "second", "third"].slice(0, cups).forEach((k, i) => { const q = rank[i]; winQ[k].run(win[k][1], q.pid); plus(q.pid, win[k][1]); Q.award.run(rd, r.lake, k, q.pid, JSON.stringify({ pt: q.pt }), at); });
+    for (const k of ["big", "rare"]) { const q = r[k]; if (!q) continue; winQ[k].run(win[k][1], q.pid); plus(q.pid, win[k][1]); Q.award.run(rd, r.lake, k, q.pid, JSON.stringify({ s: q.s, v: q.v, w: q.w }), at); }
+  })();
+  winsT = 0;
+  for (const q of res) {
+    const i = rank.indexOf(q), cup = i >= 0 && i < cups ? i + 1 : 0; let run = 0;
+    if (cup) { const o = runs.get(q.pid); run = o && o[0] === rd - 1 ? o[1] + 1 : 1; runs.set(q.pid, [rd, run]); }
+    for (const w of wsOf(q.pid)) { put(w, JSON.stringify({ t: "prize", rd, place: i + 1, of: res.length, cup, xp: xp.get(q.pid) || 0, cash: 10 + (cup ? CASH[cup - 1] : 0), run })); sendMe(w); }
+  }
+  if (runs.size > 5000) for (const [k, o] of runs) if (o[0] < rd - 1) runs.delete(k);
 }
 
 /* ---------- web ---------- */
@@ -243,7 +267,7 @@ Bun.serve({
       return srv.upgrade(q, { data: { lake, ip: ipOf(q) } } as any) ? undefined : new Response("", { status: 400 });
     }
     if (p === "/health") return new Response("ok");
-    if (p === "/api/lakes") { const c = Array(LAKES).fill(0); for (const r of rooms) c[r.lake] += r.ps.size; return json({ now: Date.now() + SHIFT, lakes: c, saved: !temp, cards: !!cards }); }
+    if (p === "/api/lakes") { const c = Array(LAKES).fill(0); for (const r of rooms) c[r.lake] += r.ps.size; return json({ now: Date.now() + SHIFT, lakes: c, saved: !temp, cards: !!cards, ...winners() }); }
     const rm = /^\/api\/records\/([0-4])$/.exec(p);
     if (rm) return allow("rec:" + ipOf(q), 90, 60000) ? json(board(Number(rm[1]))) : json({ error: "slow down" }, 429);
     if (p === "/api/me" && q.method === "POST") {
@@ -278,7 +302,7 @@ Bun.serve({
       let r = rooms.filter(r => r.lake === lake && r.ps.size < PER).sort((a, b) => b.ps.size - a.ps.size)[0]; if (!r) rooms.push(r = { lake, ps: new Map(), res: new Map(), rd: -1 });
       const d = { id: crypto.randomUUID().slice(0, 8), s: {}, c: null, room: r, al: 40, last: Date.now(), ip }; ws.data = d;
       const peers: any = {}; for (const w of r.ps.values()) if ("x" in w.data.s) peers[w.data.id] = w.data.s;
-      r.ps.set(d.id, ws); put(ws, JSON.stringify({ t: "hi", id: d.id, now: Date.now() + SHIFT, peers }));
+      r.ps.set(d.id, ws); put(ws, JSON.stringify({ t: "hi", b: BUILD, id: d.id, now: Date.now() + SHIFT, peers }));
     },
     message(ws: any, m: any) {
       const d = ws.data, n = Date.now(); d.al = Math.min(40, d.al + (n - d.last) * .018); d.last = n; if (--d.al < 0) { if (d.al < -100) ws.terminate(); return; }
