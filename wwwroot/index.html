@@ -823,7 +823,10 @@ function shop(){
  $('cash').textContent=`$${sv.cash} to spend`;
  $('shop').innerHTML=UP.map(([k,n,c,d])=>{const o=sv.up[k];return `<button data-k="${k}" class="${o?'own':sv.cash<c?'no':''}" ${o||sv.cash<c?'disabled':''}>${n}<span>${d}</span><em>${o?'Owned':'$'+c}</em></button>`}).join('')}
 $('shop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const u=UP.find(u=>u[0]===b.dataset.k);if(sv.up[u[0]]||sv.cash<u[2])return;sv.cash-=u[2];sv.up[u[0]]=1;save();audio();S.bank();shop()});
-function lakes(){const q=(now()/1000)%(DAY+GAP),left=DAY-q;$('lakes').innerHTML=LV.map((l,i)=>`<button data-i="${i}"><b>${l.n}</b><em>${NET.counts[i]?NET.counts[i]+' on the ice':'Nobody out yet'}</em><span>${l.d}</span><span>${left>0?`Sunset in ${Math.floor(left/60)}:${String(Math.floor(left%60)).padStart(2,'0')}`:'New day soon'}</span></button>`).join('')}
+function lakes(){const q=(now()/1000)%(DAY+GAP),left=DAY-q;const box=$('lakes');if(!box.children.length)box.innerHTML=LV.map((l,i)=>`<button data-i="${i}"><b>${l.n}</b><em></em><span>${l.d}</span><span></span></button>`).join('');
+ const when=left>0?`Sunset in ${Math.floor(left/60)}:${String(Math.floor(left%60)).padStart(2,'0')}`:'New day soon';
+ [...box.children].forEach((e,i)=>{e.children[1].textContent=NET.counts[i]?NET.counts[i]+' on the ice':'Nobody out yet';e.children[3].textContent=when})}
+setInterval(()=>{if(st==='lobby')lakes()},1000);
 $('lakes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lakeI=+b.dataset.i;online=true;brief()});
 $('bon').onclick=()=>{audio();nickIn();show('lobby');lakes()};$('blb').onclick=()=>title();
 function nickIn(){nick=($('nick').value.replace(/[^\p{L}\p{N} ._'-]/gu,'').trim()||nick).slice(0,14);$('nick').value=nick;try{localStorage.setItem('thin-ice-nick',nick)}catch(e){}}
