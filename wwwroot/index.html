@@ -144,6 +144,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media(max-width:600px){#title{background:linear-gradient(#0b1a2ecc,#0b1a2e00 40%)}#title p{font-size:17px}#title .row{margin-top:auto}#title .foot{margin-top:0;font-size:14px}}
 .solid{background:#10223af2;display:grid;align-content:safe center;justify-items:center}
 .solid>div{width:min(860px,100%);display:grid;gap:18px}
+/* menus scroll even when the finger starts on a button; only the game's own controls block it */
+.scr button,#prof button,#recs button,#cardv button,#cardv a{touch-action:pan-y}#cardv{touch-action:pan-y}.scr,#prof,#recs,#cardv{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#brief .last{position:sticky;bottom:calc(-1*clamp(18px,4vw,48px));background:#10223a;margin:0 -8px;padding:12px 8px 20px;z-index:1}
 #shop{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
 #shop button{background:#1d3754;border-radius:8px;padding:13px 15px;text-align:left;display:grid;gap:4px;align-content:start}
 #shop button span{font-weight:500;font-size:15px;line-height:1.35}
@@ -226,7 +229,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <p id="bqp"><span class="big" id="bqq"></span> back at the truck by sunset</p>
   <div class="row" style="justify-content:space-between"><p style="font-size:20px">Bait shop</p><p id="cash" style="font-size:20px"></p></div>
   <div id="shop"></div>
-  <div class="row"><button class="go" id="bgo">Head out</button><button class="alt" id="brec" hidden>Lake records</button></div>
+  <div class="row last"><button class="go" id="bgo">Head out</button><button class="alt" id="brec" hidden>Lake records</button></div>
 </div></section>
 <section class="scr solid" id="result" hidden><div>
   <h2 id="rh"></h2><p id="rt" style="font-weight:500;max-width:60ch"></p>
