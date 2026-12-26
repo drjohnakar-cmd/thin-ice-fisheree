@@ -25,3 +25,6 @@ Konsolda yazan adresi iki tarayıcı penceresinde aç.
 - Bir gölde 24 kişi dolunca aynı gölün ikinci kopyası kendiliğinden açılır. Toplam sınır 3000 oyuncu. İkisi de Program.cs'in başında.
 - Uygulama yeniden başlarsa oyuncular kendiliğinden geri bağlanır.
 - X önizleme kartı `wwwroot/card.jpg` dosyasından gelir ve alan adını kendisi bulur.
+
+## Şu anki yayın (Railway)
+Canlı sürüm Railway Functions üzerinde `railway/server.ts` ile çalışır. Railway'deki küçük başlatıcı, bu deponun belirli bir commit'ini indirip çalıştırır. Güncellemek için yeni commit'i gönderip başlatıcıdaki commit numarasını değiştir.
