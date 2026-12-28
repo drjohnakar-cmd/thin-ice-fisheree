@@ -965,9 +965,10 @@ async function netBoot(){
  const base=BASE;
  /* the app carries the support address, so it can be read without a connection; one from the server takes its place */
  const mailTo=a=>{const c=[a,APP&&APP.contact].find(x=>/^[^\s@<>"'&]+@[^\s@<>"'&]+$/.test(x||''))||'';$('hcon').hidden=!c;$('hmail').textContent=c;$('hmail').href='mailto:'+c};mailTo();
- /* an answer counts only if no socket was refused since it was asked for: the refusal is newer */
- let refused=0,askedAt=0;
- const poll1=async()=>{const at=askedAt=refused;try{const q=await fetch(base+'/api/lakes',{cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(8000):undefined});if(!q.ok)throw 0;const j=await q.json();if(at!==refused)return false;setGate(fits(PROTO,j.min,j.max));NET.counts=j.lakes;NET.cards=j.cards;NET.share=/^https:\/\/[\w.-]+$/.test(j.share||'')?j.share:'';NET.last=j.last;NET.win=j.win;mailTo(j.contact);if(!NET.up)NET.off=j.now-Date.now();/* on the ice the socket has set the clock, and this answer may be seconds old */return true}catch(e){return false}};
+ /* an answer counts only if no socket was refused since it was asked for: the refusal is newer.
+    If a socket said hello since, that is newer too: version and clock stay as they are, also when the line is lost again */
+ let refused=0,greeted=0,askedAt=0;
+ const poll1=async()=>{const at=askedAt=refused,hi=greeted;try{const q=await fetch(base+'/api/lakes',{cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(8000):undefined});if(!q.ok)throw 0;const j=await q.json();if(at!==refused)return false;if(hi===greeted){setGate(fits(PROTO,j.min,j.max));NET.off=j.now-Date.now()}NET.counts=j.lakes;NET.cards=j.cards;NET.share=/^https:\/\/[\w.-]+$/.test(j.share||'')?j.share:'';NET.last=j.last;NET.win=j.win;mailTo(j.contact);return true}catch(e){return false}};
  const OFF=APP&&base?'The lakes cannot be reached right now. The solo season works without a connection.':'No game server found. The solo season works everywhere.';
  if(!/^http/.test(base))return say(OFF,0);
  /* One look at the server at a time, one timer for the whole visit. Without an answer the solo season goes on, and online play opens by itself as soon as
@@ -993,7 +994,7 @@ async function netBoot(){
    w.onmessage=e=>{if(NET.ws!==w)return;let m;try{m=JSON.parse(e.data)}catch(_){return}
     if(m.t==='old'||m.t==='ahead')return stop(m.t);
     if(m.t==='hi'){const g=fits(PROTO,m.min,m.max);if(g)return stop(g);
-     clearTimeout(to);if(!APP&&NET.build&&m.b&&m.b!==NET.build&&done){NET.want=null;if(st==='play')flash('The game was updated','Reloading. Your career is safe',4);setTimeout(()=>location.reload(),st==='play'?2500:0);return}NET.build=m.b||NET.build;NET.off=m.now-Date.now();NET.raw=m.peers||{};NET.peers={};for(const k in NET.raw)heard(k,NET.raw[k]);NET.up=true;sent={};tries=0;NET.cmd({q:'hello',key:careerKey(),n:nick,c:mc});if(done){if(st==='play')NET.cmd({q:'start',rd:round});if(Math.floor(now()/1000/(DAY+GAP))===round)for(const m of NET.pend.values())NET.cmd(m);else NET.pend.clear()}if(!done){done=1;ok()}}
+     clearTimeout(to);if(!APP&&NET.build&&m.b&&m.b!==NET.build&&done){NET.want=null;if(st==='play')flash('The game was updated','Reloading. Your career is safe',4);setTimeout(()=>location.reload(),st==='play'?2500:0);return}NET.build=m.b||NET.build;greeted++;NET.off=m.now-Date.now();NET.raw=m.peers||{};NET.peers={};for(const k in NET.raw)heard(k,NET.raw[k]);NET.up=true;sent={};tries=0;NET.cmd({q:'hello',key:careerKey(),n:nick,c:mc});if(done){if(st==='play')NET.cmd({q:'start',rd:round});if(Math.floor(now()/1000/(DAY+GAP))===round)for(const m of NET.pend.values())NET.cmd(m);else NET.pend.clear()}if(!done){done=1;ok()}}
     else if(m.t==='up'){for(const k in m.d){NET.raw[k]={...(NET.raw[k]||{}),...m.d[k]};heard(k,NET.raw[k])}}
     else if(chatMsg(m)||careerMsg(m)){}
     else if(m.t==='bye'){delete NET.raw[m.id];delete NET.peers[m.id]}};
