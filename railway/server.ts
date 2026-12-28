@@ -383,10 +383,11 @@ const KEYS = new Set("n c rd x l y f m w r hd lb cp sn tp oh bk ch v a pt lc rc"
 const json = (o: any, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
 
 /* The iPhone app's page has its own origin. Only these may call the API from another address; every other site stays shut out.
+   Every answer says that it varies by origin, so a cache never hands the app a copy made for a web page, or the other way round.
    THIN_ICE_MIN_PROTO can raise the oldest accepted rules version without a new release. */
 const APPS = new Set(["capacitor://localhost", ...(TEST ? (Bun.env.THIN_ICE_APP_ORIGINS || "").split(",").filter(Boolean) : [])]);
 const MAX = S.PROTO, MIN = Math.min(MAX, Math.max(S.MINPROTO, Math.floor(Number(Bun.env.THIN_ICE_MIN_PROTO) || 0)));
-const cors = (q: Request, r: any) => { const o = q.headers.get("origin") || ""; if (r && APPS.has(o)) { r.headers.set("access-control-allow-origin", o); r.headers.append("vary", "origin"); } return r; };
+const cors = (q: Request, r: any) => { const o = q.headers.get("origin") || ""; if (r) { r.headers.append("vary", "origin"); if (APPS.has(o)) r.headers.set("access-control-allow-origin", o); } return r; };
 
 Bun.serve({
   port: Number(Bun.env.PORT || 3000), maxRequestBodySize: 4096,
@@ -460,7 +461,7 @@ async function route(q: Request, srv: any): Promise<any> {
     if (m) { if (!allow("pl:" + ipOf(q), 120, 60000)) return json({ error: "slow down" }, 429); const r = Q.byId.get(m[1]); return r ? json(profile(r)) : json({}, 404); }
     const cm = /^\/c\/(\d{1,12})(\.png)?$/.exec(p);
     if (cm) {
-      const row: any = Q.one.get(Number(cm[1])); if (!row || !cards || !SP[row.s]) return new Response(null, { status: 302, headers: { location: "/" } });
+      const row: any = Q.one.get(Number(cm[1])); if (!row || !cards || !SP[row.s]) return cm[2] ? new Response("No such picture", { status: 404, headers: { "content-type": "text/plain", "cache-control": "no-store" } }) : new Response(null, { status: 302, headers: { location: "/" } });
       if (cm[2]) {
         let b = drawn.get(row.id); if (!b) { if (!allow("card:" + ipOf(q), 40, 60000)) return new Response("Slow down", { status: 429 }); try { b = cards(facts(row)); } catch (e) { console.error("card", e); return new Response("", { status: 500 }); } if (drawn.size > 150) drawn.delete(drawn.keys().next().value); drawn.set(row.id, b); }
         return new Response(b, { headers: { "content-type": "image/png", "cache-control": "public,max-age=86400" } });

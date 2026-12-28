@@ -66,4 +66,4 @@ The reviewer can replace a name, turn a player's chat off, or close the report. 
 
 Before going live: set all three variables, send a test report and open it. Three tables are added (`blocks`, `reports`, `holds`); existing ones do not change, and an earlier server version ignores them.
 
-Tests: `node tests/safety.cjs`.
+Tests: `node tests/safety.cjs`. Origins and catch pictures: `node tests/origins.cjs`.
