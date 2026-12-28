@@ -965,12 +965,15 @@ async function netBoot(){
  const base=BASE;
  /* the app carries the support address, so it can be read without a connection; one from the server takes its place */
  const mailTo=a=>{const c=[a,APP&&APP.contact].find(x=>/^[^\s@<>"'&]+@[^\s@<>"'&]+$/.test(x||''))||'';$('hcon').hidden=!c;$('hmail').textContent=c;$('hmail').href='mailto:'+c};mailTo();
- const poll1=async()=>{try{const q=await fetch(base+'/api/lakes',{cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(8000):undefined});if(!q.ok)throw 0;const j=await q.json();setGate(fits(PROTO,j.min,j.max));NET.counts=j.lakes;NET.cards=j.cards;NET.share=/^https:\/\/[\w.-]+$/.test(j.share||'')?j.share:'';NET.last=j.last;NET.win=j.win;mailTo(j.contact);NET.off=j.now-Date.now();return true}catch(e){return false}};
+ /* an answer counts only if no socket was refused since it was asked for: the refusal is newer.
+    If a socket said hello since, that is newer too: version and clock stay as they are, also when the line is lost again */
+ let refused=0,greeted=0,askedAt=0;
+ const poll1=async()=>{const at=askedAt=refused,hi=greeted;try{const q=await fetch(base+'/api/lakes',{cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(8000):undefined});if(!q.ok)throw 0;const j=await q.json();if(at!==refused)return false;if(hi===greeted){setGate(fits(PROTO,j.min,j.max));NET.off=j.now-Date.now()}NET.counts=j.lakes;NET.cards=j.cards;NET.share=/^https:\/\/[\w.-]+$/.test(j.share||'')?j.share:'';NET.last=j.last;NET.win=j.win;mailTo(j.contact);return true}catch(e){return false}};
  const OFF=APP&&base?'The lakes cannot be reached right now. The solo season works without a connection.':'No game server found. The solo season works everywhere.';
  if(!/^http/.test(base))return say(OFF,0);
  /* One look at the server at a time, one timer for the whole visit. Without an answer the solo season goes on, and online play opens by itself as soon as
     the server can be reached: on the title, on the way back to it, or when the app comes to the front. A running solo day is never interrupted. */
- let tick=0,miss=0,looking=null;const poll=()=>looking=looking||poll1().finally(()=>{looking=null});
+ let tick=0,miss=0,looking=null;const poll=()=>{if(looking&&askedAt===refused)return looking;const p=looking=poll1().finally(()=>{if(looking===p)looking=null});return p};
  const look=async()=>{if(await poll()){const first=!NET.kind;miss=0;NET.kind='ws';if(!NET.gate)$('bon').disabled=false;crowd();if(first&&APP&&!NET.gate)keyPeek()}else if(!NET.kind||++miss>1){if(!NET.gate)say(OFF,0)}};
  const idle=()=>st==='title'||st==='lobby'||!NET.kind&&st!=='play'&&st!=='pause';NET.look=()=>{if(idle()&&!asleep&&NET.gate!=='old')look()};
  /* an outdated copy stops asking until it is opened again; one that is ahead looks now and then whether the server caught up */
@@ -987,11 +990,11 @@ async function netBoot(){
   NET.again=fresh=>{const w=NET.ws;if(!mine()||w&&(w.readyState===0||w.readyState===1&&!(fresh&&done)))return;NET.ws=null;NET.up=false;if(w)w.close();if(done)tries=0;go()};
   const go=()=>{clearTimeout(re);NET.fish=null;const w=new WebSocket(base.replace(/^http/,'ws')+'/ws?lake='+i+'&p='+PROTO);NET.ws=w;const to=setTimeout(()=>w.close(),8000);
    /* refused for its version: nothing was sent, nothing is retried */
-   const stop=g=>{clearTimeout(to);NET.want=null;if(NET.ws===w)NET.ws=null;w.close();setGate(g);if(!done){done=1;no(new Error('version'))}};
+   const stop=g=>{clearTimeout(to);NET.want=null;if(NET.ws===w)NET.ws=null;w.close();refused++;setGate(g);if(!done){done=1;no(new Error('version'))}};
    w.onmessage=e=>{if(NET.ws!==w)return;let m;try{m=JSON.parse(e.data)}catch(_){return}
     if(m.t==='old'||m.t==='ahead')return stop(m.t);
     if(m.t==='hi'){const g=fits(PROTO,m.min,m.max);if(g)return stop(g);
-     clearTimeout(to);if(!APP&&NET.build&&m.b&&m.b!==NET.build&&done){NET.want=null;if(st==='play')flash('The game was updated','Reloading. Your career is safe',4);setTimeout(()=>location.reload(),st==='play'?2500:0);return}NET.build=m.b||NET.build;NET.off=m.now-Date.now();NET.raw=m.peers||{};NET.peers={};for(const k in NET.raw)heard(k,NET.raw[k]);NET.up=true;sent={};tries=0;NET.cmd({q:'hello',key:careerKey(),n:nick,c:mc});if(done){if(st==='play')NET.cmd({q:'start',rd:round});if(Math.floor(now()/1000/(DAY+GAP))===round)for(const m of NET.pend.values())NET.cmd(m);else NET.pend.clear()}if(!done){done=1;ok()}}
+     clearTimeout(to);if(!APP&&NET.build&&m.b&&m.b!==NET.build&&done){NET.want=null;if(st==='play')flash('The game was updated','Reloading. Your career is safe',4);setTimeout(()=>location.reload(),st==='play'?2500:0);return}NET.build=m.b||NET.build;greeted++;NET.off=m.now-Date.now();NET.raw=m.peers||{};NET.peers={};for(const k in NET.raw)heard(k,NET.raw[k]);NET.up=true;sent={};tries=0;NET.cmd({q:'hello',key:careerKey(),n:nick,c:mc});if(done){if(st==='play')NET.cmd({q:'start',rd:round});if(Math.floor(now()/1000/(DAY+GAP))===round)for(const m of NET.pend.values())NET.cmd(m);else NET.pend.clear()}if(!done){done=1;ok()}}
     else if(m.t==='up'){for(const k in m.d){NET.raw[k]={...(NET.raw[k]||{}),...m.d[k]};heard(k,NET.raw[k])}}
     else if(chatMsg(m)||careerMsg(m)){}
     else if(m.t==='bye'){delete NET.raw[m.id];delete NET.peers[m.id]}};
