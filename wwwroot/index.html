@@ -841,7 +841,7 @@ addEventListener('keydown',e=>{if(!$('chat').hidden){if(e.code==='Escape')shutCh
 addEventListener('keyup',e=>{const k=MAP[e.code];if(k)K[k]=0});
 const clearK=()=>{for(const k in K)K[k]=0;for(const k in tap)tap[k]=0};
 addEventListener('blur',()=>{clearK();if(st==='play'&&!online)pause()});
-onSleep(()=>{if(st==='play'&&!online)pause()});onSleep(()=>clearK());onWake(t=>{if(online&&NET.again&&t>4000)NET.again()});
+onSleep(()=>{if(st==='play'&&!online)pause()});onSleep(()=>clearK());onWake(t=>{if(NET.again)NET.again(t>4000)});
 for(const b of document.querySelectorAll('#pad button')){let k='';const off=()=>{if(k)K[k]=0;k='';b.classList.remove('d')};
  b.addEventListener('pointerdown',e=>{if(st!=='play')return;e.preventDefault();audio();try{b.setPointerCapture(e.pointerId)}catch(_){}off();k=b.id==='bmode'&&P.m==='travel'?'f':b.dataset.k;press(k);b.classList.add('d');if(b.dataset.ic&&!b.classList.contains('no'))learned(b.dataset.ic);if(glow&&glow.b===b)glow.end=0});
  for(const t of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,off);b.addEventListener('contextmenu',e=>e.preventDefault());b.addEventListener('mousedown',e=>e.preventDefault());
@@ -974,25 +974,31 @@ async function netBoot(){
  /* an outdated copy stops asking until it is opened again; one that is ahead looks now and then whether the server caught up */
  setInterval(()=>{tick++;if(NET.gate&&tick%3||!NET.kind&&!APP&&tick%6)return;NET.look()},5000);
  onWake(()=>{if(idle()||NET.gate)look()});look();
- NET.join=i=>new Promise((ok,no)=>{let done=0,tries=0,re=0;NET.want=i;
+ NET.join=i=>new Promise((ok,no)=>{let done=0,tries=0,re=0;const was=NET.ws;NET.ws=null;NET.want=i;
+  /* each landing has its own number: a timer or a line left over from an earlier one, also on the same lake, may do nothing */
+  const turn=NET.turn=(NET.turn||0)+1,mine=()=>NET.turn===turn&&NET.want===i;
   /* left before the join finished: settle it, or Head out would wait on it forever */
-  const drop=()=>{if(!done){done=1;no(new Error('left'))}};
-  /* back from the background: the old line may look open and be dead, so take a new one at once. The server treats a repeated landing as one */
-  NET.again=()=>{if(!done||NET.want!==i||NET.ws&&NET.ws.readyState===0)return;clearTimeout(re);const w=NET.ws;NET.ws=null;NET.up=false;if(w)w.close();tries=0;go()};
+  const drop=()=>{if(!done&&!mine()){done=1;no(new Error('left'))}};
+  /* the landing before this one ends here, with its line */
+  if(NET.over)NET.over();NET.over=drop;if(was)was.close();
+  /* back from the background. A line that broke meanwhile is replaced at once. After a longer trip (fresh) one that looks open may be dead, so it is replaced too. The server treats a repeated landing as one */
+  NET.again=fresh=>{const w=NET.ws;if(!mine()||w&&(w.readyState===0||w.readyState===1&&!(fresh&&done)))return;NET.ws=null;NET.up=false;if(w)w.close();if(done)tries=0;go()};
   const go=()=>{clearTimeout(re);NET.fish=null;const w=new WebSocket(base.replace(/^http/,'ws')+'/ws?lake='+i+'&p='+PROTO);NET.ws=w;const to=setTimeout(()=>w.close(),8000);
    /* refused for its version: nothing was sent, nothing is retried */
    const stop=g=>{clearTimeout(to);NET.want=null;if(NET.ws===w)NET.ws=null;w.close();setGate(g);if(!done){done=1;no(new Error('version'))}};
-   w.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}
+   w.onmessage=e=>{if(NET.ws!==w)return;let m;try{m=JSON.parse(e.data)}catch(_){return}
     if(m.t==='old'||m.t==='ahead')return stop(m.t);
     if(m.t==='hi'){const g=fits(PROTO,m.min,m.max);if(g)return stop(g);
      clearTimeout(to);if(!APP&&NET.build&&m.b&&m.b!==NET.build&&done){NET.want=null;if(st==='play')flash('The game was updated','Reloading. Your career is safe',4);setTimeout(()=>location.reload(),st==='play'?2500:0);return}NET.build=m.b||NET.build;NET.off=m.now-Date.now();NET.raw=m.peers||{};NET.peers={};for(const k in NET.raw)heard(k,NET.raw[k]);NET.up=true;sent={};tries=0;NET.cmd({q:'hello',key:careerKey(),n:nick,c:mc});if(done){if(st==='play')NET.cmd({q:'start',rd:round});if(Math.floor(now()/1000/(DAY+GAP))===round)for(const m of NET.pend.values())NET.cmd(m);else NET.pend.clear()}if(!done){done=1;ok()}}
     else if(m.t==='up'){for(const k in m.d){NET.raw[k]={...(NET.raw[k]||{}),...m.d[k]};heard(k,NET.raw[k])}}
     else if(chatMsg(m)||careerMsg(m)){}
     else if(m.t==='bye'){delete NET.raw[m.id];delete NET.peers[m.id]}};
-   w.onclose=e=>{clearTimeout(to);if(NET.ws!==w)return drop();if(e.code===4001||e.code===4002){NET.up=false;NET.peers={};return stop(e.code===4001?'old':'ahead')}NET.up=false;NET.peers={};if(NET.want!==i)return drop();if(!done&&++tries>2){NET.want=null;no(new Error('closed'));return}re=setTimeout(()=>{if(NET.want===i)go();else drop()},Math.min(8000,700*2**Math.min(tries++,4)))}};go()});
+   w.onclose=e=>{clearTimeout(to);if(NET.ws!==w)return drop();if(e.code===4001||e.code===4002){NET.up=false;NET.peers={};return stop(e.code===4001?'old':'ahead')}NET.up=false;NET.peers={};if(!mine())return drop();if(!done&&++tries>2){NET.want=null;no(new Error('closed'));return}/* asleep: no attempt, NET.again makes it on waking */re=setTimeout(()=>{if(!mine())drop();else if(!asleep)go()},Math.min(8000,700*2**Math.min(tries++,4)))}};
+  /* a new round can begin while the app is away: join on waking */
+  if(!asleep)go()});
  NET.cmd=d=>{if(NET.ws&&NET.ws.readyState===1)NET.ws.send(JSON.stringify(d))};
  NET.send=d=>{if(NET.ws&&NET.ws.readyState===1)NET.ws.send(JSON.stringify(d))};
- NET.leave=()=>{NET.want=null;NET.fish=null;NET.leg=null;NET.up=false;const w=NET.ws;NET.ws=null;if(w)w.close();NET.peers={}}}
+ NET.leave=()=>{NET.want=null;if(NET.over)NET.over();NET.fish=null;NET.leg=null;NET.up=false;const w=NET.ws;NET.ws=null;if(w)w.close();NET.peers={}}}
 /* the version gate. Online play closes, the solo season and the career page stay open. A web page reloads once, because the server always has the page that fits it;
    an installed app is told to update, or to wait when the server is the older one. */
 let gateAt=-1e9;
