@@ -110,6 +110,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .slim #clock{font-size:21px;min-width:46px;text-align:center;white-space:nowrap}.slim #hud>div:first-child{flex:none}.slim #lake,.slim #hud .meter.q,.slim #bigf{display:none}
 .slim #hud .meter{width:58px;flex-direction:column;justify-content:center;gap:4px;font-size:12px;line-height:1}.slim #hud .meter span{align-self:start}.slim #hud .bar{height:7px;width:100%;background:#ffffff2b}
 .slim #rank{pointer-events:auto;min-height:40px;gap:7px;font-size:14px;color:#fff;white-space:nowrap;border:2px solid #ffcf9e88}.slim #rank b{font:400 17px/1 var(--slab);color:#ffcf6e}
+/* the weight keeps its room: nothing in this row is squeezed into its neighbour. On upright phones sound moves to Pause */
+.slim #rank{flex:none}.slim #hud .r button{flex:none}@media(max-width:479px){.slim #bmute{display:none!important}.slim #hud{gap:5px}.slim #rank{padding:0 8px;gap:6px}.slim #rank.solo b{font-size:15px}.slim #hud>div:first-child{padding:0 8px}.slim #clock{font-size:19px}.slim #hud .meter{width:52px;padding:0 7px}}@media(max-width:359px){.slim #rank.solo b{display:none}.slim #clock{font-size:17px}}
 .slim #hud .r{gap:5px}.slim #hud .r button{width:44px;min-height:44px;height:44px;border-radius:8px;background:#0b1a2ed9}
 .slim #board{display:none}.slim.lead #board{display:grid;position:absolute;z-index:3;left:8px;top:calc(max(6px,env(safe-area-inset-top)) + 46px);width:min(270px,calc(100% - 16px));background:#0b1a2e;border:2px solid #ffcf9e;padding:8px 12px;gap:6px;font-size:15px}.slim.lead #board p{min-height:30px}
 .slim #side{grid-column:1;display:flex;flex-wrap:wrap;gap:5px;font-size:13px;line-height:1.25}.slim #tasks{flex:1 1 100%}.slim #tasks p{padding:5px 9px;justify-content:flex-start;gap:9px;width:fit-content;max-width:100%}
@@ -126,19 +128,21 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .slim #pad i{width:28px;height:28px;background-size:28px 28px}.slim #pad span{display:block;line-height:1.1}.slim #pad b{font-size:12px;white-space:nowrap}.slim #pad small{display:none}
 .slim #pad kbd{position:absolute;top:-5px;right:0;font-size:11px;padding:2px 4px}
 .slim #pad #bmode{flex:0 0 60px}.slim #pad #ba,.slim #pad.trav #bmode,.slim #pad #bmode.no{flex:1 1 0;flex-direction:row;gap:8px;padding:0 8px}.slim #pad #ba b,.slim #pad.trav #bmode b{font-size:17px}.slim #pad #ba small,.slim #pad #bmode.no small{display:block;font-size:12px}.slim #pad #ba span,.slim #pad #bmode.no span{text-align:left}
-.slim #pad #bmode.no b{font-size:14px}.slim #pad.trav #brb,.slim #pad.trav #bp,.slim #pad.trav #bc,.slim #pad.trav #bx{flex-basis:54px}.slim #pad.trav #ba{flex:0 0 110px}
+.slim #pad #bmode.no b{font-size:14px}.slim #pad.trav #brb,.slim #pad.trav #bp,.slim #pad.trav #bc,.slim #pad.trav #bx{flex-basis:54px}.slim #pad.trav #ba{flex:0 0 146px}
 .slim #pad button.new{box-shadow:0 0 0 3px #ffcf6e}
-@media(max-width:379px){.slim #bmute{display:none!important}.slim #pad:not(.trav) #ba i{display:none}.slim #pad #ba{padding:0 4px;justify-content:center}}
+@media(max-width:379px){.slim #pad:not(.trav) #ba i{display:none}.slim #pad #ba{padding:0 4px;justify-content:center}}
 @media(max-width:359px){.slim #hud .meter{width:48px;padding:0 6px}.slim #pad #ba b{font-size:15px}.slim #pad{gap:4px}.slim #pad button{flex-basis:44px}.slim #pad #bmode{flex-basis:52px}.slim #baits button{padding:4px 7px;font-size:13px}}
 @media(min-width:561px){.slim #topbox{grid-template-columns:240px minmax(0,1fr) 110px}.slim #side{grid-column:1;grid-row:2/5}.slim #mini{grid-column:3;grid-row:2/5;width:110px}.slim #banner{grid-column:2;grid-row:2}.slim #feed{grid-column:2;grid-row:3}.slim #pad button{flex-basis:58px}}
 @media(max-height:640px){.slim #banner:not([hidden])+#feed{display:none}}
 .slim #pad{justify-content:center}
 /* on foot and at the hole the orange action is always the last button on the right, under one thumb; Stand sits on the other side */
 .slim #pad:not(.trav){justify-content:flex-start;max-width:none}.slim #pad:not(.trav) #ba{order:9;margin-left:auto;max-width:240px}.slim #pad #bl.late{order:0}.slim #pad #bmode{order:0}.slim #pad:not(.trav) #bmode.no{flex:0 1 150px}
+/* seen from above, Fish Here is the main action, so it sits in the same place */
+.slim #pad.trav{justify-content:flex-start;max-width:none}.slim #pad.trav #bmode{order:9;margin-left:auto;max-width:240px}.slim #pad.trav #ba{order:9;margin-left:auto}.slim #pad.trav #bmode.no{order:0;margin-left:0}
 #pad #ba.d{background:#ffb27d;border-color:#fff;box-shadow:inset 0 3px 0 #a83a05}
 @media(max-height:480px){.slim #dock{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:6px 10px}.slim #pad{grid-column:1/-1;width:calc(100vw - max(8px,env(safe-area-inset-left)) - max(8px,env(safe-area-inset-right)))}.slim #baits[hidden]+#hint,.slim #hint[hidden]+#pad{grid-column:1/-1}.slim #hint{justify-self:center}}
 /* on its side the race banner sits in the free middle of the top row, off the angler and the line */
-@media(max-height:480px) and (min-width:760px){.slim #topbox #hud{grid-row:1;grid-column:1/-1}.slim #topbox #banner{grid-row:1;grid-column:2;justify-self:end;margin:0 6px 0 90px;max-height:44px;overflow:hidden;padding:3px 10px;font-size:12px;line-height:1.2}.slim #topbox #banner b{font-size:14px}}.slim #pad.trav #bmode{max-width:380px}
+@media(max-height:480px) and (min-width:760px){.slim #topbox #hud{grid-row:1;grid-column:1/-1}.slim #topbox #banner{grid-row:1;grid-column:2;justify-self:end;margin:0 6px 0 90px;max-height:44px;overflow:hidden;padding:3px 10px;font-size:12px;line-height:1.2}.slim #topbox #banner b{font-size:14px}}
 .slim #cd{top:31%;font-size:76px}
 #pad #bc.go1{background:linear-gradient(90deg,#2f7d4f var(--p,0%),#0b1a2eee var(--p,0%));border-color:#8fe07a}
 #board .pts,.podium b{font-family:var(--slab);font-weight:400}
@@ -1548,7 +1552,7 @@ function panel(){
  while(B.children.length<show.length){const p=document.createElement('p');p.innerHTML='<b></b><i></i><span></span><b class="pts"></b>';B.append(p)}while(B.children.length>show.length)B.lastChild.remove();
  show.forEach((q,i)=>{const p=B.children[i],c=p.children;p.className=q.me?'me':'';p.dataset.pid=q.pid||'';const set=(e,t)=>{if(e.textContent!==t)e.textContent=t};set(c[0],String(li.indexOf(q)+1));c[1].style.background=COL[q.c][0];set(c[2],q.n);set(c[3],String(q.pt))});
  if(online&&li.length>1&&score>0){if(me===0&&rankWas>0){toast('You took the lead!');S.lead()}else if(me>0&&rankWas===0)toast(`${li[0].n} took the lead`);rankWas=me}else rankWas=me;
- if(slim){const e=$('rank').children,t=online?`#${me+1} of ${li.length}`:'Truck',x=online?`${score} pts`:`${sum(bank).toFixed(1)} / ${L.q} lb`;if(e[0].textContent!==t)e[0].textContent=t;if(e[1].textContent!==x)e[1].textContent=x}
+ if(slim){const e=$('rank').children,t=online?`#${me+1} of ${li.length}`:'Truck',x=online?`${score} pts`:`${sum(bank).toFixed(1)} / ${L.q} lb`;$('rank').classList.toggle('solo',!online);if(e[0].textContent!==t)e[0].textContent=t;if(e[1].textContent!==x)e[1].textContent=x}
  {const e=$('bigf'),q=NET.big;e.hidden=!online||!q;if(q){const t=`Biggest: ${q.n}, ${heavy(q.s,q.v,q.w)}`;if(e.textContent!==t)e.textContent=t}}
  const V=slim?[tasks.reduce((a,t)=>t.k/t.q[2]>a.k/a.q[2]?t:a)]:tasks,H=$('tasks');while(H.children.length<V.length){const p=document.createElement('p');p.innerHTML='<span></span><b></b>';H.append(p)}while(H.children.length>V.length)H.lastChild.remove();
  V.forEach((t,i)=>{const c=H.children[i].children,a=t.q[1]+(t.q[2]>1?` ${t.k}/${t.q[2]}`:''),b='+'+t.q[3];if(c[0].textContent!==a)c[0].textContent=a;if(c[1].textContent!==b)c[1].textContent=b});
