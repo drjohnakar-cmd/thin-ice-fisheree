@@ -1,19 +1,20 @@
 // First native check, on a Mac with Xcode: builds the app, cold starts it in a clean simulator, and writes check/report.md with pictures.
 //   node tools/check-sim.mjs            solo build, no server address inside
 //   node tools/check-sim.mjs staging    then also online, against a throwaway server on this Mac (port 5199, its data is deleted afterwards)
-// It uses a simulator of its own, "Thin Ice Check", which it erases first. It never contacts the live server, signs in, commits or uploads.
+// Every run makes a new simulator, works only on that one, and deletes it at the end; no other simulator is touched. Pictures are taken only when no
+// career key can be on screen. It never contacts the live server, signs in, commits or uploads.
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const app = join(dirname(fileURLToPath(import.meta.url)), ".."), root = join(app, ".."), out = join(app, "check"), ID = "com.thinicefisheree.app", NAME = "Thin Ice Check", PORT = 5199;
+const app = join(dirname(fileURLToPath(import.meta.url)), ".."), root = join(app, ".."), out = join(app, "check"), ID = "com.thinicefisheree.app", NAME = "Thin Ice Check " + new Date().toISOString().slice(0, 19), PORT = 5199;
 const staging = process.argv.includes("staging"), BUN = ["-y", "bun@1.4.5"], wait = ms => new Promise(r => setTimeout(r, ms));
 const get = (cmd, args, o = {}) => execFileSync(cmd, args, { cwd: app, encoding: "utf8", maxBuffer: 1e8, stdio: ["ignore", "pipe", "pipe"], ...o }).trim();
 const sim = (...a) => get("xcrun", ["simctl", ...a]);
-const rows = [], shots = []; let online = {}, server = null, data = null, device, facts = {};
-const row = (what, pass, seen = "") => { rows.push([what, pass, seen]); console.log(pass ? "PASS" : "FAIL", what, seen); };
+const rows = [], shots = [], secrets = []; const clean = t => secrets.reduce((s, k) => s.split(k).join("[key]"), String(t)).replace(/\b(?:[0-9A-HJKMNP-TV-Z]{5}-?){3}[0-9A-HJKMNP-TV-Z]{5}\b/g, "[key]"); let online = {}, server = null, data = null, device, facts = {};
+const row = (what, pass, seen = "") => { seen = clean(seen); rows.push([what, pass, seen]); console.log(pass ? "PASS" : "FAIL", what, seen); };
 rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
 
 function report(problem = "") {
@@ -44,7 +45,7 @@ async function start(name, script, fail = "") {
   rmSync(file, { force: true });
   const probe = `const nap=ms=>new Promise(r=>setTimeout(r,ms)),till=async(f,ms)=>{for(let i=0;i<ms/100;i++){if(f())return true;await nap(100)}return false};
     const MARK=k=>{let h=2166136261;for(const c of k)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return k?h.toString(16):'none'}; // tells keys apart without showing one
-    const extra=await(async()=>{${script}})()||{};await document.fonts.ready;const s=getComputedStyle(document.getElementById('title'));
+    let extra;try{extra=await(async()=>{${script}})()||{}}finally{kin.value='';kval.textContent=''}extra.masked=!kin.value&&!kval.textContent;await document.fonts.ready;const s=getComputedStyle(document.getElementById('title'));
     return {...extra,screen:game.s.st,page:location.href,nick:document.getElementById('nick').value,note:document.getElementById('net').textContent,rev:window.THIN_ICE_APP.rev,
       fonts:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family.replace(/["']/g,'')+' '+f.weight).sort().join(', '),
       outside:performance.getEntriesByType('resource').map(r=>r.name).filter(u=>!u.startsWith(location.origin)&&!u.startsWith('data:')&&!u.startsWith('blob:')).join(' '),
@@ -54,8 +55,9 @@ async function start(name, script, fail = "") {
   get("xcrun", ["simctl", "launch", device, ID], { env: { ...process.env, SIMCTL_CHILD_THIN_ICE_CHECK: probe, SIMCTL_CHILD_THIN_ICE_VAULT_FAIL: fail } });
   let answer = { error: "the app gave no answer within 60 seconds" };
   for (let i = 0; i < 120; i++) { await wait(500); if (existsSync(file)) { answer = JSON.parse(readFileSync(file, "utf8")); break; } }
-  await wait(700); sim("io", device, "screenshot", join(out, name + ".png")); shots.push(name + ".png");
-  if (answer.error) console.log("  page error:", answer.error);
+  await wait(700);
+  if (!/kin\.value=/.test(script) || answer.masked === true) { sim("io", device, "screenshot", join(out, name + ".png")); shots.push(name + ".png"); } else console.log("  no picture of", name, "because the key field was not confirmed empty");
+  if (answer.error) console.log("  page error:", clean(answer.error));
   return answer;
 }
 
@@ -67,11 +69,9 @@ try {
   const rt = JSON.parse(sim("list", "runtimes", "-j")).runtimes.filter(r => r.isAvailable && /iOS/.test(r.name)).sort((a, b) => b.version.localeCompare(a.version, "en", { numeric: true }))[0];
   if (!rt) throw Error("no iOS simulator runtime. In Xcode: Settings, Components, iOS");
   const types = rt.supportedDeviceTypes.filter(t => /^iPhone/.test(t.name)), type = types.find(t => t.name === "iPhone 18 Pro") || types.find(t => / Pro$/.test(t.name)) || types[0];
-  const mine = JSON.parse(sim("list", "devices", "-j")).devices[rt.identifier]?.find(d => d.name === NAME);
-  device = mine ? mine.udid : sim("create", NAME, type.identifier, rt.identifier);
-  try { sim("shutdown", device); } catch {}
-  sim("erase", device); sim("boot", device); sim("bootstatus", device, "-b");
-  facts.Simulator = `${mine ? "device " : ""}${mine ? types.find(t => t.identifier === mine.deviceTypeIdentifier)?.name || mine.deviceTypeIdentifier : type.name}, ${rt.name} (${rt.buildversion})`;
+  device = sim("create", NAME, type.identifier, rt.identifier);
+  sim("boot", device); sim("bootstatus", device, "-b");
+  facts.Simulator = `new ${type.name}, ${rt.name} (${rt.buildversion}), deleted after the run`;
 
   row("Native build and install", build(""));
   let a = await start("1-title", "const n=document.getElementById('nick');n.value='Checker';n.dispatchEvent(new Event('change'))");
@@ -103,8 +103,9 @@ try {
     await careers();
   }
   report();
-} catch (e) { row("Finished", false, e.message.split("\n")[0]); console.error("\n" + e.message + (e.stderr ? "\n" + e.stderr : "")); report(e.message); }
+} catch (e) { row("Finished", false, e.message.split("\n")[0]); console.error("\n" + clean(e.message + (e.stderr ? "\n" + e.stderr : ""))); report(clean(e.message)); }
 finally {
+  if (device) { try { sim("shutdown", device); } catch {} try { sim("delete", device); } catch { console.log("Could not delete the simulator", NAME); } }
   if (server) try { process.kill(-server.pid); } catch {}
   if (data) rmSync(data, { recursive: true, force: true });
 }
@@ -121,17 +122,28 @@ async function careers() {
   row("Keychain cannot be read: online waits, no new career offered or made", a.mark === "none" && /could not open your saved career/.test(a.msg || "") && !a.offer && a.screen === "title", a.msg || a.error);
   a = await start("9-wrong-key", own + type("0".repeat(20)) + said);
   row("Unknown key refused, career unchanged", a.mark === first && /No career found/.test(a.k || ""), a.k || a.error);
-  const other = Array.from({ length: 20 }, () => "0123456789ABCDEFGHJKMNPQRSTVWXYZ"[Math.floor(Math.random() * 32)]).join("");
-  await new Promise((ok, no) => { const w = new WebSocket(`ws://localhost:${PORT}/ws?lake=1&p=1`, { headers: { origin: "capacitor://localhost" } }); w.onerror = () => no(Error("could not make a second test career")); w.onmessage = m => { const j = JSON.parse(m.data); if (j.t === "hi") w.send(JSON.stringify({ q: "hello", key: other, n: "Second", c: 2 })); else if (j.t === "me") { w.close(); ok(); } }; setTimeout(() => no(Error("no answer for the second test career")), 8000); });
+  // two more played careers, made straight on the throwaway server
+  const career = async (name, lake) => {
+    const key = Array.from({ length: 20 }, () => "0123456789ABCDEFGHJKMNPQRSTVWXYZ"[Math.floor(Math.random() * 32)]).join(""); secrets.push(key);
+    await new Promise((ok, no) => { const w = new WebSocket(`ws://localhost:${PORT}/ws?lake=${lake}&p=1`, { headers: { origin: "capacitor://localhost" } }); w.onerror = () => no(Error("could not make a test career")); w.onmessage = m => { const j = JSON.parse(m.data); if (j.t === "hi") w.send(JSON.stringify({ q: "hello", key, n: name, c: 2 })); else if (j.t === "me") { w.close(); ok(); } }; setTimeout(() => no(Error("no answer for a test career")), 8000); });
+    return key;
+  };
+  const other = await career("Second", 1), other2 = await career("Third", 2);
   a = await start("10-import-not-saved", own + type(other) + "kuse.click();await nap(1500);" + said, "store");
   row("Import that cannot be saved leaves the career open", a.mark === first && /could not save the key/.test(a.k || ""), a.k || a.error);
   a = await start("11-import-asks", own + type(other) + "return {mark:MARK(game.careerKey()),k:kmsg.textContent.replace(/career key.*/,''),use:kuse.textContent}");
   row("A good key asks before it replaces a career", a.mark === first && a.use === "Replace career", a.k || a.error);
+  a = await start("11b-fast-taps", own + `kin.value=${JSON.stringify(other)};kin.dispatchEvent(new Event('input'));kuse.click();kuse.click();kuse.click();await nap(2000);` + "return {mark:MARK(game.careerKey()),k:kmsg.textContent.replace(/career key.*/,''),use:kuse.textContent}");
+  row("Three quick taps still only ask", a.mark === first && a.use === "Replace career", a.k || a.error);
   a = await start("12-import", own + type(other) + "kuse.click();await nap(1500);" + said); const second = a.mark;
   row("Second press opens the other career", second !== first && second !== "none" && /Welcome back/.test(a.k || ""), a.k || a.error);
   a = await start("13-import-relaunch", own + said); row("Cold relaunch keeps the imported career", a.mark === second, a.error || a.msg);
+  a = await start("13b-import-not-confirmed", own + type(other2) + "kuse.click();await nap(1500);" + said, "verify");
+  row("Saved but not confirmed: no career stays open", a.mark === "none" && /could not confirm which career/.test(a.k || ""), a.k || a.error);
+  a = await start("13c-relaunch", own + said); const third = a.mark;
+  row("Cold relaunch opens the career that was really saved", third !== "none" && third !== first && third !== second, a.error || a.msg);
   sim("uninstall", device, ID); sim("install", device, join(app, "build/Build/Products/Debug-iphonesimulator/App.app")); a = await start("14-reinstalled", own + said);
-  row("App deleted and installed again: the Keychain still has the career", a.mark === second, a.error || a.msg);
+  row("App deleted and installed again: the Keychain still has the career", a.mark === third, a.error || a.msg);
 }
 function SHIFT_NOW() { return String(((2000 - Date.now() % 330000) + 330000) % 330000); }
 process.exit(rows.every(r => r[1]) ? 0 : 1);
