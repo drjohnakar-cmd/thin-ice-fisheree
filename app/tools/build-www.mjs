@@ -19,6 +19,7 @@ const swap = (what, from, to) => { if (page.split(from).length !== 2) throw Erro
 swap("viewport tag", '<meta name="viewport" content="width=device-width,initial-scale=1">', '<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">');
 swap("font link", /<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^>]*>/, '<link rel="stylesheet" href="fonts/fonts.css">');
 swap("app-config comment", "<!--app-config-->", `<link rel="stylesheet" href="app.css"><script>window.THIN_ICE_APP=${JSON.stringify({ base: server, store, rev }).replace(/</g, "\\u003c")}</script>`);
+swap("host share tag", "  <claude-share></claude-share>\n", "");
 const loads = page.match(/<(?:link|script|img|iframe)\b[^>]*(?:src|href)="(?:https?:)?\/\/[^>]*>/g);
 if (loads) throw Error("the page still loads from the network: " + loads.join(" "));
 

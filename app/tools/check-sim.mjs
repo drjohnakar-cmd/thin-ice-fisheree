@@ -45,11 +45,11 @@ async function start(name, script, fail = "") {
   rmSync(file, { force: true });
   const probe = `const nap=ms=>new Promise(r=>setTimeout(r,ms)),till=async(f,ms)=>{for(let i=0;i<ms/100;i++){if(f())return true;await nap(100)}return false};
     const MARK=k=>{let h=2166136261;for(const c of k)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return k?h.toString(16):'none'}; // tells keys apart without showing one
-    let extra;try{extra=await(async()=>{${script}})()||{}}finally{kin.value='';kval.textContent=''}extra.masked=!kin.value&&!kval.textContent;await document.fonts.ready;const s=getComputedStyle(document.getElementById('title'));
+    let extra;try{extra=await(async()=>{${script}})()||{}}finally{kin.value='';kval.textContent=''}extra.masked=!kin.value&&!kval.textContent;await document.fonts.ready;const m=document.body.appendChild(document.createElement('div'));m.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';await till(()=>parseFloat(getComputedStyle(m).paddingTop)>0,3000);const s=getComputedStyle(m);
     return {...extra,screen:game.s.st,page:location.href,nick:document.getElementById('nick').value,note:document.getElementById('net').textContent,rev:window.THIN_ICE_APP.rev,
       fonts:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family.replace(/["']/g,'')+' '+f.weight).sort().join(', '),
       outside:performance.getEntriesByType('resource').map(r=>r.name).filter(u=>!u.startsWith(location.origin)&&!u.startsWith('data:')&&!u.startsWith('blob:')).join(' '),
-      safe:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth].join(' '),size:innerWidth+'x'+innerHeight}`;
+      safe:[s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft].join(' '),size:innerWidth+'x'+innerHeight}`;
   sim("launch", device, ID); // a plain launch first, to know that it opens without the test hook
   await wait(1500); sim("terminate", device, ID); rmSync(file, { force: true });
   get("xcrun", ["simctl", "launch", device, ID], { env: { ...process.env, SIMCTL_CHILD_THIN_ICE_CHECK: probe, SIMCTL_CHILD_THIN_ICE_VAULT_FAIL: fail } });

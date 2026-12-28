@@ -102,15 +102,17 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #cd{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);font:400 clamp(90px,20vw,170px)/1 var(--slab);color:#fff;-webkit-text-stroke:3px #0b1a2e;text-shadow:0 7px 0 #0b1a2e;pointer-events:none;z-index:2}#cd.pop{animation:cdp .5s ease-out}@keyframes cdp{from{transform:translate(-50%,-50%) scale(1.5);opacity:.4}}
 #clock.hot{color:#ffb27d}#lwin{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px 28px;font-weight:500}#lwin h3{font:400 21px/1.2 var(--slab);margin:0 0 6px}#lwin p{display:flex;justify-content:space-between;gap:12px;padding:4px 0}#lwin p+p{border-top:1px solid #ffffff22}#lwin button{background:none;padding:0;min-height:30px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 /* wide screens: free-standing panels. Slim screens (phones, narrow or short windows): one stacked column at the top, one row of buttons at the bottom, so nothing can overlap */
-#topbox{display:contents}#rank{display:none}.touch kbd{display:none}
+#topbox{display:contents}#rank{display:none}.touch kbd,.touch .kk,body:not(.touch) .kt{display:none!important}
 .slim #topbox{position:fixed;inset:0 0 auto 0;padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:start;pointer-events:none}
 .slim #topbox>*{position:static;transform:none;margin:0;width:auto;max-width:100%}
 .slim #hud{grid-column:1/-1;display:flex;flex-wrap:nowrap;gap:6px;padding:0;background:none;font-size:13px;position:relative}
 .slim #hud>div:first-child,.slim #hud .meter,.slim #rank{background:#0b1a2ed9;border-radius:8px;height:40px;display:flex;align-items:center;padding:0 9px}
-.slim #clock{font-size:21px;min-width:46px;text-align:center}.slim #lake,.slim #hud .meter.q,.slim #bigf{display:none}
+.slim #clock{font-size:21px;min-width:46px;text-align:center;white-space:nowrap}.slim #hud>div:first-child{flex:none}.slim #lake,.slim #hud .meter.q,.slim #bigf{display:none}
 .slim #hud .meter{width:58px;flex-direction:column;justify-content:center;gap:4px;font-size:12px;line-height:1}.slim #hud .meter span{align-self:start}.slim #hud .bar{height:7px;width:100%;background:#ffffff2b}
 .slim #rank{pointer-events:auto;min-height:40px;gap:7px;font-size:14px;color:#fff;white-space:nowrap;border:2px solid #ffcf9e88}.slim #rank b{font:400 17px/1 var(--slab);color:#ffcf6e}
-.slim #hud .r{gap:6px}.slim #hud .r button{width:40px;min-height:40px;height:40px;border-radius:8px;background:#0b1a2ed9}
+/* the weight keeps its room: nothing in this row is squeezed into its neighbour. On upright phones sound moves to Pause */
+.slim #rank{flex:none}.slim #hud .r button{flex:none}@media(max-width:479px){.slim #bmute{display:none!important}.slim #hud{gap:5px}.slim #rank{padding:0 8px;gap:6px}.slim #rank.solo b{font-size:15px}.slim #hud>div:first-child{padding:0 8px}.slim #clock{font-size:19px}.slim #hud .meter{width:52px;padding:0 7px}}@media(max-width:359px){.slim #rank.solo b{display:none}.slim #clock{font-size:17px}}
+.slim #hud .r{gap:5px}.slim #hud .r button{width:44px;min-height:44px;height:44px;border-radius:8px;background:#0b1a2ed9}
 .slim #board{display:none}.slim.lead #board{display:grid;position:absolute;z-index:3;left:8px;top:calc(max(6px,env(safe-area-inset-top)) + 46px);width:min(270px,calc(100% - 16px));background:#0b1a2e;border:2px solid #ffcf9e;padding:8px 12px;gap:6px;font-size:15px}.slim.lead #board p{min-height:30px}
 .slim #side{grid-column:1;display:flex;flex-wrap:wrap;gap:5px;font-size:13px;line-height:1.25}.slim #tasks{flex:1 1 100%}.slim #tasks p{padding:5px 9px;justify-content:flex-start;gap:9px;width:fit-content;max-width:100%}
 .slim #sled{background:#0b1a2ed9;border-radius:8px;padding:5px 9px;font-size:13px!important}.slim #sled:empty,.slim #top:empty{display:none}.slim #top{font-size:13px;padding:5px 0}
@@ -120,19 +122,27 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .slim #feed{grid-column:1/-1;justify-self:center;justify-items:center;font-size:13px}.slim #feed p{padding:4px 10px}.slim #feed p+p{display:none}
 .slim #dock{padding:0 max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));gap:6px}
 .slim #hint{font-size:14px;line-height:1.25;padding:5px 11px}.slim #hint kbd{font-size:12px;padding:2px 5px}
-.slim #baits{gap:5px;flex-wrap:nowrap}.slim #baits button{min-height:40px;padding:4px 10px;font-size:14px}
+.slim #baits{gap:5px;flex-wrap:nowrap}.slim #baits button{min-height:44px;padding:4px 10px;font-size:14px}
 .slim #pad{flex-wrap:nowrap;gap:5px;max-width:720px;align-self:center}
 .slim #pad button{position:relative;flex:0 0 48px;min-width:0;width:48px;height:54px;min-height:54px;padding:3px 0 2px;flex-direction:column;justify-content:center;gap:2px;font-size:12px;text-align:center;border-radius:9px;background:#0b1a2ee6}
 .slim #pad i{width:28px;height:28px;background-size:28px 28px}.slim #pad span{display:block;line-height:1.1}.slim #pad b{font-size:12px;white-space:nowrap}.slim #pad small{display:none}
-.slim #pad kbd{position:absolute;top:-5px;right:0;font-size:11px;padding:2px 4px}.touch.slim #pad #bmode kbd{display:block}
+.slim #pad kbd{position:absolute;top:-5px;right:0;font-size:11px;padding:2px 4px}
 .slim #pad #bmode{flex:0 0 60px}.slim #pad #ba,.slim #pad.trav #bmode,.slim #pad #bmode.no{flex:1 1 0;flex-direction:row;gap:8px;padding:0 8px}.slim #pad #ba b,.slim #pad.trav #bmode b{font-size:17px}.slim #pad #ba small,.slim #pad #bmode.no small{display:block;font-size:12px}.slim #pad #ba span,.slim #pad #bmode.no span{text-align:left}
-.slim #pad #bmode.no b{font-size:14px}.slim #pad.trav #brb,.slim #pad.trav #bp,.slim #pad.trav #bc,.slim #pad.trav #bx{flex-basis:54px}.slim #pad.trav #ba{flex:0 0 110px}
+.slim #pad #bmode.no b{font-size:14px}.slim #pad.trav #brb,.slim #pad.trav #bp,.slim #pad.trav #bc,.slim #pad.trav #bx{flex-basis:54px}.slim #pad.trav #ba{flex:0 0 146px}
 .slim #pad button.new{box-shadow:0 0 0 3px #ffcf6e}
-@media(max-width:379px){.slim #bmute{display:none!important}.slim #pad:not(.trav) #ba i{display:none}.slim #pad #ba{padding:0 4px;justify-content:center}}
+@media(max-width:379px){.slim #pad:not(.trav) #ba i{display:none}.slim #pad #ba{padding:0 4px;justify-content:center}}
 @media(max-width:359px){.slim #hud .meter{width:48px;padding:0 6px}.slim #pad #ba b{font-size:15px}.slim #pad{gap:4px}.slim #pad button{flex-basis:44px}.slim #pad #bmode{flex-basis:52px}.slim #baits button{padding:4px 7px;font-size:13px}}
 @media(min-width:561px){.slim #topbox{grid-template-columns:240px minmax(0,1fr) 110px}.slim #side{grid-column:1;grid-row:2/5}.slim #mini{grid-column:3;grid-row:2/5;width:110px}.slim #banner{grid-column:2;grid-row:2}.slim #feed{grid-column:2;grid-row:3}.slim #pad button{flex-basis:58px}}
 @media(max-height:640px){.slim #banner:not([hidden])+#feed{display:none}}
-.slim #pad{justify-content:center}.slim #pad:not(.trav) #ba{max-width:300px}.slim #pad.trav #bmode{max-width:380px}
+.slim #pad{justify-content:center}
+/* on foot and at the hole the orange action is always the last button on the right, under one thumb; Stand sits on the other side */
+.slim #pad:not(.trav){justify-content:flex-start;max-width:none}.slim #pad:not(.trav) #ba{order:9;margin-left:auto;max-width:240px}.slim #pad #bl.late{order:0}.slim #pad #bmode{order:0}.slim #pad:not(.trav) #bmode.no{flex:0 1 150px}
+/* seen from above, Fish Here is the main action, so it sits in the same place */
+.slim #pad.trav{justify-content:flex-start;max-width:none}.slim #pad.trav #bmode{order:9;margin-left:auto;max-width:240px}.slim #pad.trav #ba{order:9;margin-left:auto}.slim #pad.trav #bmode.no{order:0;margin-left:0}
+#pad #ba.d{background:#ffb27d;border-color:#fff;box-shadow:inset 0 3px 0 #a83a05}
+@media(max-height:480px){.slim #dock{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:6px 10px}.slim #pad{grid-column:1/-1;width:calc(100vw - max(8px,env(safe-area-inset-left)) - max(8px,env(safe-area-inset-right)))}.slim #baits[hidden]+#hint,.slim #hint[hidden]+#pad{grid-column:1/-1}.slim #hint{justify-self:center}}
+/* on its side the race banner sits in the free middle of the top row, off the angler and the line */
+@media(max-height:480px) and (min-width:760px){.slim #topbox #hud{grid-row:1;grid-column:1/-1}.slim #topbox #banner{grid-row:1;grid-column:2;justify-self:end;margin:0 6px 0 90px;max-height:44px;overflow:hidden;padding:3px 10px;font-size:12px;line-height:1.2}.slim #topbox #banner b{font-size:14px}}
 .slim #cd{top:31%;font-size:76px}
 #pad #bc.go1{background:linear-gradient(90deg,#2f7d4f var(--p,0%),#0b1a2eee var(--p,0%));border-color:#8fe07a}
 #board .pts,.podium b{font-family:var(--slab);font-weight:400}
@@ -140,7 +150,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #map canvas{width:100%;height:100%;display:block;touch-action:none}
 #map h2{font-size:clamp(24px,4vw,36px)}#map .row button{padding:10px 14px;font-size:15px}
 .lk{display:grid;gap:8px}.lk button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;text-align:left;background:#1d3754;border-radius:8px;padding:13px 16px}
-.lk button span{font-weight:500;font-size:15px}.lk button b{font:400 21px/1.2 var(--slab)}.lk .lw{grid-column:1/-1;color:#ffcf6e}.lk .lw:empty{display:none}.lk button em{font-style:normal;color:#ffb27d}
+.lk button span{font-weight:500;font-size:15px}.lk button b{font:400 21px/1.2 var(--slab)}.lk .ld{grid-column:1/-1}.lk .lw{grid-column:1/-1;color:#ffcf6e}.lk .lw:empty{display:none}.lk button em{font-style:normal;color:#ffb27d}
 #me{display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center}
 #nick{font:700 17px Barlow,sans-serif;width:180px;min-height:44px;border-radius:6px;border:2px solid #ffffff66;background:#0b1a2edd;color:#fff;padding:6px 12px;user-select:text;-webkit-user-select:text;touch-action:auto}
 #cols{display:flex;gap:6px}#cols button{width:36px;min-height:44px;border-radius:6px;border:3px solid transparent;padding:0}#cols button.on{border-color:#fff}
@@ -175,14 +185,20 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #title h1{font-size:clamp(46px,10vw,104px);text-shadow:0 4px 0 #0b1a2e}
 #title p{max-width:36ch;font-size:19px;text-shadow:0 1px 3px #0b1a2e}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.go:disabled{background:#4a5f75;color:#dbe6ef;box-shadow:none;cursor:default}
+.acts{display:grid;gap:12px}#bnew,#bcont{background:#f4f8fa;color:#10223a;padding:14px 20px}#bcont:not([hidden])+#bnew{background:#24405f;color:inherit}#title .minor button{background:#0b1a2ea6;padding:9px 14px;font-size:16px}
+.lhead{position:sticky;top:calc(-1*clamp(18px,4vw,48px));z-index:1;background:#10223a;margin:0 -8px;padding:12px 8px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center}#ltime{grid-column:1/-1;font-variant-numeric:tabular-nums;color:#ffcf9e}
 .foot{font-size:14px;margin-top:auto}
 @media(max-width:600px){#title{background:linear-gradient(#0b1a2ecc,#0b1a2e00 40%)}#title p{font-size:17px}#title #me{margin-top:auto}@media(max-height:700px){#title{gap:9px;padding-top:12px}#title h1{font-size:38px}#title p{font-size:15px;line-height:1.3}}#title .row{margin-top:0}#title .foot{margin-top:0;font-size:14px}}
+/* phones on their side: everything needed to start fits without scrolling */
+@media(max-height:480px) and (min-width:601px){#title{gap:9px;padding-top:14px;padding-bottom:10px}#title h1{font-size:44px}#title h1 br{display:none}#title p{max-width:none;font-size:16px;line-height:1.3}#title #me{margin-top:auto}#title .acts{display:flex;flex-wrap:wrap}#title .foot{margin-top:0;font-size:14px}}
 .solid{background:#10223af2;display:grid;align-content:safe center;justify-items:center}
+#lobby,#brief,#how{background:#10223a}
 .solid>div{width:min(860px,100%);display:grid;gap:18px}
 /* menus scroll even when the finger starts on a button; only the game's own controls block it */
 .scr button,#prof button,#recs button,#cardv button,#cardv a{touch-action:pan-y}#cardv{touch-action:pan-y}.scr,#prof,#recs,#cardv{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 #brief .last,#result .last{position:sticky;bottom:calc(-1*clamp(18px,4vw,48px));background:#10223a;margin:0 -8px;padding:12px 8px 20px;z-index:1}
-#shop,.shop{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+#bshop{display:grid;gap:18px}#shop,.shop{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
 #shop button,.shop button{background:#1d3754;border-radius:8px;padding:13px 15px;text-align:left;display:grid;gap:4px;align-content:start}
 #shop button span,.shop button span{font-weight:500;font-size:15px;line-height:1.35}
 #shop button em,.shop button em{font-style:normal;color:#ffb27d}
@@ -193,20 +209,19 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .big{font:400 34px/1.1 var(--slab)}
 </style>
 <section class="scr" id="title">
-  <h1>Thin Ice<br>Fisheree</h1>
+  <h1>Thin Ice<br> Fisheree</h1>
   <p>Race other anglers on a frozen Wisconsin lake. Five minutes a round, top three take a cup.</p>
   <div id="me"><input id="nick" maxlength="14" autocomplete="off" spellcheck="false" aria-label="Your name on the lake" placeholder="Your name"><div id="cols"></div></div>
-  <div class="row"><button class="go" id="bon" disabled>Fish online</button><button class="alt" id="bcont" hidden>Continue</button><button class="alt" id="bcar">My career</button><button class="alt" id="bnew">Solo season</button><button class="alt" id="bhow">How to play</button></div>
+  <div class="acts"><div class="row"><button class="go" id="bon" disabled>Fish online</button><button class="alt" id="bcont" hidden>Continue</button><button class="alt" id="bnew">Solo season</button></div><div class="row minor"><button class="alt" id="bcar">My career</button><button class="alt" id="bhow">How to play</button></div></div>
   <claude-share></claude-share>
   <p id="net">Looking for other anglers...</p>
   <p class="foot">It's a game. On a real lake, no ice is ever 100% safe.</p>
 </section>
 <section class="scr solid" id="lobby" hidden><div>
-  <h2>Pick a lake</h2>
-  <p style="font-weight:500;max-width:60ch">Rounds last five minutes and start together for everyone. Most points wins, and the top three take a cup. Anglers marked local are part of the lake; everyone else is a real person.</p>
+  <div class="lhead"><h2>Pick a lake</h2><button class="alt" id="blb">Back</button><p id="ltime"></p></div>
+  <p style="font-weight:500;max-width:60ch">Most points wins, and the top three take a cup. Anglers marked local are part of the lake; everyone else is a real person.</p>
   <div class="lk" id="lakes"></div>
   <div id="lwin"></div>
-  <div class="row"><button class="alt" id="blb">Back</button></div>
 </div></section>
 <div id="map" hidden>
   <div class="row" style="justify-content:space-between"><h2 id="mapn"></h2><button class="alt" id="bmc">Close map</button></div>
@@ -261,18 +276,24 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   </div></details>
 </div></div>
 <section class="scr solid" id="how" hidden><div>
-  <h2>How to play</h2>
+  <div class="lhead"><h2>How to play</h2><button class="alt" id="bback">Done</button></div>
   <div class="keys">
-    <p><b>Two views.</b> <kbd>Q</kbd> or Travel shows the lake from above. <kbd>Space</kbd> or Fish Here steps down onto the ice. Only the buttons you can use right now are on screen.</p>
-    <p><b>Travel.</b> From above you can go any direction. Arrow keys, or hold the mouse or your thumb where you want to go. <kbd>R</kbd> starts and parks the snowmobile, <kbd>M</kbd> opens the whole lake.</p>
-    <p><b>Read the ice.</b> <kbd>S</kbd> tests it. Dark patches are thin. On foot, <kbd>↓</kbd> crawls and <kbd>↑</kbd> jumps cracks and open water.</p>
-    <p><b>Pitch camp.</b> Press <kbd>E</kbd> on 5 inches or more. Moving stops the work, and <kbd>E</kbd> carries on. It keeps you warm and holds the fish box, but the heater slowly melts the ice.</p>
-    <p><b>Fish.</b> Hold <kbd>Space</kbd> to drill, tap to jig, tap on the bite, hold to reel, let go when it runs. <kbd>T</kbd> sets a tip-up in a hole.</p>
-    <p><b>Pick a bait.</b> <kbd>1</kbd> to <kbd>4</kbd> with a line down. Waxworms for panfish, minnows for walleye, spoons for whitefish and lake trout, smelt for pike and eelpout.</p>
+    <p class="kk"><b>Two views.</b> <kbd>Q</kbd> or Travel shows the lake from above. <kbd>Space</kbd> or Fish Here steps down onto the ice. Only the buttons you can use right now are on screen.</p>
+    <p class="kk"><b>Travel.</b> From above you can go any direction. Arrow keys, or hold the mouse or your thumb where you want to go. <kbd>R</kbd> starts and parks the snowmobile, <kbd>M</kbd> opens the whole lake.</p>
+    <p class="kk"><b>Read the ice.</b> <kbd>S</kbd> tests it. Dark patches are thin. On foot, <kbd>↓</kbd> crawls and <kbd>↑</kbd> jumps cracks and open water.</p>
+    <p class="kk"><b>Pitch camp.</b> Press <kbd>E</kbd> on 5 inches or more. Moving stops the work, and <kbd>E</kbd> carries on. It keeps you warm and holds the fish box, but the heater slowly melts the ice.</p>
+    <p class="kk"><b>Fish.</b> Hold <kbd>Space</kbd> to drill, tap to jig, tap on the bite, hold to reel, let go when it runs. <kbd>T</kbd> sets a tip-up in a hole.</p>
+    <p class="kk"><b>Pick a bait.</b> <kbd>1</kbd> to <kbd>4</kbd> with a line down. Waxworms for panfish, minnows for walleye, spoons for whitefish and lake trout, smelt for pike and eelpout.</p>
+    <p class="kt"><b>Two views.</b> Travel shows the lake from above. Fish Here steps down onto the ice. Only the buttons you can use right now are on screen.</p>
+    <p class="kt"><b>Travel.</b> From above you can go any direction. Drag your thumb where you want to go. Ride starts and parks the snowmobile, and a tap on the small map opens the whole lake.</p>
+    <p class="kt"><b>Read the ice.</b> Test ice tells you how thick it is. Dark patches are thin. On foot, Crawl spreads your weight and Jump clears cracks and open water.</p>
+    <p class="kt"><b>Pitch camp.</b> Tap Camp on 5 inches or more. Moving stops the work, and another tap carries on. It keeps you warm and holds the fish box, but the heater slowly melts the ice.</p>
+    <p class="kt"><b>Fish.</b> Hold the orange button to drill, tap it to jig, tap on the bite, hold to reel, let go when it runs. Tip-up sets a second line in a hole.</p>
+    <p class="kt"><b>Pick a bait.</b> Choose one above the buttons with a line down. Waxworms for panfish, minnows for walleye, spoons for whitefish and lake trout, smelt for pike and eelpout.</p>
     <p><b>Score.</b> Every fish scores when you land it and again when it reaches the truck. A bigger haul in one trip pays up to double.</p>
     <p><b>Mystery.</b> A strange sonar signal means something unusual is under the ice. You find out what it is when you land it.</p>
     <p><b>Legends.</b> Every lake has one. When word gets around that it is out, only one angler can land it. Their stories, in My career, tell you how.</p>
-    <p><b>Chat.</b> When another angler is close, a Chat button shows up. <kbd>Y</kbd> opens it. Only people near you see it. Tap Report or block next to a message, or on an angler's career page. A person reads every report.</p>
+    <p><b>Chat.</b> When another angler is close, a Chat button shows up<span class="kk">; <kbd>Y</kbd> opens it</span>. Only people near you see it. Tap Report or block next to a message, or on an angler's career page. A person reads every report.</p>
     <p><b>Records.</b> The board by the truck lists the heaviest fish of each kind on that lake, and who landed it.</p>
     <p><b>Career.</b> Online fish build your career: records, fish book, titles. Tap a name on the board to see theirs.</p>
     <p><b>Rounds.</b> Online, everyone fishes the same five minutes. In the last minute every fish counts double. The top three take cups, as long as someone finished behind them, then a new round starts by itself.</p>
@@ -280,14 +301,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   </div>
   <p style="font-weight:500">Crowded water bites slower, so look for open ice. Fall in and you lose half of what you were carrying, but anyone who runs over helps pull you out.</p>
   <p id="hcon" style="font-weight:500" hidden>Questions, or something that needs a person? Write to <a id="hmail" style="color:#ffcf9e"></a></p>
-  <div class="row"><button class="go" id="bback">Got it</button></div>
 </div></section>
 <section class="scr solid" id="brief" hidden><div>
   <div><p id="bday"></p><h2 id="bname"></h2></div>
-  <p id="btext" style="max-width:62ch;font-weight:500"></p>
   <p id="bqp"><span class="big" id="bqq"></span> back at the truck by sunset</p>
-  <div class="row" style="justify-content:space-between"><p style="font-size:20px">Bait shop</p><p id="cash" style="font-size:20px"></p></div>
-  <div id="shop"></div>
+  <p id="btext" style="max-width:62ch;font-weight:500"></p>
+  <p id="bnote" style="max-width:62ch;font-weight:500;color:#ffcf9e" hidden></p>
+  <div id="bshop"><div class="row" style="justify-content:space-between"><p style="font-size:20px">Bait shop</p><p id="cash" style="font-size:20px"></p></div>
+  <div id="shop"></div></div>
   <div class="row last"><button class="go" id="bgo">Head out</button><button class="alt" id="bnow" hidden></button><button class="alt" id="brec" hidden>Lake records</button></div>
 </div></section>
 <section class="scr solid" id="result" hidden><div>
@@ -303,7 +324,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div class="row last"><button class="go" id="rgo"></button><button class="alt" id="rsh" hidden>Bait shop</button><button class="alt" id="rlk" hidden>Change lake</button><button class="alt" id="bqt">Title screen</button></div>
 </div></section>
 <div id="cd" hidden aria-hidden="true"></div>
-<section class="scr solid" id="pause" hidden><div><h2>Paused</h2><div class="row"><button class="go" id="bres">Keep fishing</button><button class="alt" id="bcar2">My career</button><button class="alt" id="bquit">Quit to title</button></div></div></section>
+<section class="scr solid" id="pause" hidden><div><h2>Paused</h2><div class="row"><button class="go" id="bres">Keep fishing</button><button class="alt" id="bcar2">My career</button><button class="alt" id="bsnd"></button><button class="alt" id="bquit">Quit to title</button></div></div></section>
 
 <!--app-config-->
 <script>
@@ -596,13 +617,15 @@ let bid=0,ICE=[],STR=[],KN=[],OP=[],FISH=[],HOLES=[],HS=[],PL=[],snow=null,brk=[
 let camp=null,hand=[],ground=[],tips=[],bird=null,gone=0;
 let P,ev,shake=0,crackT=0,evT=20,warned=0,hot=0,over=0,stepT=0,hs=1;
 let slim=false;
+let dockH=0,dockW=0;
 function size(){
+ if(dockW!==innerWidth){dockW=innerWidth;dockH=0}
  {const v=touch||(innerWidth||800)<=820||(innerHeight||600)<=480;if(v!==slim||!$('sled').dataset.k){slim=v;$('sled').dataset.k=1;document.body.classList.toggle('slim',v);if(v)$('side').insertBefore($('sled'),$('bchat'));else $('hud').insertBefore($('sled'),$('hud').querySelector('.r'));$('htn').textContent=v?'Heat':'Body heat';lastHint='';document.body.classList.remove('lead')}}
  dpr=Math.min(window.devicePixelRatio||1,touch?1.75:2);const w=innerWidth||800,h=innerHeight||600;cv.width=w*dpr;cv.height=h*dpr;
- const ls=slim&&w>h&&h<520;W=Math.max(slim?500:560,(ls?520:620)*w/h);H=W*h/w;sc=w/W;const pad=slim?(ls?70:104)/sc:36;
+ const ls=slim&&w>h&&h<520;W=Math.max(slim?500:560,(ls?520:620)*w/h);H=W*h/w;sc=w/W;const pb=slim?parseFloat(getComputedStyle($('dock')).paddingBottom)||8:0,pad=slim?Math.max(dockH,pb+(ls?110:138))/sc:36;/* the water ends above the buttons, so the line and the fish are never behind them */
  WD=clamp((H-pad)*(ls?.45:.54),ls?185:230,560);HY=H-pad-WD;hs=WD/330}
 addEventListener('resize',size);
-const col=x=>clamp(Math.floor(x/CW),0,N-1);
+const HB=()=>(H-HY-WD)*sc,col=x=>clamp(Math.floor(x/CW),0,N-1);
 const thAt=x=>{const i=col(x);return open[i]?0:(ice[i]+ice[Math.max(0,i-1)]+ice[Math.min(N-1,i+1)])/3};
 /* ---------- bait ---------- */
 const BAIT=[
@@ -643,7 +666,7 @@ function eventTick(){if(NET.leg&&online){putFish(NET.leg);NET.leg=null;flash('Wo
  const k=Math.floor(T/90),q=T-k*90,live=q>=10&&q<74&&k*90+74<L.dur;
  if(live&&evK!==k){evK=k;claim=null;evNow=eventFor(online?eventSeed(lakeI,round):bid*77,k,lakeI,HS);const {spot,sp,ty}=evNow,z=SP[sp];
   if(online&&NET.kind==='ws')NET.cmd({q:'event',k});else for(let i=0;i<(ty==='gold'?1:ty==='frenzy'?7:0);i++){const q=rollFish(R,lakeI,spot.l,HS,sp,.3,.9),v=ty==='gold'?'golden':'';place({...q,v,ev:k,hx:Math.round(spot.x),z:zOf(sp,v),len:fishLen(sp,q.w)})}
-  S.event();toast(ty==='race'?`Race: first ${z.n.toLowerCase()}!`:ty==='gold'?`Golden fish at ${spot.n}!`:`Double points at ${spot.n}!`)}
+  S.event();/* the banner says it; the short line is for when the banner cannot */if(shout||P.m==='fight')toast(ty==='race'?`Race: first ${z.n.toLowerCase()}!`:ty==='gold'?`Golden fish at ${spot.n}!`:`Double points at ${spot.n}!`)}
  if(evNow&&T>evNow.end){for(const l of FISH)for(let i=l.length-1;i>=0;i--)if(l[i].ev&&l[i].v==='golden'&&l[i].m!=='hook'&&l[i].m!=='tip')l.splice(i,1);evNow=null}}
 const nearSpot=(x,l)=>evNow&&evNow.spot.l===l&&Math.abs(evNow.spot.x-x)<430;
 function scored(f){
@@ -674,7 +697,7 @@ function roundOver(lost){
  $('rsum').hidden=true;$('rprize').hidden=true;$('rprize').textContent='';$('rl').textContent='';$('awards').textContent='';$('rshop').hidden=true;$('rsh').textContent='Bait shop';$('rgo').hidden=true;$('rsh').hidden=$('rlk').hidden=$('podium').hidden=$('rnext').hidden=false;$('cd').hidden=true;$('bqt').textContent='Leave';autoOff=Date.now()-lastIn>PER1*1000;podT=performance.now();
  S.land();show('result');$('result').scrollTop=0;catches();standings();if(NET.end&&NET.end.rd===round)awards()}
 function standings(){const t=topOf()||board().map(q=>({...q})),B=$('rl');B.textContent='';t.slice(0,20).forEach((q,i)=>{const e=document.createElement('span');if(q.pid){e.className='who';e.onclick=()=>openProf(q.pid)}e.textContent=`${i+1}. ${q.n}, ${q.pt} points`;B.append(e)});
- const k=t.findIndex(q=>NET.me&&q.pid===NET.me.id);if(k>=0)$('rh').textContent=k<3&&t.length>1?`${ORD[k]} place!`:t.length>1?`Number ${k+1} of ${t.length}`:'Round over'}
+ const k=t.findIndex(q=>NET.me&&q.pid===NET.me.id);if(k>=0)$('rh').textContent=!(t[k].pt>0)?'Round over':k<3&&t.length>1?`${ORD[k]} place!`:t.length>1?`Number ${k+1} of ${t.length}`:'Round over'}
 function prize(m){if(cashRd===m.rd)return;cashRd=m.rd;const c=Math.round(num(m.cash,0,100));sv.cash+=c;save();const B=$('rprize');B.textContent='';B.hidden=false;const add=(t,q)=>{const e=document.createElement('span');if(q)e.className='q';e.textContent=t;B.append(e)};
  const cup=['Gold','Silver','Bronze'][m.cup-1];if(cup)add(`${cup} cup`);add(`+${Math.round(num(m.xp,0,999))} XP`,!cup);add(`+$${c} for the bait shop`,1);if(m.run>1)add(`${Math.round(num(m.run,0,9999))} cups in a row`);if(!cup&&m.of<2)add('Cups need a rival. Share the link!',1);else if(!cup&&(m.place===2||m.place===3)&&m.place>=m.of)add(m.place===2?'Silver is up for grabs with 3 anglers':'Bronze is up for grabs with 4 anglers',1);
  if(!$('rshop').hidden)shop();if(cup){S.lead();setTimeout(()=>S.lead(),500)}}
@@ -683,7 +706,7 @@ let podT=0,mineR=[];
 function catches(){const B=$('rcatch');B.hidden=!mineR.length||!NET.cards;if(B.hidden)return;const G1=B.lastElementChild;G1.textContent='';for(const q of mineR.slice().sort((a,b)=>b.rar*10+b.w/SP[b.s].w[1]-a.rar*10-a.w/SP[a.s].w[1]).slice(0,innerWidth<520?3:5)){const e=document.createElement('button'),c=document.createElement('canvas'),b=document.createElement('b'),x=document.createElement('span');b.textContent=fishName(q.s,q.v);x.textContent=`${q.w.toFixed(1)} lb${q.rec?', record':q.pb?', best yet':''}`;e.append(c,b,x);e.setAttribute('aria-label',`Catch card: ${b.textContent}, ${x.textContent}`);e.onclick=()=>openCard(q.cid,q);G1.append(e);paint(c,(w,h)=>drawFish({z:zOf(q.s,q.v),len:Math.min(w*.9,SP[q.s].k==='pan'?h*1.5:h*2.2),dir:1,ph:.5},w/2,h/2))}}
 function podium(now){const c=$('podium'),t=topOf();if(c.hidden)return;paint(c,(w,h)=>{
  const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#31477f');q.addColorStop(.62,'#ff9a5c');q.addColorStop(.63,'#eef4f6');q.addColorStop(1,'#c4dbe6');g.fillStyle=q;g.fillRect(0,0,w,h);const W0=W;W=w;pines(0,h*.63,40,'#24405a',17,3);W=W0;
- if(!t||!t.length){g.fillStyle='#0b1a2e';g.font='22px "Alfa Slab One",serif';g.textAlign='center';g.fillText(t?'Nobody landed a fish this round':'Counting the fish...',w/2,h*.8);return}
+ if(!t||!t.length){g.fillStyle='#0b1a2e';g.font='22px "Alfa Slab One",serif';g.textAlign='center';g.fillText(t?'Nobody landed a fish this round':'Counting the fish...',w/2,h*.8,w-24);return}
  const u=Math.min(w/3.3,170),age=(now-podT)/1000;for(const [i,dx,bh,col1,col2] of[[1,-1,.26,'#d5dee6','#9fb0bf'],[2,1,.17,'#d99a5e','#a86a35'],[0,0,.36,'#ffcf4a','#d99a1c']]){const o=t[i];if(!o)continue;const x=w/2+dx*u*1.02,rise=clamp((age-[1.1,.6,.1][i])/.45,0,1),H=h*bh*rise,y=h-H;g.fillStyle=col1;g.fillRect(x-u*.48,y,u*.96,H+2);g.fillStyle=col2;g.fillRect(x-u*.48,y,u*.96,5);g.fillRect(x+u*.34,y,u*.14,H+2);
   if(rise<1)continue;g.fillStyle='#10223a';g.textAlign='center';g.font=`${i?24:32}px "Alfa Slab One",serif`;g.fillText(i+1,x-u*.06,y+Math.min(H-6,i?29:40));
   const z=h<250?.86:1.08;g.save();g.translate(x-u*.06,y);g.scale(z,z);man({x:0,y:i?0:Math.max(0,Math.sin(now/170))*9,f:1,m:'walk',walk:0,crawl:0,sound:0,ten:0,jig:0,up:0,cp:1},o.c,0);g.restore();
@@ -872,8 +895,8 @@ function buttons(near,tp,atT,quota){
  else act('ba',walk&&m!=='camp'&&!ride&&P.x>SHORE+50&&P.x<END-40,'Drill','drill','hold');
  if(slim){let left1=innerWidth<360?1:innerWidth<480?2:5;if(m==='fish')left1=1;for(const id of m==='fish'?['bl']:['bu','bd','bx','bt','brb','bc','bp']){const b=$(id);if(!b.classList.contains('off')&&--left1<0){b.classList.add('off');cap1.delete(id)}}}
  /* first-time glow, one button at a time */
- const t=performance.now();if(glow&&(t>glow.end||glow.b.classList.contains('off')||glow.k!==glow.b.dataset.ic)){glow.b.classList.remove('new');glow=null}
- if(!glow&&!sw&&m!=='fight')for(const id of['bmode','ba','bp','bc','bx','bt','brb']){const b=$(id),k=b.dataset.ic;if(b.classList.contains('off')||b.classList.contains('no')||!GLOW.has(k)||known1.has(k))continue;learned(k);glow={b,k,end:t+(id==='bmode'?6000:3500)};b.classList.add('new');break}}
+ const t=performance.now(),strike=m==='fight'||m==='fish'&&fish.some(f=>f.m==='bite');/* with a fish on, only the button that lands it stands out */if(glow&&(t>glow.end||strike&&glow.k!==$('ba').dataset.ic||glow.b.classList.contains('off')||glow.k!==glow.b.dataset.ic)){glow.b.classList.remove('new');glow=null}
+ if(!glow&&!sw&&!strike)for(const id of['ba','bmode','bp','bc','bx','bt','brb']){const b=$(id),k=b.dataset.ic;if(b.classList.contains('off')||b.classList.contains('no')||!GLOW.has(k)||known1.has(k))continue;learned(k);glow={b,k,end:t+(id==='bmode'?6000:3500)};b.classList.add('new');break}}
 /* ---------- update ---------- */
 function die(why){if(over)return;if(online&&why==='cold')return bail();over=1;const lost=bucket.length+hand.length+ground.length;bucket=[];hand=[];finish(why,lost)}
 function bail(){const n=hand.length+(camp?0:bucket.length);for(const l of FISH)for(const f of l)if(f.m==='hook'||f.m==='bite'||f.m==='look')free(f);hand=[];if(!camp)bucket=[];P.fi=null;P.tip=null;P.hole=null;P.ride=0;P.m='walk';P.y=0;P.vy=0;P.heat=65;P.wet=0;P.x=TRUCK-10;P.fy=HOME+.5;setLane(HOME);P.m='travel';vx=vy=0;tcx=P.x;tcy=P.fy*PITCH;veil=1;if(!snow&&!P.lost){snow={x:225,l:HOME,fy:HOME+.42};P.lost=1}say(P.x,-120,n?`Too cold! Friends hauled you in. Lost ${n} fish`:'Too cold! Friends hauled you in','#ffd58a',1)}
@@ -924,7 +947,7 @@ async function netBoot(){
   if(!bad){$('bon').disabled=false;crowd()}return}
  const base=BASE;
  const poll=async()=>{try{const q=await fetch(base+'/api/lakes',{cache:'no-store'});if(!q.ok)throw 0;const j=await q.json();setGate(fits(PROTO,j.min,j.max));NET.counts=j.lakes;NET.cards=j.cards;NET.share=/^https:\/\/[\w.-]+$/.test(j.share||'')?j.share:'';NET.last=j.last;NET.win=j.win;{const c=/^[^\s@<>"'&]+@[^\s@<>"'&]+$/.test(j.contact||'')?j.contact:'';$('hcon').hidden=!c;$('hmail').textContent=c;$('hmail').href='mailto:'+c}NET.off=j.now-Date.now();return true}catch(e){return false}};
- if(!/^http/.test(base)||!await poll())return say('No game server found. The solo season works everywhere.',0);
+ if(!/^http/.test(base)||!await poll())return say(APP&&base?'The lakes cannot be reached right now. The solo season works without a connection.':'No game server found. The solo season works everywhere.',0);
  NET.kind='ws';if(!NET.gate)$('bon').disabled=false;crowd();if(APP&&!NET.gate)keyPeek();let tick=0;
  /* an outdated copy stops asking until it is opened again; one that is ahead looks now and then whether the server caught up */
  setInterval(async()=>{tick++;if(NET.gate==='old'||NET.gate&&tick%3)return;if((st==='title'||st==='lobby')&&!document.hidden){await poll();crowd()}},5000);
@@ -1382,7 +1405,7 @@ function drawTop(now){
  if(p>.45){g.fillStyle=`rgba(255,140,70,${clamp((p-.45)*.35,0,.13)})`;g.fillRect(0,0,w,h)}if(dark>0){g.fillStyle=`rgba(10,18,48,${dark*.42})`;g.fillRect(0,0,w,h)}
  const n=calm?20:L.snow?110:34;g.fillStyle='#ffffffdd';for(let i=0;i<n;i++){const f=flakes[i],u=now/1000*f.z;let X=(f.x*w-u*(L.snow?260:18)-x0*z*f.z*.25)%w;if(X<0)X+=w;let Y=(f.y*h+u*(L.snow?150:34)-y0*z*f.z*.25)%h;if(Y<0)Y+=h;g.fillRect(X,Y,L.snow?6*f.z:2.6*f.z,2.4*f.z)}
  if(L.snow){g.fillStyle=`rgba(226,236,242,${.2+.1*Math.sin(now/2300)})`;g.fillRect(0,0,w,h)}
- const used=[];const pill=(t,wx,wy,c)=>{const X=(wx-x0)*z,Y=(wy-y0)*z;if(X>30&&X<w-30&&Y>70&&Y<h-(slim?130:70)&&Y>(slim?190:70))return;const cx=w/2,cy=h/2,q=Math.atan2(Y-cy,X-cx),e=Math.min((w/2-64)/Math.max(.001,Math.abs(Math.cos(q))),(h/2-(slim?h>w?205:100:110))/Math.max(.001,Math.abs(Math.sin(q)))),A=cx+Math.cos(q)*e;let B=cy+Math.sin(q)*e;if(slim)B=clamp(B,h>w?212:150,h-(h>w?150:120));else{if(A<250&&B<300)B=312;if(A>w-250&&B<300)B=320}g.font='700 14px Barlow,sans-serif';const s=`${t} ${Math.round(Math.hypot(wx-P.x,wy-P.fy*PITCH)/8)} yd`,m=g.measureText(s).width+18;for(let n=0;n<6&&used.some(u=>Math.abs(u[1]-B)<30&&Math.abs(u[0]-A)<(u[2]+m)/2+6);n++)B+=B>h/2?-31:31;used.push([A,B,m]);rr(A-m/2,B-13,m,26,13,c);g.save();g.translate(A+Math.cos(q)*(m/2*Math.abs(Math.cos(q))+20),B+Math.sin(q)*26);g.rotate(q);poly([[-6,-8],[9,0],[-6,8]],c);g.restore();g.fillStyle=c==='#0b1a2e'?'#fff':'#1c0d02';g.textAlign='center';g.fillText(s,A,B+5)};
+ const used=[];const pill=(t,wx,wy,c)=>{const X=(wx-x0)*z,Y=(wy-y0)*z;if(X>30&&X<w-30&&Y>70&&Y<h-(slim?130:70)&&Y>(slim?190:70))return;const cx=w/2,cy=h/2,q=Math.atan2(Y-cy,X-cx),e=Math.min((w/2-64)/Math.max(.001,Math.abs(Math.cos(q))),(h/2-(slim?h>w?205:100:110))/Math.max(.001,Math.abs(Math.sin(q))));let A=cx+Math.cos(q)*e,B=cy+Math.sin(q)*e;if(slim)B=clamp(B,h>w?212:150,h-(h>w?150:120));else{if(A<250&&B<300)B=312;if(A>w-250&&B<300)B=320}g.font='700 14px Barlow,sans-serif';const s=`${t} ${Math.round(Math.hypot(wx-P.x,wy-P.fy*PITCH)/8)} yd`,m=g.measureText(s).width+18;A=clamp(A,m/2+30,w-m/2-30);for(let n=0;n<6&&used.some(u=>Math.abs(u[1]-B)<30&&Math.abs(u[0]-A)<(u[2]+m)/2+6);n++)B+=B>h/2?-31:31;used.push([A,B,m]);rr(A-m/2,B-13,m,26,13,c);g.save();g.translate(A+Math.cos(q)*(m/2*Math.abs(Math.cos(q))+20),B+Math.sin(q)*26);g.rotate(q);poly([[-6,-8],[9,0],[-6,8]],c);g.restore();g.fillStyle=c==='#0b1a2e'?'#fff':'#1c0d02';g.textAlign='center';g.fillText(s,A,B+5)};
  {let m=null,d=1000;for(let l=0;l<LN;l++)for(const f of FISH[l])if(f.my){const q=Math.hypot(f.x-P.x,((l+.5)-P.fy)*PITCH);if(q<d){d=q;m=f}}if(m){pill('Strange signal',m.x,(m.l+.5)*PITCH,'#7fe0c8');if(!m.ping){m.ping=1;toast('Strange sonar signal nearby');tone(1180,1180,.09,.09);tone(1180,1180,.09,.05,'sine',.35)}}}
  if(P.x>700)pill('Truck',86,(HOME+.5)*PITCH,'#0b1a2e');if(camp)pill('Camp',camp.x,(camp.l+.5)*PITCH,'#ffcf9e');if(evNow&&evNow.ty!=='race')pill(evNow.spot.n,evNow.spot.x,(evNow.spot.l+.5)*PITCH,'#ff6a1f');for(const t of tips)if(t.s==='up')pill('Flag',t.h.x,(t.l+.5)*PITCH,'#ff8f5a');if(way)pill('Mark',way.x,(way.l+.5)*PITCH,'#ffffff');
  if(stick){g.fillStyle='#ffffff30';g.beginPath();g.arc(stick.x,stick.y,52,0,7);g.fill();g.strokeStyle='#ffffffaa';g.lineWidth=2;g.stroke();g.fillStyle='#ff6a1f';g.beginPath();g.arc(stick.x+stick.dx*46,stick.y+stick.dy*46,22,0,7);g.fill()}
@@ -1480,6 +1503,7 @@ var lastHint='',lastHud=0;
 const kb=s=>touch?`<b>${s==='Space'?$(P.m==='travel'&&!$('ba').offsetParent?'bmode':'ba').querySelector('b').textContent:{Q:'Travel',R:P.ride?'Park':'Ride',S:'Test ice',E:camp?(camp.q<3&&camp.d>0?'Build':'Pack up'):'Camp',T:'Tip-up'}[s]||s}</b>`:`<kbd>${s}</kbd>`;
 function hud(now){
  if(now-lastHud<100)return;lastHud=now;
+ if(slim&&(P.m==='fish'||P.m==='fight')){const r=innerHeight-$('dock').getBoundingClientRect().top;if(r>HB()+1&&r<innerHeight*.5){dockH=r;size()}}
  const p=T/L.dur,mi=Math.floor(p*105)+195,h=Math.floor(mi/60),b=sum(bank),atT=P.l===HOME&&P.x<HX,k=sum(bucket)+sum(hand)+ground.reduce((a,q)=>a+q.f.w,0);
  {const C=$('clock'),lf=Math.max(0,Math.ceil(L.dur-T));C.textContent=online?mmss(lf):`${h}:${String(mi%60).padStart(2,'0')} PM`;C.classList.toggle('hot',online&&lf<=RUSH)}$('lake').textContent=(q=>q?`${L.n}, ${q.n}`:L.n)(HS.find(h=>h.l===P.l&&Math.abs(h.x-P.x)<430));
  $('wb').style.width=P.heat+'%';$('qb').style.width=(L.q?Math.min(100,b/L.q*100):Math.min(100,b/Math.max(20,b,...others().map(o=>o.lb))*100))+'%';$('qp').style.width=L.q?Math.min(100,(b+k)/L.q*100)+'%':0;
@@ -1494,7 +1518,7 @@ function hud(now){
  if(P.m==='swim')t=touch?'Tap the two Climb buttons, left, right, left, right!':'Mash <kbd>←</kbd> <kbd>→</kbd> back and forth to climb out!';
  else if(ev&&(!ev.go||!ev.hit)&&P.m==='walk'&&!onLand(P.x))t=`Pressure crack coming! Jump it with ${touch?'Jump':'<kbd>↑</kbd>'}`;
  else if(P.m==='fight')t=P.surge>0?'It\'s running. Let go!':`Hold ${kb('Space')} to bring it up. Let go when it runs`;
- else if(P.m==='fish')t=L.spear?`${touch?'<b>Up</b> and <b>Down</b>':'<kbd>↑</kbd><kbd>↓</kbd>'} move the decoy to draw one in. ${kb('Space')} throws when it is right below`:fish.some(f=>f.m==='bite')?`A bite! ${kb('Space')} now!`:fish.some(f=>f.m==='come'||f.m==='look')?`One's looking. Hold still and wait for the bite`:`Tap ${kb('Space')} to tempt them. ${touch?'<b>Up</b> and <b>Down</b>':'<kbd>↑</kbd><kbd>↓</kbd>'} set depth. No interest? Switch bait`.replace(slim?/ ?(<b>Up|<kbd>↑).*depth\./:/^$/,'');
+ else if(P.m==='fish')t=L.spear?`${touch?'<b>Up</b> and <b>Down</b>':'<kbd>↑</kbd><kbd>↓</kbd>'} move the decoy to draw one in. ${kb('Space')} throws when it is right below`:fish.some(f=>f.m==='bite')?`A bite! ${touch?'Tap <b>Set hook</b>':kb('Space')} now!`:fish.some(f=>f.m==='come'||f.m==='look')?`One's looking. Hold still and wait for the bite`:`Tap ${kb('Space')} to tempt them. ${touch?'<b>Up</b> and <b>Down</b>':'<kbd>↑</kbd><kbd>↓</kbd>'} set depth. No interest? Switch bait`.replace(slim?/ ?(<b>Up|<kbd>↑).*depth\./:/^$/,'');
  else if(P.m==='drill')t='Keep holding';
  else if(P.m==='camp')t=camp&&camp.d<0?'Packing up. Move to stop':'Building camp. Move to stop';
  else if(P.m==='walk'&&camp&&camp.q<3)t=camp.d<0?`Half packed. ${kb('E')} finishes it`:camp.l===P.l&&Math.abs(P.x-camp.x)<=80?`Camp is unfinished. ${kb('E')} carries on`:'Your camp is unfinished. Go back to it, or Travel takes it along';
@@ -1528,11 +1552,11 @@ function panel(){
  while(B.children.length<show.length){const p=document.createElement('p');p.innerHTML='<b></b><i></i><span></span><b class="pts"></b>';B.append(p)}while(B.children.length>show.length)B.lastChild.remove();
  show.forEach((q,i)=>{const p=B.children[i],c=p.children;p.className=q.me?'me':'';p.dataset.pid=q.pid||'';const set=(e,t)=>{if(e.textContent!==t)e.textContent=t};set(c[0],String(li.indexOf(q)+1));c[1].style.background=COL[q.c][0];set(c[2],q.n);set(c[3],String(q.pt))});
  if(online&&li.length>1&&score>0){if(me===0&&rankWas>0){toast('You took the lead!');S.lead()}else if(me>0&&rankWas===0)toast(`${li[0].n} took the lead`);rankWas=me}else rankWas=me;
- if(slim){const e=$('rank').children,t=online?`#${me+1} of ${li.length}`:'Truck',x=online?`${score} pts`:`${sum(bank).toFixed(1)} / ${L.q} lb`;if(e[0].textContent!==t)e[0].textContent=t;if(e[1].textContent!==x)e[1].textContent=x}
+ if(slim){const e=$('rank').children,t=online?`#${me+1} of ${li.length}`:'Truck',x=online?`${score} pts`:`${sum(bank).toFixed(1)} / ${L.q} lb`;$('rank').classList.toggle('solo',!online);if(e[0].textContent!==t)e[0].textContent=t;if(e[1].textContent!==x)e[1].textContent=x}
  {const e=$('bigf'),q=NET.big;e.hidden=!online||!q;if(q){const t=`Biggest: ${q.n}, ${heavy(q.s,q.v,q.w)}`;if(e.textContent!==t)e.textContent=t}}
  const V=slim?[tasks.reduce((a,t)=>t.k/t.q[2]>a.k/a.q[2]?t:a)]:tasks,H=$('tasks');while(H.children.length<V.length){const p=document.createElement('p');p.innerHTML='<span></span><b></b>';H.append(p)}while(H.children.length>V.length)H.lastChild.remove();
  V.forEach((t,i)=>{const c=H.children[i].children,a=t.q[1]+(t.q[2]>1?` ${t.k}/${t.q[2]}`:''),b='+'+t.q[3];if(c[0].textContent!==a)c[0].textContent=a;if(c[1].textContent!==b)c[1].textContent=b});
- if(shout&&performance.now()>shout.end)shout=null;const e=evNow,bn=$('banner');bn.hidden=!(e||shout)||(P.m==='fight'&&!shout)||P.m==='swim';if(shout){bn.children[0].textContent=shout.t;bn.children[1].textContent=shout.x}else if(e){const z=SP[e.sp].n.toLowerCase(),s=Math.max(0,Math.ceil(e.end-T));bn.children[0].textContent=e.ty==='race'?`Race: first ${z}`:e.ty==='gold'?`Golden ${z}`:'Double points';bn.children[1].textContent=(e.ty==='race'?(claim?'You made it. ':'First one lands 200 points. '):`At ${e.spot.n}. ${e.ty==='gold'?'Worth 250 extra. ':''}`)+s+'s left'}
+ if(shout&&performance.now()>shout.end)shout=null;const e=evNow,bn=$('banner');bn.hidden=!(e||shout)||P.m==='fight'||P.m==='swim';if(shout){bn.children[0].textContent=shout.t;bn.children[1].textContent=shout.x}else if(e){const z=SP[e.sp].n.toLowerCase(),s=Math.max(0,Math.ceil(e.end-T));bn.children[0].textContent=e.ty==='race'?`Race: first ${z}`:e.ty==='gold'?`Golden ${z}`:'Double points';bn.children[1].textContent=(e.ty==='race'?(claim?'You made it. ':'First one lands 200 points. '):`At ${e.spot.n}. ${e.ty==='gold'?'Worth 250 extra. ':''}`)+s+'s left'}
  $('baits').hidden=P.m!=='fish'||!!L.spear}
 const scr=['title','lobby','how','brief','result','pause'];
 function show(s){st=s;for(const i of scr)$(i).hidden=i!==s;const pl=s==='play';$('hud').hidden=!(pl||s==='pause');$('hint').hidden=!pl||!lastHint;$('mini').hidden=$('side').hidden=$('feed').hidden=!pl;if(!pl){$('banner').hidden=$('baits').hidden=true}if(!pl){document.body.classList.remove('lead');$('cd').hidden=true;shutChat();mapOn=false;$('map').hidden=true}$('pad').classList.toggle('on',pl);if(!pl&&drone)drone.gain.value=0;clearK()}
@@ -1541,12 +1565,14 @@ function title(){online=false;build(0);P.m='walk';T=118;npc=[];P.x=1180;camp={l:
  fish.push({s:'pike',l:HOME,z:SP.pike,w:16,len:118,x:1310,y:.6,hx:1310,dir:-1,m:'pose',t:9,ph:0,ty:.6});bucket=[fish[0],fish[18],fish[24]].filter(Boolean).map(f=>({...f}));
  $('bcont').hidden=!(sv.lv>0||sv.cash>0);$('bnew').textContent=$('bcont').hidden?'Solo season':'New solo season';if(sv.lv<LV.length)$('bcont').textContent=`Continue solo at ${LV[sv.lv].n}`;show('title')}
 function shop(){
+ /* nothing owned and nothing one can afford: say when the shop matters instead of listing it */
+ {const low=UP.reduce((a,b)=>b[2]<a[2]?b:a),shut=!UP.some(u=>sv.up[u[0]])&&sv.cash<low[2];$('bshop').hidden=shut;$('bnote').hidden=!shut;$('bnote').textContent=`Fish you bring back earn money for the bait shop. The first upgrade in reach is ${low[1]}, $${low[2]}.`}
  $('cash').textContent=$('cash2').textContent=`$${sv.cash} to spend`;
  $('shop').innerHTML=$('shop2').innerHTML=UP.map(([k,n,c,d])=>{const o=sv.up[k];return `<button data-k="${k}" class="${o?'own':sv.cash<c?'no':''}" ${o||sv.cash<c?'disabled':''}>${n}<span>${d}</span><em>${o?'Owned':'$'+c}</em></button>`}).join('')}
 for(const S1 of['shop','shop2'])$(S1).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const u=UP.find(u=>u[0]===b.dataset.k);if(sv.up[u[0]]||sv.cash<u[2])return;sv.cash-=u[2];sv.up[u[0]]=1;save();audio();S.bank();shop()});
-function lakes(){const q=(now()/1000)%(DAY+GAP),left=DAY-q;const box=$('lakes');if(!box.children.length)box.innerHTML=LV.map((l,i)=>`<button data-i="${i}"><b>${l.n}</b><em></em><span>${l.d}</span><span></span><span class="lw"></span></button>`).join('');
- const when=left>0?`Round ends in ${mmss(left)}`:`Next round in ${mmss(PER1-q)}`;
- [...box.children].forEach((e,i)=>{e.children[1].textContent=NET.counts[i]?NET.counts[i]+' on the ice':'Nobody out yet';e.children[3].textContent=when;const w=NET.last&&NET.last[i];e.children[4].textContent=w?`Last winner: ${nameOf(w)}, ${num(w.pt,0,999999)} points`:''});winners()}
+function lakes(){const q=(now()/1000)%(DAY+GAP),left=DAY-q;const box=$('lakes');if(!box.children.length)box.innerHTML=LV.map((l,i)=>`<button data-i="${i}"><b>${l.n}</b><em></em><span class="ld">${l.d}</span><span class="lw"></span></button>`).join('');
+ const when=left>0?`Round ends in ${mmss(left)}, on every lake`:`Next round in ${mmss(PER1-q)}, on every lake`;if($('ltime').textContent!==when)$('ltime').textContent=when;
+ [...box.children].forEach((e,i)=>{e.children[1].textContent=NET.counts[i]?NET.counts[i]+' on the ice':'Nobody out yet';const w=NET.last&&NET.last[i];e.children[3].textContent=w?`Last winner: ${nameOf(w)}, ${num(w.pt,0,999999)} points`:''});winners()}
 let winK='';
 function winners(){const w=NET.win,B=$('lwin');if(!w)return;const k=JSON.stringify(w);if(k===winK)return;winK=k;B.textContent='';const sec=(h,rows)=>{if(!rows.length)return;const d=document.createElement('div'),t=document.createElement('h3');t.textContent=h;d.append(t);for(const [q,x] of rows){const p=document.createElement('p'),b=document.createElement('button'),e=document.createElement('span');b.textContent=nameOf(q);b.onclick=()=>openProf(q.pid);e.textContent=x;p.append(b,e);d.append(p)}B.append(d)};
  sec('Recent winners',w.recent.map(q=>[q,`${q.pt} points, ${LV[q.lake].n}`]));sec('Cups this week',w.week.map(q=>[q,[[q.g,'gold'],[q.s,'silver'],[q.b,'bronze']].filter(x=>x[0]).map(x=>x.join(' ')).join(', ')]))}
@@ -1587,8 +1613,8 @@ $('bcont').onclick=()=>{audio();online=false;brief()};$('bhow').onclick=()=>show
 $('bgo').onclick=()=>{if(st!=='brief')return;audio();headOut()};
 $('rgo').onclick=()=>{if(online){autoOff=0;headOut()}else brief()};$('rlk').onclick=()=>{show('lobby');lakes()};$('rsh').onclick=()=>{const e=$('rshop');e.hidden=!e.hidden;$('rsh').textContent=e.hidden?'Bait shop':'Close shop';if(!e.hidden){shop();e.scrollIntoView({block:'nearest'})}};$('bnow').onclick=()=>{$('bnow').hidden=true;headOut(1)};
 $('bres').onclick=resume;$('bpause').onclick=pause;$('bquit').onclick=quit;$('bqt').onclick=quit;
-const mi=()=>{const b=$('bmute');b.setAttribute('aria-label',['Music and sounds on','Sounds only','Muted'][snd]);b.innerHTML=snd===0?'<svg width="20" height="20" fill="currentColor"><path d="M7 3l11-2v13a3 3 0 1 1-2-2.8V5.4L9 6.7V16a3 3 0 1 1-2-2.8z"/></svg>':`<svg width="20" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6h4l5-4v14l-5-4H2z" fill="currentColor"/>${snd===2?'<path d="M14 6l5 6M19 6l-5 6"/>':'<path d="M14 5q3 4 0 8"/>'}</svg>`};
-$('bmute').onclick=()=>{snd=(snd+1)%3;try{localStorage.setItem('thin-ice-snd',snd)}catch(e){}if(out){out.gain.value=snd===2?0:.55;mg.gain.value=snd?0:.5}mi();$('bmute').blur();if(st==='play')toast(['Music and sounds on','Music off, sounds on','Everything muted'][snd])};mi();
+const mi=()=>{$('bsnd').textContent=['Sound: all on','Sound: no music','Sound: off'][snd];const b=$('bmute');b.setAttribute('aria-label',['Music and sounds on','Sounds only','Muted'][snd]);b.innerHTML=snd===0?'<svg width="20" height="20" fill="currentColor"><path d="M7 3l11-2v13a3 3 0 1 1-2-2.8V5.4L9 6.7V16a3 3 0 1 1-2-2.8z"/></svg>':`<svg width="20" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6h4l5-4v14l-5-4H2z" fill="currentColor"/>${snd===2?'<path d="M14 6l5 6M19 6l-5 6"/>':'<path d="M14 5q3 4 0 8"/>'}</svg>`};
+$('bsnd').onclick=()=>$('bmute').onclick();$('bmute').onclick=()=>{snd=(snd+1)%3;try{localStorage.setItem('thin-ice-snd',snd)}catch(e){}if(out){out.gain.value=snd===2?0:.55;mg.gain.value=snd?0:.5}mi();$('bmute').blur();if(st==='play')toast(['Music and sounds on','Music off, sounds on','Everything muted'][snd])};mi();
 
 /* ---------- career: kept by the server, opened with a random key saved on this device ---------- */
 const B32='0123456789ABCDEFGHJKMNPQRSTVWXYZ',KK='thin-ice-career';
@@ -1819,8 +1845,8 @@ function step(dt){
  else if(st==='title'||st==='how'||st==='lobby'||st==='brief'){cam=W>900?P.x-W*.6:P.x-W*.55;for(const f of fish)f.ph+=dt*4}}
 let prev=0;
 function frame(now){const dt=Math.min(.05,(now-prev)/1000||0);prev=now;step(dt);draw(now);if(st==='result'&&online)podium(now);if(st==='play'){hud(now);publish(now)}requestAnimationFrame(frame)}
-size();title();netBoot();requestAnimationFrame(frame);
-window.game={PROTO,setGate,fits,flash,toast,get HY(){return HY*sc},roundOver,podium,prize,cleanChat,close2,openRecs,travelBlock,fishBlock,IC,goFish,reveal,openProf,rollMystery,addMystery,careerKey,travel(){startTravel()},stepDown,setBait,get R(){return{score,tasks,evNow,claim,board:board()}},NET,mine,setLane,get W(){return{ICE,OP,HOLES,FISH,PL,HS,npc,snow,way,brk,round,online}},get s(){return{camp,tips,hand,ground,gone,st,P,fish,holes,ice,open,stress,bucket,bank,T,L,sv,ev}},step,K,press,set:o=>{if(o.T!=null)T=o.T},build:i=>{sv.lv=i;brief()}};
+if(APP)setTouch();size();title();netBoot();requestAnimationFrame(frame);
+window.game={get water(){return[HY*sc,(HY+P.lure*P.cast*WD*.93+14)*sc,(HY+WD)*sc]},PROTO,setGate,fits,flash,toast,get HY(){return HY*sc},roundOver,podium,prize,cleanChat,close2,openRecs,travelBlock,fishBlock,IC,goFish,reveal,openProf,rollMystery,addMystery,careerKey,travel(){startTravel()},stepDown,setBait,get R(){return{score,tasks,evNow,claim,board:board()}},NET,mine,setLane,get W(){return{ICE,OP,HOLES,FISH,PL,HS,npc,snow,way,brk,round,online}},get s(){return{camp,tips,hand,ground,gone,st,P,fish,holes,ice,open,stress,bucket,bank,T,L,sv,ev}},step,K,press,set:o=>{if(o.T!=null)T=o.T},build:i=>{sv.lv=i;brief()}};
 }
 </script>
 </body>
