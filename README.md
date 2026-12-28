@@ -51,3 +51,19 @@ The server accepts `MINPROTO` to `PROTO` of the page it serves. A client outside
 2. Raise `MINPROTO` (or set `THIN_ICE_MIN_PROTO`) only after the new app is widely installed.
 3. To roll back, first undo a raised minimum, then redeploy the earlier commit. Installed apps newer than that commit wait and return when the server does; the solo season stays open. Web pages reload once into the older page.
 4. The version check changes no tables and no career or catch ids, so a rollback needs no data change.
+
+### Reports, blocks and review
+
+Players can report a name or chat, and block anyone. Blocks are saved with the career; the server passes no chat between the two. A report holds the reported name and only the lines the server really delivered to the reporter in the last 15 minutes. Chat is otherwise not written down.
+
+| Variable | Effect | If not set |
+| -- | -- | -- |
+| `THIN_ICE_REVIEW_KEY` | At least 24 characters. Opens the review page at `/review` | The page does not exist; reports are stored and wait |
+| `THIN_ICE_REPORT_HOOK` | https address told that a report is waiting, at most every 10 minutes, without names or text | No notice |
+| `THIN_ICE_CONTACT` | Monitored address shown under How to play | Nothing is shown |
+
+The reviewer can replace a name, turn a player's chat off, or close the report. The first two can be undone. XP, catches and records are not touched. Settled reports are deleted after 90 days, at a server start. **Draft, for John to decide:** who reviews, how fast (Apple expects a timely answer; 24 hours is the usual promise), and the 90 days.
+
+Before going live: set all three variables, send a test report and open it. Three tables are added (`blocks`, `reports`, `holds`); existing ones do not change, and an earlier server version ignores them.
+
+Tests: `node tests/safety.cjs`.

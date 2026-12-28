@@ -39,10 +39,16 @@ CREATE TABLE IF NOT EXISTS species(pid TEXT NOT NULL, s TEXT NOT NULL, v TEXT NO
 CREATE TABLE IF NOT EXISTS junk(pid TEXT NOT NULL, j INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY(pid,j));
 CREATE TABLE IF NOT EXISTS catches(id INTEGER PRIMARY KEY, pid TEXT NOT NULL, s TEXT NOT NULL, v TEXT NOT NULL, w REAL NOT NULL, lake INTEGER NOT NULL, rd INTEGER NOT NULL, at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS catch_rec ON catches(s,w); CREATE INDEX IF NOT EXISTS catch_lake ON catches(lake,s,w); CREATE INDEX IF NOT EXISTS catch_at ON catches(at);
-CREATE TABLE IF NOT EXISTS awards(id INTEGER PRIMARY KEY, rd INTEGER NOT NULL, lake INTEGER NOT NULL, kind TEXT NOT NULL, pid TEXT NOT NULL, detail TEXT NOT NULL, at INTEGER NOT NULL);`);
+CREATE TABLE IF NOT EXISTS awards(id INTEGER PRIMARY KEY, rd INTEGER NOT NULL, lake INTEGER NOT NULL, kind TEXT NOT NULL, pid TEXT NOT NULL, detail TEXT NOT NULL, at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS blocks(by TEXT NOT NULL, pid TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(by,pid));
+CREATE TABLE IF NOT EXISTS reports(id INTEGER PRIMARY KEY, at INTEGER NOT NULL, by TEXT NOT NULL, pid TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, said TEXT NOT NULL, done INTEGER, did TEXT);
+CREATE TABLE IF NOT EXISTS holds(pid TEXT PRIMARY KEY, name INTEGER NOT NULL DEFAULT 0, chat INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL);`);
 for (const t of ["ALTER TABLE species ADD COLUMN cid INTEGER", "ALTER TABLE catches ADD COLUMN rec TEXT", "ALTER TABLE catches ADD COLUMN pb INTEGER", "ALTER TABLE players ADD COLUMN silver INTEGER NOT NULL DEFAULT 0", "ALTER TABLE players ADD COLUMN bronze INTEGER NOT NULL DEFAULT 0", "CREATE INDEX award_at ON awards(at)"]) try { db.exec(t); } catch { /* already there */ }
 db.exec("UPDATE species SET cid=(SELECT id FROM catches c WHERE c.pid=species.pid AND c.s=species.s AND c.v=species.v AND c.w=species.best ORDER BY id LIMIT 1) WHERE cid IS NULL");
 db.query("DELETE FROM players WHERE fish=0 AND seen<?").run(Date.now() - 30 * 864e5);
+db.exec("DELETE FROM blocks WHERE by NOT IN (SELECT id FROM players) OR pid NOT IN (SELECT id FROM players)");
+/* settled reports go after 90 days; open ones wait for a person */
+db.query("DELETE FROM reports WHERE done IS NOT NULL AND done<?").run(Date.now() - 90 * 864e5);
 const Q = {
   byKey: db.query("SELECT * FROM players WHERE kh=?"), byId: db.query("SELECT * FROM players WHERE id=?"),
   add: db.query("INSERT OR IGNORE INTO players(id,kh,name,color,created,seen) VALUES(?,?,?,?,?,?)"),
@@ -154,29 +160,117 @@ const land = db.transaction((d: any, is: Issue, f: any, rd: number) => {
   return { s: f.s, v: f.v, w: f.w, rar, xp, neu, pb: pb && old > 0, rec, cid };
 });
 const quiet = new Map<string, number>(), muters = new Map<string, [string, number][]>();
+const hush = (pid: string, ip: string) => { const now = Date.now(), m = (muters.get(pid) || []).filter(q => now - q[1] < 36e5 && q[0] !== ip); m.push([ip, now]); muters.set(pid, m); if (m.length >= 3) { quiet.set(pid, now + 18e5); muters.delete(pid); } };
+
+/* ---------- reports, blocks and review ----------
+   A report goes to a person. It carries the other player's name and only those chat lines that this server really delivered to the reporter in the
+   last quarter of an hour; those lines are kept in memory and written down only when someone reports them.
+   THIN_ICE_REVIEW_KEY  at least 24 characters, opens /review. Without it that page does not exist and reports wait.
+   THIN_ICE_REPORT_HOOK an https address that gets a short "a report is waiting", without names or text.
+   THIN_ICE_CONTACT     the monitored address players see. Nothing is shown until it is set. */
+const R = {
+  hold: db.query("SELECT name,chat FROM holds WHERE pid=?"), setHold: db.query("INSERT INTO holds VALUES(?1,?2,?3,?4) ON CONFLICT(pid) DO UPDATE SET name=?2,chat=?3,at=?4"),
+  apart: db.query("SELECT 1 FROM blocks WHERE (by=?1 AND pid=?2) OR (by=?2 AND pid=?1) LIMIT 1"),
+  block: db.query("INSERT OR IGNORE INTO blocks VALUES(?,?,?)"), unblock: db.query("DELETE FROM blocks WHERE by=? AND pid=?"), many: db.query("SELECT COUNT(*) n FROM blocks WHERE by=?"),
+  mine: db.query("SELECT b.pid,p.name FROM blocks b JOIN players p ON p.id=b.pid WHERE b.by=? ORDER BY b.at DESC"),
+  twin: db.query("SELECT id,said FROM reports WHERE by=? AND by<>'' AND pid=? AND kind=? AND done IS NULL ORDER BY id DESC LIMIT 1"), more: db.query("UPDATE reports SET said=? WHERE id=?"),
+  add: db.query("INSERT INTO reports(at,by,pid,kind,name,said) VALUES(?,?,?,?,?,?)"),
+  open: db.query("SELECT r.id,r.at,r.pid,r.kind,r.name,r.said,r.by<>'' known,p.name now,(SELECT COUNT(DISTINCT x.by) FROM reports x WHERE x.pid=r.pid) n FROM reports r LEFT JOIN players p ON p.id=r.pid WHERE r.done IS NULL ORDER BY r.id LIMIT 100"),
+  past: db.query("SELECT id,at,pid,kind,name,done,did FROM reports WHERE done IS NOT NULL ORDER BY done DESC LIMIT 40"), held: db.query("SELECT h.pid,h.name,h.chat,p.name now FROM holds h LEFT JOIN players p ON p.id=h.pid WHERE h.name OR h.chat ORDER BY h.at DESC LIMIT 100"),
+  one: db.query("SELECT * FROM reports WHERE id=?"), done: db.query("UPDATE reports SET done=?,did=? WHERE id=?"), rename: db.query("UPDATE players SET name='Angler' WHERE id=?"),
+};
+const hold = (pid: string) => (R.hold.get(pid) as any) || { name: 0, chat: 0 };
+const KINDS = new Set(["name", "abuse", "sexual", "spam"]), PID = /^[0-9a-f]{12}$/;
+const heard = new Map<string, { m: string, at: number, to: string[] }[]>();
+const remember = (pid: string, m: string, to: string[]) => { const now = Date.now(), a = (heard.get(pid) || []).filter(q => now - q.at < 9e5); a.push({ m, at: now, to }); heard.set(pid, a.slice(-12)); };
+setInterval(() => { const n = Date.now(); for (const [k, a] of heard) if (a.every(q => n - q.at > 9e5)) heard.delete(k); }, 60000);
+const linesFor = (pid: string, by: string) => by ? (heard.get(pid) || []).filter(q => Date.now() - q.at < 9e5 && q.to.includes(by)).map(q => ({ m: q.m, at: q.at })) : [];
+const CONTACT = (c => { if (c && !/^[^\s@<>"'&]+@[^\s@<>"'&]+\.[a-z]{2,}$/i.test(c)) { console.warn("THIN_ICE_CONTACT is not an e-mail address, so none is shown"); return ""; } return c; })((Bun.env.THIN_ICE_CONTACT || "").trim());
+const REVIEW = (k => { if (k && k.length < 24) { console.warn("THIN_ICE_REVIEW_KEY is shorter than 24 characters, so /review stays closed"); return ""; } return k; })((Bun.env.THIN_ICE_REVIEW_KEY || "").trim());
+const HOOK = (h => /^https:\/\//.test(h) || TEST && /^http:\/\/localhost:/.test(h) ? h : "")((Bun.env.THIN_ICE_REPORT_HOOK || "").trim());
+let rung = 0;
+const ring = () => { if (!HOOK || Date.now() - rung < 6e5) return; rung = Date.now(); fetch(HOOK, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: "Thin Ice Fisheree: a player report is waiting for review." }), signal: AbortSignal.timeout(8000) }).catch(() => { rung = 0; console.warn("report hook did not answer"); }); };
+const whoIs = (k: any) => typeof k === "string" && KEY.test(k) ? (Q.byKey.get(sha("key:" + k)) as any)?.id || "" : "";
+async function safety(p: string, q: Request): Promise<Response> {
+  const ip = ipOf(q); let j: any = null; try { const t = await q.text(); if (t.length < 2000) j = JSON.parse(t); } catch { } if (!j || typeof j !== "object") return json({}, 400);
+  if (p === "/api/report") {
+    if (!allow("rep:" + ip, 12, 36e5)) return json({ error: "slow down" }, 429);
+    if (!PID.test(j.pid) || !KINDS.has(j.kind)) return json({}, 400);
+    const by = whoIs(j.key), t = Q.byId.get(j.pid) as any; if (!t) return json({}, 404); if (by === j.pid) return json({}, 400); if (temp) return json({}, 503);
+    const said = linesFor(j.pid, by), old = R.twin.get(by, j.pid, j.kind) as any;
+    if (old) { const had = JSON.parse(old.said), all = [...had, ...said.filter(x => !had.some((y: any) => y.at === x.at))].slice(-24); R.more.run(JSON.stringify(all), old.id); }
+    else { R.add.run(Date.now(), by, j.pid, j.kind, t.name, JSON.stringify(said)); ring(); }
+    return json({ ok: true });
+  }
+  if (!allow("blk:" + ip, 60, 6e4)) return json({ error: "slow down" }, 429);
+  const by = whoIs(j.key); if (!by) return json({}, 404);
+  if (j.pid !== undefined) {
+    if (!PID.test(j.pid) || j.pid === by) return json({}, 400);
+    if (j.on === false) R.unblock.run(by, j.pid);
+    else if (Q.byId.get(j.pid)) { if ((R.many.get(by) as any).n >= 500) return json({ error: "full" }, 409); R.block.run(by, j.pid, Date.now()); if (linesFor(j.pid, by).length) hush(j.pid, ip); }
+  }
+  return json({ blocks: R.mine.all(by) });
+}
+const same = (a: string, b: string) => { const x = sha(a), y = sha(b); let d = 0; for (let i = 0; i < x.length; i++) d |= x.charCodeAt(i) ^ y.charCodeAt(i); return !d; };
+async function review(p: string, q: Request): Promise<Response> {
+  const H = { "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer", "x-frame-options": "DENY", "content-security-policy": "default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';connect-src 'self';base-uri 'none';form-action 'none'" };
+  if (!REVIEW) return new Response("Not found", { status: 404 });
+  if (p === "/review" && q.method === "GET") return new Response(REVIEWPAGE, { headers: { ...H, "content-type": "text/html; charset=utf-8" } });
+  if (p !== "/review/data" || q.method !== "POST") return new Response("Not found", { status: 404 });
+  const ip = ipOf(q), bad = hits.get("rev:" + ip); if (bad && Date.now() < bad[1] && bad[0] >= 8) return json({ error: "slow down" }, 429);
+  if (!same(q.headers.get("x-review-key") || "", REVIEW)) { allow("rev:" + ip, 8, 6e5); return json({}, 401); }
+  let j: any = {}; try { j = JSON.parse(await q.text()); } catch { }
+  const act = { close: "No action", name: "Name replaced", nameok: "Name allowed again", chat: "Chat turned off", chatok: "Chat turned on again" } as any;
+  if (j.act && act[j.act]) {
+    const rep = Number.isInteger(j.id) ? R.one.get(j.id) as any : null, pid = rep ? rep.pid : j.pid; if (!PID.test(pid)) return json({}, 400);
+    const h = hold(pid), now = Date.now(), n = j.act === "name" ? 1 : j.act === "nameok" ? 0 : h.name, c = j.act === "chat" ? 1 : j.act === "chatok" ? 0 : h.chat;
+    if (j.act !== "close") R.setHold.run(pid, n, c, now);
+    if (j.act === "name") R.rename.run(pid);
+    for (const r of rooms) for (const w of r.ps.values()) if (w.data.pid === pid) { w.data.noName = !!n; if (n) { w.data.name = w.data.s.n = "Angler"; (w.data.c ??= {}).n = "Angler"; } }
+    if (rep && !rep.done) R.done.run(now, act[j.act], rep.id);
+  }
+  return new Response(JSON.stringify({ open: (R.open.all() as any[]).map(x => ({ ...x, said: JSON.parse(x.said) })), past: R.past.all(), held: R.held.all(), contact: CONTACT, hook: !!HOOK }), { headers: { ...H, "content-type": "application/json" } });
+}
+const REVIEWPAGE = `<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Player reports</title>
+<style>[hidden]{display:none!important}body{margin:0;background:#10223a;color:#f4f8fa;font:16px/1.45 system-ui,sans-serif;padding:20px}main{max-width:760px;margin:auto;display:grid;gap:14px}h1{font-size:26px;margin:0}h2{font-size:19px;margin:14px 0 0}article{background:#1d3754;border-radius:10px;padding:14px 16px;display:grid;gap:8px}blockquote{margin:0;padding:6px 12px;background:#0b1a2e;border-radius:6px;overflow-wrap:anywhere}button,input{font:inherit;min-height:44px;border-radius:6px;border:0;padding:8px 14px}button{background:#ff6a1f;color:#1c0d02;font-weight:700;cursor:pointer}button.q{background:#33526f;color:#fff}input{background:#0b1a2e;color:#fff;border:2px solid #ffffff55;width:min(340px,100%);box-sizing:border-box}.r{display:flex;flex-wrap:wrap;gap:8px}small{color:#b9cbe0}</style>
+<main><h1>Player reports</h1><form class="r" id="f"><input id="k" type="password" autocomplete="off" aria-label="Review key" placeholder="Review key"><button>Open</button></form><p id="m" role="status"></p><div id="o"></div></main>
+<script>
+const $=i=>document.getElementById(i),W={name:'Offensive name',abuse:'Harassment, hate or threats',sexual:'Sexual or violent talk',spam:'Spam or scam'};let key='';
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e},when=t=>new Date(t).toLocaleString('en-US');
+async function go(b){$('m').textContent='Loading...';let q;try{q=await fetch('/review/data',{method:'POST',headers:{'content-type':'application/json','x-review-key':key},body:JSON.stringify(b||{})})}catch(e){$('m').textContent='No connection.';return}
+ if(!q.ok){$('m').textContent=q.status===401?'That key does not open this page.':q.status===429?'Too many tries. Wait ten minutes.':'Something went wrong. Try again.';return}
+ const d=await q.json(),O=$('o');$('f').hidden=true;$('m').textContent=d.open.length+' waiting. Player contact address: '+(d.contact||'not set')+'. Notices: '+(d.hook?'on':'not set')+'.';O.textContent='';
+ const btn=(t,b,c)=>{const e=el('button',t,c);e.onclick=()=>{for(const x of O.querySelectorAll('button'))x.disabled=true;go(b)};return e};
+ for(const r of d.open){const a=el('article');a.append(el('b',W[r.kind]||r.kind),el('div','Reported name: '+r.name+(r.now&&r.now!==r.name?' (now '+r.now+')':'')),el('small',when(r.at)+'. Reports about this player: '+r.n+(r.known?'':'. Sent without a career')));for(const s of r.said)a.append(el('blockquote',s.m));if(!r.said.length&&r.kind!=='name')a.append(el('small','No chat lines reached the reporter in the last 15 minutes.'));
+  const R=el('div',null,'r');R.append(btn('Replace name',{act:'name',id:r.id}),btn('Turn chat off',{act:'chat',id:r.id}),btn('Close, no action',{act:'close',id:r.id},'q'));a.append(R);O.append(a)}
+ if(d.held.length){O.append(el('h2','Limits in force'));for(const h of d.held){const a=el('article');a.append(el('div',(h.now||'Unknown')+', '+h.pid+': '+[h.name?'name replaced':'',h.chat?'chat off':''].filter(Boolean).join(', ')));const R=el('div',null,'r');if(h.name)R.append(btn('Allow a name again',{act:'nameok',pid:h.pid},'q'));if(h.chat)R.append(btn('Turn chat on',{act:'chatok',pid:h.pid},'q'));a.append(R);O.append(a)}}
+ if(d.past.length){O.append(el('h2','Settled'));for(const r of d.past)O.append(el('small',when(r.done)+': '+r.name+', '+(W[r.kind]||r.kind)+'. '+r.did+'.'))}for(const x of O.querySelectorAll('small'))x.style.display='block'}
+$('f').onsubmit=e=>{e.preventDefault();key=$('k').value.trim();$('k').value='';go()};
+</`+`script></html>`;
 const spotOf = (s: any) => ({ x: Number(s.x) || 0, l: Number(s.l) || 0, v: typeof s.v === "number" ? s.v : null });
 setInterval(() => { const n = Date.now(); for (const [k, t] of quiet) if (n > t) quiet.delete(k); for (const [k, m] of muters) if (m.every(q => n - q[1] > 36e5)) muters.delete(k); }, 6e5);
 function command(ws: any, j: any) {
   const d = ws.data, r = d.room, { rd, T } = clock(), now = Date.now();
   if (j.q === "hello") {
     if (d.pid || typeof j.key !== "string" || !KEY.test(j.key)) return;
-    const kh = sha("key:" + j.key), id = sha("id:" + j.key).slice(0, 12), name = S.cleanName(j.n), c = S.clamp(Math.round(Number(j.c) || 0), 0, 5);
+    const kh = sha("key:" + j.key), id = sha("id:" + j.key).slice(0, 12), held = hold(id), name = held.name ? "Angler" : S.cleanName(j.n), c = S.clamp(Math.round(Number(j.c) || 0), 0, 5);
     if (!Q.byKey.get(kh)) { if (!allow("new:" + d.ip, 200, 36e5)) return; Q.add.run(id, kh, name, c, now, now); } else Q.seen.run(name, c, now, id);
-    d.pid = id; d.name = name; d.s.pid = id; (d.c ??= {}).pid = id; return sendMe(ws);
+    d.pid = id; d.noName = !!held.name; d.name = name; d.s.pid = id; (d.c ??= {}).pid = id; return sendMe(ws);
   }
   if (!d.pid) return;
   if (j.q === "chat") {
     const no = (why: string) => put(ws, JSON.stringify({ t: "nosay", why })), c = S.cleanChat(j.m); if (c.why) return no(c.why);
+    if (hold(d.pid).chat) return no("off");
     if (now < (quiet.get(d.pid) || 0)) return no("quiet");
     if (!allow("say:" + d.pid, 5, 12000) || !allow("sayip:" + d.ip, 40, 12000) || c.m === d.lastSay && now - d.lastAt < 15000) return no("fast");
-    const to = "x" in d.s ? [...r.ps.values()].filter((w: any) => w !== ws && w.data.pid && "x" in w.data.s && S.near2(spotOf(d.s), spotOf(w.data.s))) : [];
+    const to = "x" in d.s ? [...r.ps.values()].filter((w: any) => w !== ws && w.data.pid && "x" in w.data.s && S.near2(spotOf(d.s), spotOf(w.data.s)) && !R.apart.get(d.pid, w.data.pid)) : [];
     if (!to.length) return no("alone");
-    d.lastSay = c.m; d.lastAt = now; const t = JSON.stringify({ t: "chat", id: d.id, pid: d.pid, n: d.name, m: c.m }); for (const w of to) put(w, t); return put(ws, JSON.stringify({ t: "said", m: c.m }));
+    d.lastSay = c.m; d.lastAt = now; const t = JSON.stringify({ t: "chat", id: d.id, pid: d.pid, n: d.name, m: c.m }); for (const w of to) put(w, t); remember(d.pid, c.m, to.map((w: any) => w.data.pid)); return put(ws, JSON.stringify({ t: "said", m: c.m }));
   }
   if (j.q === "mute") {
     /* three different connections muting the same person within an hour turns that person's chat off for half an hour */
     if (typeof j.pid !== "string" || j.pid === d.pid || ![...r.ps.values()].some((w: any) => w.data.pid === j.pid)) return;
-    const m = (muters.get(j.pid) || []).filter(q => now - q[1] < 36e5 && q[0] !== d.ip); m.push([d.ip, now]); muters.set(j.pid, m); if (m.length >= 3) { quiet.set(j.pid, now + 18e5); muters.delete(j.pid); } return;
+    return hush(j.pid, d.ip);
   }
   if (j.q === "start") { const { is, list } = issue(d.pid, r.lake, rd); resOf(r, rd); const g = legend(r.lake, rd); if (g && g.out && !g.got && !is.leg) { is.leg = true; list.push(give(is, legFish(r.lake, g))); }
     return put(ws, JSON.stringify({ t: "fish", rd, sid: is.sid, f: list.filter(q => { const f = is.f.get(q[0]); return !f.ref || !f.ref.got; }), big: r.big })); }
@@ -308,7 +402,7 @@ Bun.serve({
       const x0 = d.s.x, l0 = d.s.l;
       for (const k of Object.keys(j)) {
         if (!KEYS.has(k)) continue; let v = j[k];
-        if (k === "n") { v = S.cleanName(v); d.name = v; }
+        if (k === "n") { v = d.noName ? "Angler" : S.cleanName(v); d.name = v; }
         if (k === "x" || k === "l") { v = Number(v); if (!Number.isFinite(v)) continue; }
         if (k === "pt") { const is = d.pid && issues.get(d.pid); v = is ? Math.max(0, Math.min(Math.round(Number(v) || 0), Math.round(4.2 * is.v + 500 + (n - is.start) / 400))) : 0;
           if (is) { const { rd } = clock(), q = d.room.rd === rd && !d.room.done && d.room.res.get(d.pid); if (q && v !== q.pt) { q.pt = v; q.ptAt = n; } } }
@@ -335,9 +429,11 @@ async function route(q: Request, srv: any): Promise<any> {
       if (total >= MAXP) return new Response("", { status: 503 });
       return srv.upgrade(q, { data: { lake, ip: ipOf(q), gate: S.fits(u.searchParams.get("p"), MIN, MAX), legacy: !u.searchParams.has("p") } } as any) ? undefined : new Response("", { status: 400 });
     }
+    if ((p === "/api/report" || p === "/api/blocks") && q.method === "POST") return safety(p, q);
+    if (p === "/review" || p === "/review/data") return review(p, q);
     if (p === "/api/run") return json({ run: RUN });
     if (p === "/health") return new Response("ok");
-    if (p === "/api/lakes") { const c = Array(LAKES).fill(0); for (const r of rooms) c[r.lake] += r.ps.size; return json({ now: Date.now() + SHIFT, min: MIN, max: MAX, lakes: c, saved: !temp, cards: !!cards, share: shareBase, ...winners() }); }
+    if (p === "/api/lakes") { const c = Array(LAKES).fill(0); for (const r of rooms) c[r.lake] += r.ps.size; return json({ now: Date.now() + SHIFT, min: MIN, max: MAX, lakes: c, saved: !temp, cards: !!cards, share: shareBase, contact: CONTACT, ...winners() }); }
     const rm = /^\/api\/records\/([0-4])$/.exec(p);
     if (rm) return allow("rec:" + ipOf(q), 90, 60000) ? json(board(Number(rm[1]))) : json({ error: "slow down" }, 429);
     if (p === "/api/me" && q.method === "POST") {
