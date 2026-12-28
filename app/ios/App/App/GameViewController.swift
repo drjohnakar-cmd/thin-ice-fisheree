@@ -7,6 +7,10 @@ class GameViewController: CAPBridgeViewController {
     /// The thumb controls sit right above the home bar, so the first swipe there belongs to the game.
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .bottom }
 
+    override func capacitorDidLoad() {
+        bridge?.registerPluginInstance(CareerVault())
+    }
+
     #if DEBUG
     /// Test builds only: tools/check-sim.sh passes a script to run once the page is ready and reads the answer from Documents/check.json.
     private var checked = false

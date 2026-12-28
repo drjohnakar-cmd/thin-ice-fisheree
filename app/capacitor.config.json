@@ -2,6 +2,7 @@
   "appId": "com.thinicefisheree.app",
   "appName": "Thin Ice Fisheree",
   "webDir": "www",
+  "loggingBehavior": "none",
   "backgroundColor": "#0b1a2e",
   "ios": { "contentInset": "never", "scrollEnabled": false, "allowsLinkPreview": false }
 }

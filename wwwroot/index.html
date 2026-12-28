@@ -243,7 +243,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <summary>Move or restore your career</summary>
     <div>
     <p>Your career is saved to this device, with no sign-up. To open it on another phone or computer, or get it back after clearing your browser, use your career key. Anyone who has the key can play as you, so keep it private.</p>
-    <div class="row"><button class="alt" id="kshow">Show my key</button><button class="alt" id="kcopy" hidden>Copy</button><b id="kval" style="font-size:19px;user-select:text;-webkit-user-select:text"></b></div>
+    <button class="alt" id="knew" hidden style="justify-self:start">Start a new career</button>
+    <div class="row" id="kown"><button class="alt" id="kshow">Show my key</button><button class="alt" id="kcopy" hidden>Copy</button><b id="kval" style="font-size:19px;user-select:text;-webkit-user-select:text"></b></div>
     <p>Have a key from another device? Entering it here replaces the career on this device, so save this one's key first.</p>
     <div class="row"><input id="kin" autocomplete="off" spellcheck="false" aria-label="Career key" placeholder="XXXXX-XXXXX-XXXXX-XXXXX"><button class="alt" id="kuse">Open career</button></div>
     <p id="kmsg"></p>
@@ -1550,6 +1551,7 @@ async function headOut(now1){
 async function headOut2(now1){
  if(!online){build(sv.lv);lastHint='';show('play');document.activeElement?.blur?.();return}
  $('bgo').disabled=true;if(!$('bgo').textContent.startsWith('Next'))$('bgo').textContent='Walking out...';
+ if(APP){try{await keyOpen()}catch(e){if(online){title();openProf()}return}if(NET.gate||!online)return}
  try{if(!NET.up||NET.at!==lakeI){if(NET.at!=null&&NET.at!==lakeI)NET.leave();await NET.join(lakeI);NET.at=lakeI}
   const q=now()/1000,rd=Math.floor(q/(DAY+GAP)),t=q-rd*(DAY+GAP);if(t>DAY-(now1===1?4:45)){if(st!=='brief')show('brief');$('bgo').textContent=`Next round in ${mmss(Math.ceil(DAY+GAP-t))}`;$('bnow').hidden=t>DAY-12;$('bnow').textContent=`Play the last ${mmss(DAY-t)}`;const B=++waitN;setTimeout(()=>{if(st==='brief'&&online&&B===waitN)headOut()},400);return}$('bnow').hidden=true;waitN++;
   round=rd;sent={};NET.big=NET.end=null;NET.pend.clear();if(NET.kind==='ws'){NET.fish=null;NET.cmd({q:'start',rd});for(let i=0;i<50&&!NET.fish&&online&&!NET.gate;i++)await new Promise(q=>setTimeout(q,100));if(!NET.fish)throw new Error('no fish')}
@@ -1580,7 +1582,23 @@ $('bmute').onclick=()=>{snd=(snd+1)%3;try{localStorage.setItem('thin-ice-snd',sn
 /* ---------- career: kept by the server, opened with a random key saved on this device ---------- */
 const B32='0123456789ABCDEFGHJKMNPQRSTVWXYZ',KK='thin-ice-career';
 let keyMem='';
-function careerKey(){let k=keyMem;try{k=k||localStorage.getItem(KK)||''}catch(e){}if(!/^[0-9A-HJKMNP-TV-Z]{20}$/.test(k)){k=[...crypto.getRandomValues(new Uint8Array(20))].map(b=>B32[b&31]).join('');try{localStorage.setItem(KK,k)}catch(e){}}return keyMem=k}
+const copyText=async t=>navigator.clipboard.writeText(t);
+const goodKey=k=>/^[0-9A-HJKMNP-TV-Z]{20}$/.test(k),newKey=()=>[...crypto.getRandomValues(new Uint8Array(20))].map(b=>B32[b&31]).join('');
+/* In the iPhone app the key lives in the Keychain and nowhere else. Only an empty Keychain on a phone that never had a career starts a new one.
+   closed: it could not be read or written now; missing: this phone had a career and its key is gone; damaged: what is there is not a key.
+   In all three online play waits, and nothing is replaced until the player enters a key or asks for a new career. */
+const vault=async(m,o)=>{const C=window.Capacitor;let q;try{q=await C.nativePromise('CareerVault',m,o||{})}catch(e){}if(!q||!/^(found|empty|stored)$/.test(q.state))throw new Error('closed');return q};
+const HAD='thin-ice-had';let keyJob=null;
+async function keyStore(k){if((await vault('store',{key:k})).state!=='stored')throw new Error('closed');keyMem=k;try{localStorage.setItem(HAD,'1')}catch(e){}}
+function keyOpen(){if(!APP||keyMem)return Promise.resolve(careerKey());return keyJob=keyJob||(async()=>{const q=await vault('read');
+ if(q.state==='found'){if(!goodKey(q.key))throw new Error('damaged');keyMem=q.key;try{localStorage.setItem(HAD,'1')}catch(e){}return keyMem}
+ let old,had;try{old=localStorage.getItem(KK)||'';had=localStorage.getItem(HAD)}catch(e){throw new Error('closed')}
+ if(!goodKey(old)&&had)throw new Error('missing');
+ await keyStore(goodKey(old)?old:newKey());try{localStorage.removeItem(KK)}catch(e){}return keyMem})().finally(()=>{keyJob=null})}
+const KEYBAD={closed:'This iPhone could not open your saved career just now. Nothing was changed or replaced. Unlock the phone and try again. The solo season still works.',
+ missing:'This iPhone had a career, but its key is no longer here. Enter your career key below to get it back, or start a new career.',
+ damaged:'The career key saved on this iPhone cannot be read. Enter your career key below to get your career back, or start a new one.'};
+function careerKey(){if(APP)return keyMem;let k=keyMem;try{k=k||localStorage.getItem(KK)||''}catch(e){}if(!goodKey(k)){k=newKey();try{localStorage.setItem(KK,k)}catch(e){}}return keyMem=k}
 const pretty=k=>k.match(/.{5}/g).join('-');
 function careerMsg(m){
  if(m.t==='me'){const was=NET.me;NET.me=m;if(was&&levelOf(m.xp)>levelOf(was.xp)){const n=levelOf(m.xp);toast(titleOf(n)!==titleOf(n-1)?`Level ${n}. You are now ${/^[AEIOU]/.test(titleOf(n))?'an':'a'} ${titleOf(n)}!`:`Level ${n}!`);S.lead()}return 1}
@@ -1610,12 +1628,13 @@ let cardNow=null;
 function openCard(id,m){if(!id||!NET.cards)return;const u=(NET.share||BASE)+'/c/'+id,pic=BASE+'/c/'+id+'.png';cardNow={id,u,m,pic};$('cardv').hidden=false;$('cmsg').textContent='Drawing your card...';const im=$('cimg');im.onload=()=>{$('cmsg').textContent=''};im.onerror=()=>{$('cmsg').textContent='The card could not be drawn. Try again in a moment.'};im.src=pic;
  const t=m&&m.s?`I landed ${SP[m.s].leg!=null?SP[m.s].n:'a '+m.w.toFixed(1)+' lb '+spoken(m.s,m.v)} in Thin Ice Fisheree`:'My catch in Thin Ice Fisheree';cardNow.t=t;$('cpost').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(t)+'&url='+encodeURIComponent(u);$('csave').href=pic;$('csave').download='thin-ice-catch-'+id+'.png';$('cshare').hidden=!navigator.share;clearK()}
 $('cshare').onclick=async()=>{const c=cardNow;try{let f=null;try{f=new File([await(await fetch(c.pic)).blob()],'thin-ice-catch.png',{type:'image/png'})}catch(e){}if(f&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],text:c.t+' '+c.u});else await navigator.share({text:c.t,url:c.u})}catch(e){if(e.name!=='AbortError')$('cmsg').textContent='Sharing did not open here. Use Copy link instead.'}};
-$('clink').onclick=()=>navigator.clipboard.writeText(cardNow.u).then(()=>{$('cmsg').textContent='Link copied. The card shows up when you paste it in a post.'},()=>{$('cmsg').textContent=cardNow.u});
+$('clink').onclick=()=>copyText(cardNow.u).then(()=>{$('cmsg').textContent='Link copied. The card shows up when you paste it in a post.'},()=>{$('cmsg').textContent=cardNow.u});
 $('cclose').onclick=()=>{$('cardv').hidden=true};
 const LIVE='https://thin-ice-fisheree-production.up.railway.app/';
 async function openProf(id){
- const own=!id||(NET.me&&NET.me.id===id);$('prof').hidden=false;$('prof').scrollTop=0;$('pbody').hidden=true;$('pkey').hidden=true;$('pkey').open=false;$('pname').textContent=own?nick:'Angler';$('pmsg').textContent='Opening career...';clearK();
+ const own=!id||(NET.me&&NET.me.id===id);$('prof').hidden=false;$('prof').scrollTop=0;$('pbody').hidden=true;$('pkey').hidden=true;$('pkey').open=false;$('pname').textContent=own?nick:'Angler';$('pmsg').textContent='Opening career...';$('knew').hidden=true;$('kown').hidden=false;kAsk();clearK();
  if(NET.kind!=='ws'){showProf(noCareer(),true,'Careers are kept on the online game: ');const a=document.createElement('a');a.href=LIVE;a.target='_blank';a.rel='noopener';a.style.color='#ffcf9e';a.textContent=LIVE.slice(8,-1);$('pmsg').append(a);return}
+ if(own&&APP)try{await keyOpen()}catch(e){const w=KEYBAD[e.message]?e.message:'closed';$('pmsg').textContent=KEYBAD[w];if(w!=='closed'){$('kown').hidden=true;$('knew').hidden=false;$('pkey').hidden=false;$('pkey').open=true}return}
  try{const q=own?await fetch(BASE+'/api/me',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key:careerKey()})}):await fetch(BASE+'/api/player/'+id);
   if(own)$('pkey').hidden=false;if(q.status===404){if(own)showProf(noCareer(),true,'Everything here is waiting for you. Your first online fish starts your career.');else $('pmsg').textContent='No career yet.';return}if(!q.ok)throw 0;showProf(await q.json(),own)}
  catch(e){$('pmsg').textContent='Could not open this career. Try again in a moment.'}}
@@ -1682,10 +1701,20 @@ $('bcar').onclick=$('bcar2').onclick=()=>{if(st==='title')nickIn();openProf()};
 $('pclose').onclick=()=>{$('prof').hidden=true;$('kval').textContent='';$('kcopy').hidden=true;$('kin').value='';$('kmsg').textContent=''};
 $('board').addEventListener('click',e=>{const p=e.target.closest('p');if(p&&p.dataset.pid)openProf(p.dataset.pid)});
 $('kshow').onclick=()=>{$('kval').textContent=pretty(careerKey());$('kcopy').hidden=false};
-$('kcopy').onclick=()=>{navigator.clipboard.writeText(pretty(careerKey())).then(()=>{$('kmsg').textContent='Copied. Keep it somewhere safe.'},()=>{$('kmsg').textContent='Select the key and copy it by hand.'})};
-$('kuse').onclick=async()=>{const k=$('kin').value.toUpperCase().replace(/O/g,'0').replace(/[IL]/g,'1').replace(/[^0-9A-Z]/g,'');if(!/^[0-9A-HJKMNP-TV-Z]{20}$/.test(k)){$('kmsg').textContent='That is not a full career key. It has 20 letters and numbers.';return}
+$('kcopy').onclick=()=>{copyText(pretty(careerKey())).then(()=>{$('kmsg').textContent='Copied. Keep it somewhere safe.'},()=>{$('kmsg').textContent='Select the key and copy it by hand.'})};
+/* the app asks once more before a key replaces a career that has been played */
+let kWant='',kOld=false;function kAsk(){kWant='';$('kuse').textContent='Open career'}$('kin').addEventListener('input',kAsk);
+async function kMay(k){kOld=false;let now='';try{now=(await vault('read')).key||keyMem}catch(e){$('kmsg').textContent=KEYBAD.closed;return false}if(!goodKey(now))return true;
+ if(now===k&&keyMem===k){$('kmsg').textContent='This career is already on this iPhone.';return false}
+ kOld=now!==k;if(kOld)try{const q=await fetch(BASE+'/api/me',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key:now})});if(q.status===404)kOld=false}catch(e){}return true}
+$('knew').onclick=async()=>{try{if(!goodKey((await vault('read')).key))await keyStore(newKey())}catch(e){$('pmsg').textContent=KEYBAD.closed;return}NET.me=null;openProf()};
+$('kuse').onclick=async()=>{const k=$('kin').value.toUpperCase().replace(/O/g,'0').replace(/[IL]/g,'1').replace(/[^0-9A-Z]/g,'');if(!goodKey(k)){$('kmsg').textContent='That is not a full career key. It has 20 letters and numbers.';return}
  if(st==='play'){$('kmsg').textContent='Finish or quit the current day first.';return}
- $('kmsg').textContent='Checking...';try{const q=await fetch(BASE+'/api/me',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key:k})});if(q.status===404){$('kmsg').textContent='No career found for that key.';return}if(!q.ok)throw 0;const p=await q.json();keyMem=k;try{localStorage.setItem(KK,k)}catch(e){}NET.me=null;if(NET.leave){NET.leave();NET.at=null}nick=cleanName(p.name);mc=Math.round(num(p.color,0,5));$('nick').value=nick;nickIn();try{localStorage.setItem('thin-ice-col',mc)}catch(e){}swatch();$('kin').value='';$('kval').textContent='';$('kcopy').hidden=true;$('pname').textContent=nick;showProf(p,true);$('kmsg').textContent='Welcome back. This career is now on this device.'}catch(e){$('kmsg').textContent='Could not check the key. Try again in a moment.'}};
+ if(APP&&!await kMay(k))return;
+ $('kmsg').textContent='Checking...';try{const q=await fetch(BASE+'/api/me',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key:k})});if(q.status===404){$('kmsg').textContent='No career found for that key.';return}if(!q.ok)throw 0;const p=await q.json();
+ if(APP){if(kOld&&kWant!==k){kWant=k;$('kuse').textContent='Replace career';$('kmsg').textContent=`Key found: ${cleanName(p.name)}, level ${levelOf(p.xp)}. Opening it replaces the career on this iPhone. Save this one's key first, then press Replace career.`;return}
+  try{await keyStore(k)}catch(e){$('kmsg').textContent='This iPhone could not save the key, so the career here stays open. Try again in a moment.';return}kAsk()}
+ else{keyMem=k;try{localStorage.setItem(KK,k)}catch(e){}}NET.me=null;if(NET.leave){NET.leave();NET.at=null}nick=cleanName(p.name);mc=Math.round(num(p.color,0,5));$('nick').value=nick;nickIn();try{localStorage.setItem('thin-ice-col',mc)}catch(e){}swatch();$('kin').value='';$('kval').textContent='';$('kcopy').hidden=true;$('pname').textContent=nick;$('knew').hidden=true;$('kown').hidden=false;showProf(p,true);$('kmsg').textContent='Welcome back. This career is now on this device.'}catch(e){$('kmsg').textContent='Could not check the key. Try again in a moment.'}};
 addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('cardv').hidden){$('cardv').hidden=true;e.stopImmediatePropagation();return}if(e.code==='Escape'&&!$('prof').hidden){$('pclose').click();e.stopImmediatePropagation()}},true);
 
 /* ---------- loop ---------- */

@@ -22,8 +22,24 @@ Results: `check/report.md` and the pictures beside it. The script uses its own s
 
 To open it in Xcode: `npm run sync`, then `ios/App/App.xcodeproj`.
 
+## The career key
+
+It is kept in the iPhone's Keychain (`CareerVault.swift`) and nowhere else in the app; the web version still uses the browser's storage. The names in that file must never change.
+
+| Situation | What happens |
+| -- | -- |
+| Keychain empty, first start | One new career, played only after the key was saved and read back |
+| Key left in page storage by an early test build | Moved to the Keychain; the old copy goes only after that worked |
+| Keychain cannot be read or written | Online play waits and says so. Nothing is created or replaced. Trying again is enough |
+| Key gone or damaged on a phone that had a career | Asks for the career key. A new career only when the player presses Start a new career |
+| Another key entered | Checked with the server, then asks once more if the career here has been played |
+| App deleted and installed again | iOS normally keeps Keychain items, so the career returns |
+
+Tests: `node tests/career-vault.cjs` with a stand-in Keychain, `tools/check-sim.mjs staging` with the real one.
+
 ## Rules
 
 - There is no default server. `THIN_ICE_SERVER` must be given, so a test build cannot reach the live game by accident.
 - The script hook in `GameViewController.swift` exists in Debug builds only.
-- Not done yet: career key in the Keychain, share sheet, haptics, background handling, device signing.
+- Capacitor logging is off, because it would print the career key.
+- Not done yet: share sheet, haptics, background handling, device signing.

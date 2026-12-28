@@ -12,22 +12,22 @@ const app = join(dirname(fileURLToPath(import.meta.url)), ".."), root = join(app
 const staging = process.argv.includes("staging"), BUN = ["-y", "bun@1.4.5"], wait = ms => new Promise(r => setTimeout(r, ms));
 const get = (cmd, args, o = {}) => execFileSync(cmd, args, { cwd: app, encoding: "utf8", maxBuffer: 1e8, stdio: ["ignore", "pipe", "pipe"], ...o }).trim();
 const sim = (...a) => get("xcrun", ["simctl", ...a]);
-const rows = [], shots = []; let server = null, data = null, device, facts = {};
+const rows = [], shots = []; let online = {}, server = null, data = null, device, facts = {};
 const row = (what, pass, seen = "") => { rows.push([what, pass, seen]); console.log(pass ? "PASS" : "FAIL", what, seen); };
 rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
 
 function report(problem = "") {
   const f = Object.entries(facts).map(([k, v]) => `| ${k} | ${v} |`).join("\n"), good = rows.filter(r => r[1]).length;
-  writeFileSync(join(out, "report.md"), `# Native simulator check\n\n${problem ? `**STOPPED:** ${problem}\n\n` : ""}${good} of ${rows.length} checks passed${staging ? ", solo and local test server" : ", solo build only"}.\n\n| Build | |\n| -- | -- |\n${f}\n\n| Check | Result | Seen |\n| -- | -- | -- |\n${rows.map(r => `| ${r[0]} | ${r[1] ? "PASS" : "FAIL"} | ${String(r[2]).replace(/\|/g, "/")} |`).join("\n")}\n\nPictures: ${shots.join(", ") || "none"}\n\nNot covered: a physical iPhone, signing for a device, sound, haptics, and the live server.\n`);
+  writeFileSync(join(out, "report.md"), `# Native simulator check\n\n${problem ? `**STOPPED:** ${problem}\n\n` : ""}${good} of ${rows.length} checks passed${staging ? ", solo and local test server" : ", solo build only"}.\n\n| Build | |\n| -- | -- |\n${f}\n\n| Check | Result | Seen |\n| -- | -- | -- |\n${rows.map(r => `| ${r[0]} | ${r[1] ? "PASS" : "FAIL"} | ${String(r[2]).replace(/\|/g, "/")} |`).join("\n")}\n\nPictures: ${shots.join(", ") || "none"}\n\nNot covered: a physical iPhone, a locked phone after a restart, signing for a device, sound, haptics, and the live server.\n`);
   console.log("\nReport: app/check/report.md");
 }
-function build(address) {
+function build(address, number = "1") {
   console.log(`\nBuilding, online play: ${address || "off"}`);
   get("node", ["tools/build-www.mjs"], { env: { ...process.env, THIN_ICE_SERVER: address, THIN_ICE_STORE: "" } });
   get("npx", ["cap", "sync", "ios"]);
-  const log = join(out, address ? "build-staging.log" : "build-solo.log"), fd = openSync(log, "w");
+  const log = join(out, (address ? "build-staging" : "build-solo") + (number === "1" ? "" : "-" + number) + ".log"), fd = openSync(log, "w");
   try {
-    execFileSync("xcodebuild", ["-project", "ios/App/App.xcodeproj", "-scheme", "App", "-configuration", "Debug", "-destination", `platform=iOS Simulator,id=${device}`, "-derivedDataPath", "build", "build"], { cwd: app, stdio: ["ignore", fd, fd] });
+    execFileSync("xcodebuild", ["-project", "ios/App/App.xcodeproj", "-scheme", "App", "-configuration", "Debug", "-destination", `platform=iOS Simulator,id=${device}`, "-derivedDataPath", "build", `CURRENT_PROJECT_VERSION=${number}`, "build"], { cwd: app, stdio: ["ignore", fd, fd] });
   } catch {
     throw Error(`xcodebuild failed. See check/${log.split("/").pop()}:\n` + readFileSync(log, "utf8").split("\n").filter(l => /error:/.test(l)).slice(0, 12).join("\n"));
   }
@@ -38,11 +38,12 @@ function build(address) {
   return true;
 }
 // one cold start: runs a script in the page once it is ready, takes a picture, returns the answer
-async function start(name, script) {
+async function start(name, script, fail = "") {
   try { sim("terminate", device, ID); } catch {}
   const file = join(sim("get_app_container", device, ID, "data"), "Documents/check.json");
   rmSync(file, { force: true });
   const probe = `const nap=ms=>new Promise(r=>setTimeout(r,ms)),till=async(f,ms)=>{for(let i=0;i<ms/100;i++){if(f())return true;await nap(100)}return false};
+    const MARK=k=>{let h=2166136261;for(const c of k)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return k?h.toString(16):'none'}; // tells keys apart without showing one
     const extra=await(async()=>{${script}})()||{};await document.fonts.ready;const s=getComputedStyle(document.getElementById('title'));
     return {...extra,screen:game.s.st,page:location.href,nick:document.getElementById('nick').value,note:document.getElementById('net').textContent,rev:window.THIN_ICE_APP.rev,
       fonts:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family.replace(/["']/g,'')+' '+f.weight).sort().join(', '),
@@ -50,7 +51,7 @@ async function start(name, script) {
       safe:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth].join(' '),size:innerWidth+'x'+innerHeight}`;
   sim("launch", device, ID); // a plain launch first, to know that it opens without the test hook
   await wait(1500); sim("terminate", device, ID); rmSync(file, { force: true });
-  get("xcrun", ["simctl", "launch", device, ID], { env: { ...process.env, SIMCTL_CHILD_THIN_ICE_CHECK: probe } });
+  get("xcrun", ["simctl", "launch", device, ID], { env: { ...process.env, SIMCTL_CHILD_THIN_ICE_CHECK: probe, SIMCTL_CHILD_THIN_ICE_VAULT_FAIL: fail } });
   let answer = { error: "the app gave no answer within 60 seconds" };
   for (let i = 0; i < 120; i++) { await wait(500); if (existsSync(file)) { answer = JSON.parse(readFileSync(file, "utf8")); break; } }
   await wait(700); sim("io", device, "screenshot", join(out, name + ".png")); shots.push(name + ".png");
@@ -97,14 +98,40 @@ try {
     a = await start("4-lake-picker", "await till(()=>!bon.disabled,15000);bon.click()");
     row("HTTP from the app reaches the test server", !/No game server/.test(a.note || "") && a.screen === "lobby", `${a.screen}: ${a.note}`);
     row("Only the test server was contacted", (a.outside || "").split(" ").every(u => u.startsWith(`http://localhost:${PORT}/`)), a.outside);
-    a = await start("5-online-travel", "await till(()=>!bon.disabled,15000);bon.click();document.querySelectorAll('#lakes button')[0].click();bgo.click();const ok=await till(()=>game.s.st==='play'&&game.NET.up,20000);await nap(1500);return {ok,career:!!game.NET.me}");
+    a = await start("5-online-travel", "await till(()=>!bon.disabled,15000);bon.click();document.querySelectorAll('#lakes button')[0].click();bgo.click();const ok=await till(()=>game.s.st==='play'&&game.NET.up,20000);await nap(1500);return {ok,career:!!game.NET.me,mark:MARK(game.careerKey()),loose:!!localStorage.getItem('thin-ice-career')}"); online = a;
     row("WebSocket from the app joins a lake and plays", a.ok === true && a.screen === "play", `${a.screen}, career received: ${a.career}`);
+    await careers();
   }
   report();
 } catch (e) { row("Finished", false, e.message.split("\n")[0]); console.error("\n" + e.message + (e.stderr ? "\n" + e.stderr : "")); report(e.message); }
 finally {
   if (server) try { process.kill(-server.pid); } catch {}
   if (data) rmSync(data, { recursive: true, force: true });
+}
+// the career key in the real Keychain. Both careers live only on the throwaway server; keys are compared by a short mark and never written down
+async function careers() {
+  const own = "await till(()=>!bon.disabled,15000);bcar.click();await till(()=>!/^Opening/.test(pmsg.textContent),8000);await nap(300);", said = "return {mark:MARK(game.careerKey()),msg:pmsg.textContent,k:kmsg.textContent,offer:!knew.hidden&&!pkey.hidden}";
+  const type = k => `kin.value=${JSON.stringify(k)};kin.dispatchEvent(new Event('input'));kuse.click();await nap(1500);`;
+  row("The key is in the Keychain, not in page storage", online.mark !== "none" && online.loose === false, online.loose ? "found in page storage" : "page storage has no key");
+  const first = online.mark; let a = await start("6-career", own + said);
+  row("Cold relaunch opens the same career", a.mark === first, a.error || a.msg);
+  build(`http://localhost:${PORT}`, "2"); a = await start("7-after-update", own + said);
+  row("Installing build 2 over it keeps the career", a.mark === first, `${facts["Version and build"]}`);
+  a = await start("8-keychain-closed", "await till(()=>!bon.disabled,15000);bon.click();document.querySelectorAll('#lakes button')[0].click();bgo.click();await nap(1500);" + said, "read");
+  row("Keychain cannot be read: online waits, no new career offered or made", a.mark === "none" && /could not open your saved career/.test(a.msg || "") && !a.offer && a.screen === "title", a.msg || a.error);
+  a = await start("9-wrong-key", own + type("0".repeat(20)) + said);
+  row("Unknown key refused, career unchanged", a.mark === first && /No career found/.test(a.k || ""), a.k || a.error);
+  const other = Array.from({ length: 20 }, () => "0123456789ABCDEFGHJKMNPQRSTVWXYZ"[Math.floor(Math.random() * 32)]).join("");
+  await new Promise((ok, no) => { const w = new WebSocket(`ws://localhost:${PORT}/ws?lake=1&p=1`, { headers: { origin: "capacitor://localhost" } }); w.onerror = () => no(Error("could not make a second test career")); w.onmessage = m => { const j = JSON.parse(m.data); if (j.t === "hi") w.send(JSON.stringify({ q: "hello", key: other, n: "Second", c: 2 })); else if (j.t === "me") { w.close(); ok(); } }; setTimeout(() => no(Error("no answer for the second test career")), 8000); });
+  a = await start("10-import-not-saved", own + type(other) + "kuse.click();await nap(1500);" + said, "store");
+  row("Import that cannot be saved leaves the career open", a.mark === first && /could not save the key/.test(a.k || ""), a.k || a.error);
+  a = await start("11-import-asks", own + type(other) + "return {mark:MARK(game.careerKey()),k:kmsg.textContent.replace(/career key.*/,''),use:kuse.textContent}");
+  row("A good key asks before it replaces a career", a.mark === first && a.use === "Replace career", a.k || a.error);
+  a = await start("12-import", own + type(other) + "kuse.click();await nap(1500);" + said); const second = a.mark;
+  row("Second press opens the other career", second !== first && second !== "none" && /Welcome back/.test(a.k || ""), a.k || a.error);
+  a = await start("13-import-relaunch", own + said); row("Cold relaunch keeps the imported career", a.mark === second, a.error || a.msg);
+  sim("uninstall", device, ID); sim("install", device, join(app, "build/Build/Products/Debug-iphonesimulator/App.app")); a = await start("14-reinstalled", own + said);
+  row("App deleted and installed again: the Keychain still has the career", a.mark === second, a.error || a.msg);
 }
 function SHIFT_NOW() { return String(((2000 - Date.now() % 330000) + 330000) % 330000); }
 process.exit(rows.every(r => r[1]) ? 0 : 1);
