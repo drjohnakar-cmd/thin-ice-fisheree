@@ -64,6 +64,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media(max-height:480px){#reveal.leg canvas{height:110px}#reveal{top:50%}#reveal canvas{height:84px}}
 #bchat{pointer-events:auto;display:flex;align-items:center;gap:9px;background:#f4f8fa;color:#10223a;border-radius:10px;padding:6px 12px 6px 7px;font-size:15px;text-align:left;justify-self:start;max-width:100%}#bchat i{width:32px;height:32px;flex:none;border-radius:5px;background-size:32px 32px;image-rendering:pixelated}#bchat span{display:flex;align-items:center;gap:8px;min-width:0}#bchat b{overflow:hidden;text-overflow:ellipsis;line-height:1.2}#bchat kbd{font:700 13px/1 Barlow,sans-serif;background:#10223a;color:#fff;border-radius:4px;padding:3px 6px}#bchat.new{background:#ffcf6e}
 #chat{position:fixed;z-index:4;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);width:min(460px,calc(100% - 20px));background:#10223a;border:3px solid #ffcf9e;border-radius:12px;padding:12px 14px;display:grid;gap:10px;touch-action:manipulation}
+#rep{position:fixed;inset:0;z-index:8;background:#0b1a2ed9;display:grid;place-items:center;padding:14px;overflow:auto;touch-action:pan-y}#rep>div{width:min(440px,100%);background:#10223a;border:3px solid #ffcf9e;border-radius:12px;padding:14px 16px 18px;display:grid;gap:12px}#rep h3{font:400 23px/1.15 var(--slab);margin:0;overflow-wrap:anywhere}#rep p{font-weight:500}#repk{display:grid;gap:8px}#repk button{background:#1d3754;border-radius:8px;padding:11px 14px;text-align:left}#rep button:disabled{opacity:.55}#pbl{display:grid;gap:6px}#pbl p{display:flex;justify-content:space-between;align-items:center;gap:12px}#cha{display:grid;gap:10px;justify-items:start;font-weight:500;font-size:16px;line-height:1.4}
 #chat .top{display:flex;justify-content:space-between;align-items:center;gap:12px;line-height:1.3}#chat .top button{padding:8px 14px;font-size:15px}#chat .ln{display:flex;gap:8px}#chat .go{padding:8px 18px;font-size:17px;box-shadow:none}
 #chi{flex:1;font:600 17px Barlow,sans-serif;min-height:46px;border-radius:6px;border:2px solid #ffffff66;background:#0b1a2e;color:#fff;padding:6px 12px;user-select:text;-webkit-user-select:text;touch-action:auto}
 #chl{display:grid;gap:4px;max-height:min(170px,24vh);overflow:auto;touch-action:pan-y;font-weight:500;font-size:16px;line-height:1.35}#chl:empty{display:none}#chl p{display:flex;gap:10px;justify-content:space-between;align-items:center;overflow-wrap:anywhere}#chl b{color:#ffcf9e}#chl button{flex:none;white-space:nowrap;background:none;padding:0 6px;font-size:14px;text-decoration:underline;text-underline-offset:3px;touch-action:pan-y}
@@ -216,11 +217,18 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div id="cardv" hidden><div><img id="cimg" alt="Catch card"><p id="cmsg"></p><div class="row"><button class="go" id="cshare">Share</button><a class="alt btn" id="cpost" target="_blank" rel="noopener">Post on X</a><a class="alt btn" id="csave">Save picture</a><button class="alt" id="clink">Copy link</button><button class="alt" id="cclose">Close</button></div></div></div>
 <form id="chat" hidden autocomplete="off">
   <div class="top"><b id="chw"></b><button type="button" class="alt" id="chx">Close</button></div>
+  <div id="cha" hidden><p>Everyone here agrees to the same rules: be kind, and no hate, threats, sexual talk, spam or personal details. You can report or block anyone. A person reads the reports, and breaking the rules can turn your chat off.</p><button type="button" class="go" id="chy">I agree</button></div>
   <div id="chl"></div>
   <div class="ln"><input id="chi" maxlength="80" enterkeyhint="send" autocomplete="off" aria-label="Message to anglers near you" placeholder="Say something"><button class="go" id="chs">Send</button></div>
   <div id="chq"></div>
   <p id="chm"></p>
 </form>
+<div id="rep" hidden role="dialog" aria-modal="true" aria-labelledby="repn"><div>
+  <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3 id="repn"></h3><button class="alt" id="repx">Close</button></div>
+  <p id="repm"></p>
+  <div id="repk"></div>
+  <button class="alt" id="repb"></button>
+</div></div>
 <div id="recs" hidden><div>
   <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2 id="rcn"></h2><button class="alt" id="rcx">Close</button></div>
   <p id="rcm" style="font-weight:500;max-width:62ch"></p>
@@ -230,6 +238,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div id="prof" hidden><div>
   <div class="row" style="justify-content:space-between"><h2 id="pname"></h2><button class="alt" id="pclose">Close</button></div>
   <p id="pmsg" style="font-weight:500;max-width:60ch"></p>
+  <div class="row" id="pact" hidden><button class="alt" id="prep">Report or block</button></div>
   <div id="pbody" hidden>
     <div class="hero"><canvas id="pc"></canvas><div><p class="big" id="ptitle"></p><p id="plevel"></p><div class="xp"><i id="pxp"></i></div><p id="pnext" style="font-weight:500;font-size:15px"></p></div></div>
     <div class="nums" id="pnums" style="margin-top:22px"></div>
@@ -239,6 +248,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <div style="margin-top:28px"><h3 id="pbk"></h3><div class="book" id="pbook"></div></div>
     <div style="margin-top:28px"><h3>Odd things from the lake</h3><div class="book" id="pjunk"></div></div>
   </div>
+  <details class="key" id="pblk" hidden><summary>Blocked anglers</summary><div><p>You do not see each other's chat, and their name is hidden from you.</p><div id="pbl"></div></div></details>
   <details class="key" id="pkey" hidden>
     <summary>Move or restore your career</summary>
     <div>
@@ -262,13 +272,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <p><b>Score.</b> Every fish scores when you land it and again when it reaches the truck. A bigger haul in one trip pays up to double.</p>
     <p><b>Mystery.</b> A strange sonar signal means something unusual is under the ice. You find out what it is when you land it.</p>
     <p><b>Legends.</b> Every lake has one. When word gets around that it is out, only one angler can land it. Their stories, in My career, tell you how.</p>
-    <p><b>Chat.</b> When another angler is close, a Chat button shows up. <kbd>Y</kbd> opens it. Only people near you see it, and you can mute anyone.</p>
+    <p><b>Chat.</b> When another angler is close, a Chat button shows up. <kbd>Y</kbd> opens it. Only people near you see it. Tap Report or block next to a message, or on an angler's career page. A person reads every report.</p>
     <p><b>Records.</b> The board by the truck lists the heaviest fish of each kind on that lake, and who landed it.</p>
     <p><b>Career.</b> Online fish build your career: records, fish book, titles. Tap a name on the board to see theirs.</p>
     <p><b>Rounds.</b> Online, everyone fishes the same five minutes. In the last minute every fish counts double. The top three take cups, as long as someone finished behind them, then a new round starts by itself.</p>
     <p><b>Race.</b> Finish the small challenges on the left. When a live event starts, everyone on the lake is after it.</p>
   </div>
   <p style="font-weight:500">Crowded water bites slower, so look for open ice. Fall in and you lose half of what you were carrying, but anyone who runs over helps pull you out.</p>
+  <p id="hcon" style="font-weight:500" hidden>Questions, or something that needs a person? Write to <a id="hmail" style="color:#ffcf9e"></a></p>
   <div class="row"><button class="go" id="bback">Got it</button></div>
 </div></section>
 <section class="scr solid" id="brief" hidden><div>
@@ -654,7 +665,7 @@ function roundTick(left){
  const n=left<=10&&left>0?Math.ceil(left):0;if(n!==cdN){cdN=n;const e=$('cd');e.hidden=!n;if(n){e.textContent=n;e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');tone(n>3?620:880,n>3?620:880,.12,.18,'square')}}}
 /* the break between rounds */
 let lastIn=Date.now(),autoOff=0,cashRd=-1;for(const t of['pointerdown','keydown'])addEventListener(t,()=>{lastIn=Date.now()},{capture:true,passive:true});
-const topOf=()=>{const e=NET.end;if(e&&e.rd===round&&Array.isArray(e.top))return e.top.map(q=>({n:cleanName(q.n),pt:num(q.pt,0,999999),c:Math.round(num(q.c,0,5)),pid:q.pid,cup:!!q.cup}));return NET.kind==='ws'?null:board().filter(q=>q.pt>0).map(q=>({...q,cup:false}))};
+const topOf=()=>{const e=NET.end;if(e&&e.rd===round&&Array.isArray(e.top))return e.top.map(q=>({n:nameOf(q),pt:num(q.pt,0,999999),c:Math.round(num(q.c,0,5)),pid:q.pid,cup:!!q.cup}));return NET.kind==='ws'?null:board().filter(q=>q.pt>0).map(q=>({...q,cup:false}))};
 function roundOver(lost){
  publish(1e15);const li=board(),me=li.findIndex(q=>q.me),B=sv.br=sv.br||{},old=B[lakeI]||0;
  $('rh').textContent=score>0&&li.length>1&&me<3?`${ORD[me]} place!`:'Round over';
@@ -882,7 +893,7 @@ function heard(id,p){
  if(!o)o=NET.peers[id]={id,x,rx:x,l,walk:0,ten:.3,jig:0,sound:0,stun:0,up:.3};
  if(o.l!==l||Math.abs(o.x-x)>900)o.x=x;
  o.rx=x;o.l=l;o.y=num(p.y,0,120);o.f=p.f===-1?-1:1;o.rf=typeof p.v==='number'?num(p.v,0,LN):null;o.a=num(p.a,-7,7);o.pt=Math.round(num(p.pt,0,999999));o.rc=Array.isArray(p.rc)?[num(p.rc[0],0,999),0]:null;o.m=['walk','fish','fight','swim','drill','camp'].includes(p.m)?p.m:'walk';o.crawl=p.w===1?1:0;o.r=p.r===1?1:0;
- o.n=cleanName(p.n);o.pid=/^[0-9a-f]{12}$/.test(p.pid)?p.pid:'';o.lv=Math.round(num(p.lv,0,99));o.c=Math.round(num(p.c,0,5));o.hd=Math.round(num(p.hd,0,5));o.lb=num(p.lb,0,9999);o.rd=num(p.rd,0,1e12);
+ o.pid=/^[0-9a-f]{12}$/.test(p.pid)?p.pid:'';o.n=nameOf(p);o.lv=Math.round(num(p.lv,0,99));o.c=Math.round(num(p.c,0,5));o.hd=Math.round(num(p.hd,0,5));o.lb=num(p.lb,0,9999);o.rd=num(p.rd,0,1e12);
  o.cp=Array.isArray(p.cp)?[num(p.cp[0],0,X1),cl(p.cp[1]),num(p.cp[2],0,3),Math.round(num(p.cp[3],0,99))]:null;
  o.sn=Array.isArray(p.sn)?[num(p.sn[0],0,X1),cl(p.sn[1])]:null;
  o.tp=arr(p.tp,5,t=>[num(t[0],0,X1),cl(t[1]),Math.round(num(t[2],0,2))]);o.oh=arr(p.oh,12,t=>[num(t[0],0,X1),cl(t[1])]);
@@ -912,7 +923,7 @@ async function netBoot(){
   NET.leave=()=>{NET.up=false;r.presence({lake:null}).catch(()=>{});if(NET.room)NET.room.leave().catch(()=>{});NET.room=null;NET.peers={}};
   if(!bad){$('bon').disabled=false;crowd()}return}
  const base=BASE;
- const poll=async()=>{try{const q=await fetch(base+'/api/lakes',{cache:'no-store'});if(!q.ok)throw 0;const j=await q.json();setGate(fits(PROTO,j.min,j.max));NET.counts=j.lakes;NET.cards=j.cards;NET.share=/^https:\/\/[\w.-]+$/.test(j.share||'')?j.share:'';NET.last=j.last;NET.win=j.win;NET.off=j.now-Date.now();return true}catch(e){return false}};
+ const poll=async()=>{try{const q=await fetch(base+'/api/lakes',{cache:'no-store'});if(!q.ok)throw 0;const j=await q.json();setGate(fits(PROTO,j.min,j.max));NET.counts=j.lakes;NET.cards=j.cards;NET.share=/^https:\/\/[\w.-]+$/.test(j.share||'')?j.share:'';NET.last=j.last;NET.win=j.win;{const c=/^[^\s@<>"'&]+@[^\s@<>"'&]+$/.test(j.contact||'')?j.contact:'';$('hcon').hidden=!c;$('hmail').textContent=c;$('hmail').href='mailto:'+c}NET.off=j.now-Date.now();return true}catch(e){return false}};
  if(!/^http/.test(base)||!await poll())return say('No game server found. The solo season works everywhere.',0);
  NET.kind='ws';if(!NET.gate)$('bon').disabled=false;crowd();if(APP&&!NET.gate)keyPeek();let tick=0;
  /* an outdated copy stops asking until it is opened again; one that is ahead looks now and then whether the server caught up */
@@ -1535,9 +1546,9 @@ function shop(){
 for(const S1 of['shop','shop2'])$(S1).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const u=UP.find(u=>u[0]===b.dataset.k);if(sv.up[u[0]]||sv.cash<u[2])return;sv.cash-=u[2];sv.up[u[0]]=1;save();audio();S.bank();shop()});
 function lakes(){const q=(now()/1000)%(DAY+GAP),left=DAY-q;const box=$('lakes');if(!box.children.length)box.innerHTML=LV.map((l,i)=>`<button data-i="${i}"><b>${l.n}</b><em></em><span>${l.d}</span><span></span><span class="lw"></span></button>`).join('');
  const when=left>0?`Round ends in ${mmss(left)}`:`Next round in ${mmss(PER1-q)}`;
- [...box.children].forEach((e,i)=>{e.children[1].textContent=NET.counts[i]?NET.counts[i]+' on the ice':'Nobody out yet';e.children[3].textContent=when;const w=NET.last&&NET.last[i];e.children[4].textContent=w?`Last winner: ${cleanName(w.name)}, ${num(w.pt,0,999999)} points`:''});winners()}
+ [...box.children].forEach((e,i)=>{e.children[1].textContent=NET.counts[i]?NET.counts[i]+' on the ice':'Nobody out yet';e.children[3].textContent=when;const w=NET.last&&NET.last[i];e.children[4].textContent=w?`Last winner: ${nameOf(w)}, ${num(w.pt,0,999999)} points`:''});winners()}
 let winK='';
-function winners(){const w=NET.win,B=$('lwin');if(!w)return;const k=JSON.stringify(w);if(k===winK)return;winK=k;B.textContent='';const sec=(h,rows)=>{if(!rows.length)return;const d=document.createElement('div'),t=document.createElement('h3');t.textContent=h;d.append(t);for(const [q,x] of rows){const p=document.createElement('p'),b=document.createElement('button'),e=document.createElement('span');b.textContent=cleanName(q.name);b.onclick=()=>openProf(q.pid);e.textContent=x;p.append(b,e);d.append(p)}B.append(d)};
+function winners(){const w=NET.win,B=$('lwin');if(!w)return;const k=JSON.stringify(w);if(k===winK)return;winK=k;B.textContent='';const sec=(h,rows)=>{if(!rows.length)return;const d=document.createElement('div'),t=document.createElement('h3');t.textContent=h;d.append(t);for(const [q,x] of rows){const p=document.createElement('p'),b=document.createElement('button'),e=document.createElement('span');b.textContent=nameOf(q);b.onclick=()=>openProf(q.pid);e.textContent=x;p.append(b,e);d.append(p)}B.append(d)};
  sec('Recent winners',w.recent.map(q=>[q,`${q.pt} points, ${LV[q.lake].n}`]));sec('Cups this week',w.week.map(q=>[q,[[q.g,'gold'],[q.s,'silver'],[q.b,'bronze']].filter(x=>x[0]).map(x=>x.join(' ')).join(', ')]))}
 setInterval(()=>{if(st==='lobby')lakes()},1000);
 $('lakes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||NET.gate||st!=='lobby')return;lakeI=+b.dataset.i;online=true;brief()});
@@ -1618,20 +1629,20 @@ const KEYBAD={closed:'This iPhone could not open your saved career just now. Not
 function careerKey(){if(APP)return keyMem;let k=keyMem;try{k=k||localStorage.getItem(KK)||''}catch(e){}if(!goodKey(k)){k=newKey();try{localStorage.setItem(KK,k)}catch(e){}}return keyMem=k}
 const pretty=k=>k.match(/.{5}/g).join('-');
 function careerMsg(m){
- if(m.t==='me'){const was=NET.me;NET.me=m;if(APP&&meOk===keyMem)mem(WHO,m.id);if(was&&levelOf(m.xp)>levelOf(was.xp)){const n=levelOf(m.xp);toast(titleOf(n)!==titleOf(n-1)?`Level ${n}. You are now ${/^[AEIOU]/.test(titleOf(n))?'an':'a'} ${titleOf(n)}!`:`Level ${n}!`);S.lead()}return 1}
+ if(m.t==='me'){const was=NET.me;NET.me=m;if(APP&&meOk===keyMem)mem(WHO,m.id);syncBlocks();if(was&&levelOf(m.xp)>levelOf(was.xp)){const n=levelOf(m.xp);toast(titleOf(n)!==titleOf(n-1)?`Level ${n}. You are now ${/^[AEIOU]/.test(titleOf(n))?'an':'a'} ${titleOf(n)}!`:`Level ${n}!`);S.lead()}return 1}
  if(m.t==='fish'){const fresh=NET.sid&&NET.sid!==m.sid&&st==='play'&&m.rd===round;NET.sid=m.sid;NET.leg=m.f.find(q=>q[1]===-2)||null;m.f=m.f.filter(q=>q[1]!==-2);NET.fish=m.f;if(m.big)NET.big=m.big;if(fresh){NET.pend.clear();for(let l=0;l<LN;l++){const keep=FISH[l].filter(f=>f===P.fi);FISH[l].length=0;FISH[l].push(...keep)}for(const q of m.f)putFish(q)}return 1}
- if(m.t==='legdone'){NET.leg=null;if(st==='play'){const mine=NET.me&&NET.me.id===m.pid;for(const l of FISH)for(let i=l.length-1;i>=0;i--)if(l[i].leg!=null&&l[i]!==P.fi)l.splice(i,1);if(!mine){if(P.fi&&P.fi.leg!=null&&!P.wait){say(P.hole.x,-80,`${cleanName(m.n)} got it first!`,'#ffd58a',1);FISH[P.l].splice(FISH[P.l].indexOf(P.fi),1);endFight()}flash('A legend is on the ice',`${cleanName(m.n)} landed ${LEG[m.lake].n}, ${num(m.w,0,999).toFixed(1)} lb`,12);S.lead()}}return 1}
+ if(m.t==='legdone'){NET.leg=null;if(st==='play'){const mine=NET.me&&NET.me.id===m.pid;for(const l of FISH)for(let i=l.length-1;i>=0;i--)if(l[i].leg!=null&&l[i]!==P.fi)l.splice(i,1);if(!mine){if(P.fi&&P.fi.leg!=null&&!P.wait){say(P.hole.x,-80,`${nameOf(m)} got it first!`,'#ffd58a',1);FISH[P.l].splice(FISH[P.l].indexOf(P.fi),1);endFight()}flash('A legend is on the ice',`${nameOf(m)} landed ${LEG[m.lake].n}, ${num(m.w,0,999).toFixed(1)} lb`,12);S.lead()}}return 1}
  if(m.t==='evf'){if(m.k<0)NET.leg=m.f[0];else if(st==='play')for(const q of m.f){const f=putFish(q);f.ev=m.k}return 1}
  if(m.t==='got'){NET.pend.delete(m.id);if(st==='play'&&m.add){const B=bid;setTimeout(()=>{if(B===bid)for(const q of m.add)putFish(q,1)},9000)}
   if(P.fi&&P.fi.id===m.id&&P.wait)P.fi.got=m;if(!m.ok)return 1;if(m.cid&&SP[m.s]&&!mineR.some(q=>q.cid===m.cid)){mineR.push({cid:m.cid,s:m.s,v:m.v,w:m.w,rar:m.rar,rec:m.rec,pb:m.pb});if(st==='result')catches()}
   if(m.my||m.neu||m.rec||m.rar>=2)reveal(m);else if(m.pb)toast(`Personal best ${SP[m.s].n.toLowerCase()}, ${m.w.toFixed(1)} lb`);return 1}
- if(m.t==='big'){if(NET.big&&NET.big.pid!==m.pid&&st==='play')toast(`${cleanName(m.n)} took the biggest fish, ${num(m.w,0,999).toFixed(1)} lb`);NET.big={...m,n:cleanName(m.n)};return 1}
- if(m.t==='news'){if(st==='play'&&SP[m.s])toast(m.k?`Lake record! ${cleanName(m.n)}, ${heavy(m.s,m.v,num(m.w,0,999))}`:`${cleanName(m.n)} landed a rare ${fishName(m.s,m.v).toLowerCase()}!`);return 1}
- if(m.t==='resc'){if(st==='play'){toast(`You pulled ${cleanName(m.n)} out  +100`);score+=100}return 1}
+ if(m.t==='big'){if(NET.big&&NET.big.pid!==m.pid&&st==='play')toast(`${nameOf(m)} took the biggest fish, ${num(m.w,0,999).toFixed(1)} lb`);NET.big={...m,n:cleanName(m.n)};return 1}
+ if(m.t==='news'){if(st==='play'&&SP[m.s])toast(m.k?`Lake record! ${nameOf(m)}, ${heavy(m.s,m.v,num(m.w,0,999))}`:`${nameOf(m)} landed a rare ${fishName(m.s,m.v).toLowerCase()}!`);return 1}
+ if(m.t==='resc'){if(st==='play'){toast(`You pulled ${nameOf(m)} out  +100`);score+=100}return 1}
  if(m.t==='end'){NET.end=m;if(st==='result'&&m.rd===round){podT=performance.now();awards();standings()}return 1}
  if(m.t==='prize'){prize(m);return 1}
  return 0}
-function awards(){const A=$('awards');A.textContent='';const e=NET.end;if(!e)return;for(const [h,q,t] of[['Biggest fish',e.big,q=>heavy(q.s,q.v,q.w)],['Rarest catch',e.rare,q=>`${RAR[q.rar]}, ${spoken(q.s,q.v)}`]]){if(!q)continue;const p=document.createElement('p'),b=document.createElement('b');p.textContent=h;b.textContent=cleanName(q.n);p.append(b,t(q));A.append(p)}}
+function awards(){const A=$('awards');A.textContent='';const e=NET.end;if(!e)return;for(const [h,q,t] of[['Biggest fish',e.big,q=>heavy(q.s,q.v,q.w)],['Rarest catch',e.rare,q=>`${RAR[q.rar]}, ${spoken(q.s,q.v)}`]]){if(!q)continue;const p=document.createElement('p'),b=document.createElement('b');p.textContent=h;b.textContent=nameOf(q);p.append(b,t(q));A.append(p)}}
 function paint(c,fn){const b=c.getBoundingClientRect(),w=b.width||300,h=b.height||120,o=g;c.width=w*dpr;c.height=h*dpr;g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);try{fn(w,h)}finally{g=o}}
 let revT=0;
 function reveal(m){const e=$('reveal'),c=e.children;clearTimeout(revT);e.hidden=false;const junk=m.j!=null,lg=!junk&&SP[m.s].leg!=null;e.classList.toggle('leg',lg);c[4].textContent=lg?SP[m.s].t:'';$('rcard').hidden=!(m.cid&&NET.cards);$('rcard').onclick=ev=>{ev.stopPropagation();e.hidden=true;openCard(m.cid,m)};
@@ -1650,7 +1661,7 @@ $('cclose').onclick=()=>{$('cardv').hidden=true};
 const LIVE='https://thin-ice-fisheree-production.up.railway.app/';
 let profN=0;
 async function openProf(id){const n=++profN;
- const own=!id||(NET.me&&NET.me.id===id);$('prof').hidden=false;$('prof').scrollTop=0;$('pbody').hidden=true;$('pkey').hidden=true;$('pkey').open=false;$('pname').textContent=own?nick:'Angler';$('pmsg').textContent='Opening career...';$('knew').hidden=true;$('kown').hidden=false;kAsk();clearK();
+ const own=!id||(NET.me&&NET.me.id===id);$('prof').hidden=false;$('prof').scrollTop=0;$('pbody').hidden=true;$('pkey').hidden=true;$('pkey').open=false;$('pname').textContent=own?nick:'Angler';$('pmsg').textContent='Opening career...';$('knew').hidden=true;$('kown').hidden=false;$('pact').hidden=$('pblk').hidden=true;profW=null;kAsk();clearK();
  if(NET.kind!=='ws'){showProf(noCareer(),true,'Careers are kept on the online game: ');const a=document.createElement('a');a.href=LIVE;a.target='_blank';a.rel='noopener';a.style.color='#ffcf9e';a.textContent=LIVE.slice(8,-1);$('pmsg').append(a);return}
  if(own&&APP)try{await keyOpen()}catch(e){if(n!==profN)return;const w=KEYBAD[e.message]?e.message:'closed';$('pname').textContent='My career';$('pmsg').textContent=KEYBAD[w];if(w!=='closed'){$('kown').hidden=true;$('knew').hidden=false;$('pkey').hidden=false;$('pkey').open=true}return}
  const k0=careerKey();try{const q=own?await careerOf(k0):await fetch(BASE+'/api/player/'+id);if(n!==profN)return;
@@ -1658,7 +1669,7 @@ async function openProf(id){const n=++profN;
  catch(e){if(n===profN)$('pmsg').textContent='Could not open this career. Try again in a moment.'}}
 const noCareer=()=>({xp:0,fish:0,lb:0,wins:0,silver:0,bronze:0,bigwins:0,rarewins:0,earned:0,rescues:0,species:[],junk:[],big:null});
 function showProf(p,own,note=''){
- $('pmsg').textContent=p.temp?'The career store is offline right now, so new progress may not be kept.':note;$('pbody').hidden=false;const name=own?nick:cleanName(p.name);$('pname').textContent=name;
+ if(own){blockList();syncBlocks().then(()=>{if(!$('prof').hidden&&!profW)blockList()})}else if(p.id){profW=p;$('pact').hidden=false}$('pmsg').textContent=p.temp?'The career store is offline right now, so new progress may not be kept.':note;$('pbody').hidden=false;const name=own?nick:nameOf({pid:p.id,name:p.name});$('pname').textContent=name;
  const n=levelOf(p.xp),a=xpFor(n),b=xpFor(n+1);$('ptitle').textContent=titleOf(n);$('plevel').textContent=`Level ${n}`;$('pxp').style.width=clamp((p.xp-a)/(b-a)*100,2,100)+'%';const nt=TITLES.find(t=>t[0]>n);$('pnext').textContent=`${b-p.xp} XP to level ${n+1}`+(nt?`. ${nt[1]} at level ${nt[0]}`:'');
  const got={};for(const q of p.species){const o=got[q.s]=got[q.s]||{n:0,best:null,v:{}};o.n+=q.n;if(!o.best||q.best>o.best.best)o.best=q;if(q.v)o.v[q.v]=q}
  const tot=p.lb>=1000?Math.round(p.lb).toLocaleString('en-US'):p.lb.toFixed(1),big=p.big,N1=[[p.fish,'fish caught'],[tot+' lb','total weight'],[big?big.best.toFixed(1)+' lb':'None yet',big?'biggest fish, '+spoken(big.s,big.v):'biggest fish'],[SPK.filter(k=>got[k]).length+' of '+SPK.length,'species found'],[p.bigwins,'biggest fish titles'],[p.rarewins,'rarest catch titles'],['$'+Math.round(p.earned).toLocaleString('en-US'),'career earnings'],[p.rescues,'anglers rescued']];
@@ -1674,8 +1685,9 @@ function showProf(p,own,note=''){
  paint($('pc'),(w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#5f86b8');q.addColorStop(.72,'#ffcf96');q.addColorStop(.721,'#eef4f6');q.addColorStop(1,'#cfe4ea');g.fillStyle=q;g.fillRect(0,0,w,h);const W0=W;W=w;pines(0,h*.72,34,'#2b4a55',15,3);W=W0;
   const k=Math.round(num(own?mc:p.color,0,5));g.save();g.translate(w*.3,h*.93);g.scale(1.5,1.5);man({x:0,y:0,f:1,m:'walk',walk:0,crawl:0,sound:0,ten:0,jig:0,up:0,cp:1},k,0);g.restore();
   if(big){const z=zOf(big.s,big.v);g.save();g.translate(w*.62,h*.6);g.rotate(-.12);drawFish({z,len:clamp(fishLen(big.s,big.best)*1.35,70,z.k==='pan'?110:w*.62),dir:-1,ph:.4},0,0);g.restore()}})}
-/* ---------- chat with anglers close by. The server passes a message only to people in range; nothing is stored ---------- */
-let muted;try{muted=new Set(JSON.parse(localStorage.getItem('thin-ice-muted')||'[]'))}catch(e){muted=new Set()}
+/* ---------- chat with anglers close by. The server passes a message only to people in range and writes it down only if someone reports it ---------- */
+/* a blocked angler stays blocked: on this device at once, and with the career on the server, which then passes no chat between the two */
+let muted=new Set();
 let hiT=0,chlog=[],unread=0,greeted=new Set();
 const pos=o=>({x:o.x,l:o.l,v:o===P?(P.m==='travel'?P.fy:null):o.rf??null});
 const close2=()=>online&&NET.kind==='ws'&&NET.up?NET.list.filter(o=>!o.npc&&o.pid&&!muted.has(o.pid)&&near2(pos(o),pos(P))):[];
@@ -1684,12 +1696,60 @@ function chatTick(){const a=close2(),b=$('bchat'),on=a.length>0&&P.m!=='fight'&&
  if(on){const t=unread?`${unread} new`:'Chat with '+names(a),q=b.querySelector('b');if(q.textContent!==t)q.textContent=t;b.classList.toggle('new',!!unread||performance.now()<hiT);if(!b.dataset.i){b.dataset.i=1;b.children[0].style.backgroundImage=IC.chat}}
  for(const o of a)if(!greeted.has(o.pid)){greeted.add(o.pid);b.classList.add('new');hiT=performance.now()+4500}
  if(!$('chat').hidden){const t=a.length?'Near you: '+a.slice(0,4).map(o=>o.n).join(', ')+(a.length>4?` and ${a.length-4} more`:''):'Nobody is near enough to hear you';if($('chw').textContent!==t)$('chw').textContent=t}}
+const nameOf=q=>q.pid&&muted.has(q.pid)?'Blocked angler':cleanName(q.n??q.name);
+const post=(u,b)=>fetch(BASE+u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b),signal:AbortSignal.timeout?AbortSignal.timeout(8000):undefined});
+/* Blocks belong to a career, never to whoever plays next on this phone.
+   BLK.list   what the server confirmed for career BLK.id; every answer replaces it, so an unblock on another phone counts here too
+   BLK.todo   changes for that career the server has not confirmed yet: {pid:[on,name]}
+   lone       blocks made without a career, and mutes from versions before blocks. They work on this device only and move, once, to the first career that syncs. */
+let BLK={id:'',list:[],todo:{}},lone=new Map(),blkKey=null,blkJob=Promise.resolve();
+try{const q=JSON.parse(localStorage.getItem('thin-ice-blocks')||'null');if(q&&typeof q.id==='string'&&Array.isArray(q.list)&&q.todo&&typeof q.todo==='object')BLK=q}catch(e){}
+try{for(const p of JSON.parse(localStorage.getItem('thin-ice-muted')||'[]'))if(typeof p==='string')lone.set(p,'')}catch(e){}
+function blkApply(){muted=new Set([...lone.keys(),...BLK.list.map(b=>b.pid)]);for(const p in BLK.todo)if(BLK.todo[p][0])muted.add(p);else muted.delete(p);
+ try{localStorage.setItem('thin-ice-blocks',JSON.stringify(BLK));localStorage.setItem('thin-ice-muted',JSON.stringify([...lone.keys()].slice(-500)))}catch(e){}
+ for(const k in NET.peers){const o=NET.peers[k],on=muted.has(o.pid);if(on)o.ct=0;if(NET.raw&&NET.raw[k])o.n=on?'Blocked angler':cleanName(NET.raw[k].n)}winK='';chatLog()}
+/* another key on this phone: nothing of the last career is carried over. Changes it was still waiting to send are put aside under its id until it is opened again */
+function blkNew(){const wait={...BLK.wait};if(BLK.id&&Object.keys(BLK.todo).length)wait[BLK.id]=BLK.todo;BLK={id:'',list:[],todo:{},wait:Object.fromEntries(Object.entries(wait).slice(-5))}}
+function blkCareer(){const k=careerKey();if(!k||k===blkKey)return;/* no key open yet, or still the same career */if(blkKey!==null){blkNew();blkApply()}blkKey=k}
+/* one request after the other. An answer for a career that is no longer open is dropped */
+const blkRun=f=>blkJob=blkJob.then(f,f);
+async function blkAsk(k,b){let q;try{q=await post('/api/blocks',{key:k,...b})}catch(e){return k===careerKey()?'fail':'old'}const j=await q.json().catch(()=>null);if(k!==careerKey())return'old';
+ if(q.status===404)return j&&j.gone?'gone':'none';if(q.status===409)return'full';if(!q.ok||!j||!Array.isArray(j.blocks))return'fail';if(BLK.id&&j.id!==BLK.id)blkNew();BLK.id=j.id;BLK.list=j.blocks;const w=BLK.wait&&BLK.wait[j.id];if(w&&typeof w==='object'){BLK.todo={...w,...BLK.todo};delete BLK.wait[j.id]}return'ok'}
+let blkFull=false;
+function syncBlocks(){return blkRun(async()=>{blkCareer();const k=careerKey();if(!k||NET.kind!=='ws')return;let a=await blkAsk(k,{});if(a!=='ok'){if(a!=='old')blkApply();return}
+ /* what is taken off the list goes first, so it can make room; a full list holds up only the additions */
+ for(const p of Object.keys(BLK.todo).sort((x,y)=>BLK.todo[x][0]-BLK.todo[y][0])){a=await blkAsk(k,{pid:p,on:BLK.todo[p][0]});if(a!=='ok'&&a!=='gone')break;delete BLK.todo[p]}
+ if(a==='ok'||a==='gone')for(const p of[...lone.keys()].slice(0,40)){a=BLK.list.some(b=>b.pid===p)?'ok':await blkAsk(k,{pid:p,on:true});if(a!=='ok'&&a!=='gone')break;lone.delete(p)}
+ blkFull=a==='full';
+ if(a!=='old')blkApply()})}
+/* both: the server keeps you apart. wait: it could not be reached and will be told later. here: there is no career yet, so only this device knows */
+function setBlock(pid,on,name=''){blkCareer();const k=careerKey(),put=()=>{if(on)lone.set(pid,name);else lone.delete(pid)};
+ if(!k||NET.kind!=='ws'){put();blkApply();return Promise.resolve('here')}
+ BLK.todo[pid]=[on,name];if(!on)lone.delete(pid);blkApply();
+ return blkRun(async()=>{if(k!==careerKey())return'old';const a=await blkAsk(k,{pid,on});if(a==='old')return a;const t=BLK.todo[pid];if(a==='none'){delete BLK.todo[pid];put()}else if((a==='ok'||a==='gone')&&t&&t[0]===on)delete BLK.todo[pid];blkApply();if(a==='ok'&&!on&&(blkFull||Object.keys(BLK.todo).length))setTimeout(syncBlocks);if(a==='full')blkFull=true;return a==='ok'?'both':a==='none'?'here':a==='gone'||a==='full'?a:'wait'})}
+const BLKSAY={both:'Blocked. You will not see each other\'s chat, and this name is hidden from you.',wait:'Blocked on this phone. The lake server could not be reached, so they may still see your chat. It will be told as soon as you are back online.',here:'Blocked on this phone. They may still see your chat until you have a career, which starts with your first online game.',gone:'That angler no longer has a career.',full:'Your list has 500 blocked anglers, which is the most the lake server keeps. This block works on this phone, but they may still see your chat. Unblock someone under My career, Blocked anglers, and it will be sent.'},
+ UNSAY={both:'Unblocked.',wait:'Unblocked on this phone. The lake server will be told as soon as you are back online.',here:'Unblocked.',gone:'Unblocked.'};
+let repW=null,repN=0;
+const RKIND=[['name','Offensive name'],['abuse','Harassment, hate or threats'],['sexual','Sexual or violent talk'],['spam','Spam or scam']];
+function openRep(pid,n){repW={pid,n};const t=++repN;$('repn').textContent=n;$('repm').textContent='What is wrong? Your report goes to a person, with this name and the messages you got from them in the last 15 minutes.';$('repk').textContent='';clearK();
+ for(const [k,x] of RKIND){const b=document.createElement('button');b.textContent=x;b.onclick=async()=>{for(const e of $('repk').children)e.disabled=true;$('repm').textContent='Sending...';let ok=false,slow=false;try{const q=await post('/api/report',{key:careerKey()||undefined,pid,kind:k});ok=q.ok;slow=q.status===429}catch(e){}if(t!==repN)return;
+  if(ok){$('repk').textContent='';$('repm').textContent='Thank you. Your report was sent and a person will read it.'+(muted.has(pid)?'':' You can also block this angler right away.')}else{for(const e of $('repk').children)e.disabled=false;$('repm').textContent=slow?'You sent many reports in a short time. Try again later.':'The report could not be sent. Check your connection and try again.'}};$('repk').append(b)}
+ repBlock();$('rep').hidden=false;$('repx').focus()}
+function repBlock(){const on=muted.has(repW.pid);$('repb').textContent=on?'Unblock this angler':'Block this angler'}
+$('repb').onclick=async()=>{const t=repN,w=repW,on=!muted.has(w.pid);$('repb').disabled=true;const a=await setBlock(w.pid,on,w.n);$('repb').disabled=false;if(t!==repN)return;repBlock();if(a==='old')return;$('repm').textContent=(on?BLKSAY:UNSAY)[a];if(!$('prof').hidden&&profW&&profW.id===w.pid)$('pname').textContent=on?'Blocked angler':w.n};
+const shutRep=()=>{repN++;$('rep').hidden=true};$('repx').onclick=shutRep;
+addEventListener('keydown',e=>{if($('rep').hidden)return;if(e.code==='Escape')shutRep();e.stopImmediatePropagation()},true);
+let profW=null;$('prep').onclick=()=>{if(profW)openRep(profW.id,cleanName(profW.name))};
+function blockList(){const B=$('pbl');B.textContent='';const L=[...muted].map(p=>({pid:p,name:(BLK.list.find(b=>b.pid===p)||{}).name||(BLK.todo[p]||[])[1]||lone.get(p)||'',wait:!BLK.list.some(b=>b.pid===p)}));$('pblk').hidden=!L.length;for(const q of L){const p=document.createElement('p'),b=document.createElement('button');b.className='alt';b.textContent='Unblock';p.append((q.name?cleanName(q.name):'An angler')+(q.wait?blkFull?', on this phone only, the list is full':', on this phone only so far':''),b);b.onclick=async()=>{b.disabled=true;await setBlock(q.pid,false,q.name);blockList()};B.append(p)}}
 function chatNote(t,w){$('chm').textContent=t||'Only anglers close to you see this. Keep it friendly and keep personal details to yourself.';$('chm').className=w?'warn':''}
-function chatLog(){const B=$('chl');B.textContent='';for(const q of chlog.slice(-20)){if(q.pid&&muted.has(q.pid))continue;const p=document.createElement('p'),t=document.createElement('span'),b=document.createElement('b');b.textContent=(q.pid?q.n:'You')+': ';t.append(b,q.m);p.append(t);if(q.pid){const m=document.createElement('button');m.type='button';m.textContent='Mute';m.setAttribute('aria-label','Mute '+q.n);m.onclick=()=>{muted.add(q.pid);try{localStorage.setItem('thin-ice-muted',JSON.stringify([...muted].slice(-300)))}catch(e){}NET.cmd({q:'mute',pid:q.pid});for(const k in NET.peers)if(NET.peers[k].pid===q.pid)NET.peers[k].ct=0;chatLog();chatNote(`${q.n} is muted. You will not see their messages again.`)};p.append(m)}B.append(p)}B.scrollTop=B.scrollHeight}
-function openChat(){if(st!=='play'||!$('chat').hidden)return;if(!close2().length)return toast('Move closer to another angler to chat');$('chat').hidden=false;unread=0;clearK();stick=mouse=null;chatLog();chatNote();chatTick();$('chi').value='';$('chi').focus()}
+function chatLog(){const B=$('chl');B.textContent='';for(const q of chlog.slice(-20)){if(q.pid&&muted.has(q.pid))continue;const p=document.createElement('p'),t=document.createElement('span'),b=document.createElement('b');b.textContent=(q.pid?q.n:'You')+': ';t.append(b,q.m);p.append(t);if(q.pid){const m=document.createElement('button');m.type='button';m.textContent='Report or block';m.setAttribute('aria-label','Report or block '+q.n);m.onclick=()=>openRep(q.pid,q.n);p.append(m)}B.append(p)}B.scrollTop=B.scrollHeight}
+const CHOK='thin-ice-chat-ok';let chatOk=false;try{chatOk=localStorage.getItem(CHOK)==='1'}catch(e){}
+function chatAsk(){$('cha').hidden=chatOk;for(const i of['chl','chq','chm'])$(i).style.display=chatOk?'':'none';$('chi').parentNode.style.display=chatOk?'':'none'}
+$('chy').onclick=()=>{chatOk=true;try{localStorage.setItem(CHOK,'1')}catch(e){}chatAsk();$('chi').focus()};
+function openChat(){if(st!=='play'||!$('chat').hidden)return;if(!close2().length)return toast('Move closer to another angler to chat');$('chat').hidden=false;unread=0;clearK();stick=mouse=null;chatLog();chatNote();chatTick();$('chi').value='';chatAsk();if(chatOk)$('chi').focus()}
 function shutChat(){if($('chat').hidden)return;$('chat').hidden=true;$('chi').blur();clearK();scrollTo(0,0)}
-const WHY={rude:'That one will not go through. Keep it friendly.',private:'No links, contact details or long numbers, please.',fast:'Slow down a little, then send it again.',alone:'Nobody is near enough to hear you.',quiet:'Several anglers muted you, so chat is off for a while.'};
-function sendChat(t){const q=cleanChat(t);if(q.why)return q.why==='empty'?0:chatNote(WHY[q.why],1);if(!close2().length)return chatNote(WHY.alone,1);NET.cmd({q:'chat',m:q.m})}
+const WHY={rude:'That one will not go through. Keep it friendly.',private:'No links, contact details or long numbers, please.',fast:'Slow down a little, then send it again.',alone:'Nobody is near enough to hear you.',quiet:'Several anglers blocked you, so chat is off for a while.',off:'Chat is turned off for this career after a review.'};
+function sendChat(t){if(!chatOk)return;const q=cleanChat(t);if(q.why)return q.why==='empty'?0:chatNote(WHY[q.why],1);if(!close2().length)return chatNote(WHY.alone,1);NET.cmd({q:'chat',m:q.m})}
 const talk=(o,m)=>{o.cs=m;o.ct=4+m.length*.07};
 function chatMsg(m){
  if(m.t==='said'){chlog.push({n:nick,m:m.m});chlog=chlog.slice(-40);if(st==='play')talk(P,m.m);shutChat();return 1}
@@ -1697,7 +1757,7 @@ function chatMsg(m){
  if(m.t==='chat'){const c=cleanChat(m.m);if(c.why||st!=='play'||typeof m.pid!=='string'||muted.has(m.pid))return 1;const n=cleanName(m.n),o=NET.peers[m.id];chlog.push({n,m:c.m,pid:m.pid});chlog=chlog.slice(-40);
   const seen1=o&&(P.m==='travel'||o.l===P.l&&o.x>cam&&o.x<cam+W);if(o)talk(o,c.m);if(!seen1||touch)toast(`${n}: ${c.m}`);tone(700,900,.1,.1);if($('chat').hidden)unread=Math.min(99,unread+1);else chatLog();return 1}
  return 0}
-$('bchat').onclick=()=>openChat();$('chx').onclick=()=>shutChat();$('chat').addEventListener('submit',e=>{e.preventDefault();sendChat($('chi').value)});
+blkApply();$('bchat').onclick=()=>openChat();$('chx').onclick=()=>shutChat();$('chat').addEventListener('submit',e=>{e.preventDefault();sendChat($('chi').value)});
 $('chi').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')shutChat()});
 for(const t of['Hi there!','Any luck here?','Mind if I set up here?','Thin ice, careful!','Nice catch!','Good luck!']){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>sendChat(t);$('chq').append(b)}
 /* ---------- record boards: one per lake, open to everyone ---------- */
@@ -1707,7 +1767,7 @@ async function openRecs(i){
  const me=++recN,B=$('rcb'),W0=$('rcw');$('recs').hidden=false;$('recs').scrollTop=0;$('rcn').textContent=LV[i].n+' records';$('rcm').textContent='Reading the board...';B.textContent=W0.textContent='';B.hidden=true;clearK();stick=mouse=null;
  let d;try{const q=await fetch(BASE+'/api/records/'+i,{cache:'no-store'});if(!q.ok)throw 0;d=await q.json()}catch(e){if(me===recN)$('rcm').textContent='The board could not be read. Try again in a moment.';return}
  if(me!==recN)return;B.hidden=false;$('rcm').textContent='The heaviest fish of each kind ever landed here. Weights are luck and skill, never gear, so any angler can take a line on this board.';
- const who=q=>{const b=document.createElement('button');b.textContent=cleanName(q.name);b.onclick=()=>openProf(q.pid);return b},sp=(...x)=>{const e=document.createElement('span');e.append(...x);return e};
+ const who=q=>{const b=document.createElement('button');b.textContent=nameOf(q);b.onclick=()=>openProf(q.pid);return b},sp=(...x)=>{const e=document.createElement('span');e.append(...x);return e};
  const L0=LV[i].f.map(f=>f[0]),keys=['leg'+i,...new Set(L0)],by={};for(const q of d.top)by[q.s]=q;for(const q of d.top)if(!keys.includes(q.s)&&SP[q.s])keys.push(q.s);
  for(const k of keys){const q=by[k],z=SP[k],wk=d.week.find(x=>x.s===k),e=document.createElement('div'),c=document.createElement('canvas'),t=document.createElement('div'),n=document.createElement('b'),w=document.createElement('strong');if(z.leg!=null)e.className='lg';
   n.textContent=z.n;t.append(n);if(q){t.append(sp(who(q),`, ${day(q.at)}`));if(z.leg!=null)t.append(sp(q.n>1?`Landed ${q.n} times. First by ${cleanName(q.first)}`:'The only time it has been landed'));else if(wk&&wk.id!==q.id)t.append(sp(`Best this week: ${wk.w.toFixed(1)} lb, `,who(wk)))}else t.append(sp(z.leg!=null?'Nobody has landed it yet':'No record yet. The first one takes it'));
@@ -1746,7 +1806,7 @@ $('kuse').onclick=()=>keyTurnOf(async live=>{const say=t=>{$('kmsg').textContent
  /* from here on it is done, whatever is on screen: the saved key and the open career have to agree */
  if(APP)try{await keyPut(k)}catch(e){kAsk();return e.message==='unwritten'?say(KEYNO.unwritten):unsure()}
  else{keyMem=k;try{localStorage.setItem(KK,k)}catch(e){}}
- kAsk();NET.me=null;if(NET.leave){NET.leave();NET.at=null}wear(p);if(APP){mem(WHO,p.id);meOk=k}$('kin').value='';$('kval').textContent='';$('kcopy').hidden=true;
+ kAsk();NET.me=null;if(NET.leave){NET.leave();NET.at=null}wear(p);if(APP){mem(WHO,p.id);meOk=k}blkCareer();syncBlocks();$('kin').value='';$('kval').textContent='';$('kcopy').hidden=true;
  $('pname').textContent=nick;$('knew').hidden=true;$('kown').hidden=false;showProf(p,true);say('Welcome back. This career is now on this device.')});
 addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('cardv').hidden){$('cardv').hidden=true;e.stopImmediatePropagation();return}if(e.code==='Escape'&&!$('prof').hidden){$('pclose').click();e.stopImmediatePropagation()}},true);
 
