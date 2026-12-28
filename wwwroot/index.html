@@ -965,12 +965,14 @@ async function netBoot(){
  const base=BASE;
  /* the app carries the support address, so it can be read without a connection; one from the server takes its place */
  const mailTo=a=>{const c=[a,APP&&APP.contact].find(x=>/^[^\s@<>"'&]+@[^\s@<>"'&]+$/.test(x||''))||'';$('hcon').hidden=!c;$('hmail').textContent=c;$('hmail').href='mailto:'+c};mailTo();
- const poll1=async()=>{try{const q=await fetch(base+'/api/lakes',{cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(8000):undefined});if(!q.ok)throw 0;const j=await q.json();setGate(fits(PROTO,j.min,j.max));NET.counts=j.lakes;NET.cards=j.cards;NET.share=/^https:\/\/[\w.-]+$/.test(j.share||'')?j.share:'';NET.last=j.last;NET.win=j.win;mailTo(j.contact);NET.off=j.now-Date.now();return true}catch(e){return false}};
+ /* an answer counts only if no socket was refused since it was asked for: the refusal is newer */
+ let refused=0,askedAt=0;
+ const poll1=async()=>{const at=askedAt=refused;try{const q=await fetch(base+'/api/lakes',{cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(8000):undefined});if(!q.ok)throw 0;const j=await q.json();if(at!==refused)return false;setGate(fits(PROTO,j.min,j.max));NET.counts=j.lakes;NET.cards=j.cards;NET.share=/^https:\/\/[\w.-]+$/.test(j.share||'')?j.share:'';NET.last=j.last;NET.win=j.win;mailTo(j.contact);if(!NET.up)NET.off=j.now-Date.now();/* on the ice the socket has set the clock, and this answer may be seconds old */return true}catch(e){return false}};
  const OFF=APP&&base?'The lakes cannot be reached right now. The solo season works without a connection.':'No game server found. The solo season works everywhere.';
  if(!/^http/.test(base))return say(OFF,0);
  /* One look at the server at a time, one timer for the whole visit. Without an answer the solo season goes on, and online play opens by itself as soon as
     the server can be reached: on the title, on the way back to it, or when the app comes to the front. A running solo day is never interrupted. */
- let tick=0,miss=0,looking=null;const poll=()=>looking=looking||poll1().finally(()=>{looking=null});
+ let tick=0,miss=0,looking=null;const poll=()=>{if(looking&&askedAt===refused)return looking;const p=looking=poll1().finally(()=>{if(looking===p)looking=null});return p};
  const look=async()=>{if(await poll()){const first=!NET.kind;miss=0;NET.kind='ws';if(!NET.gate)$('bon').disabled=false;crowd();if(first&&APP&&!NET.gate)keyPeek()}else if(!NET.kind||++miss>1){if(!NET.gate)say(OFF,0)}};
  const idle=()=>st==='title'||st==='lobby'||!NET.kind&&st!=='play'&&st!=='pause';NET.look=()=>{if(idle()&&!asleep&&NET.gate!=='old')look()};
  /* an outdated copy stops asking until it is opened again; one that is ahead looks now and then whether the server caught up */
@@ -987,7 +989,7 @@ async function netBoot(){
   NET.again=fresh=>{const w=NET.ws;if(!mine()||w&&(w.readyState===0||w.readyState===1&&!(fresh&&done)))return;NET.ws=null;NET.up=false;if(w)w.close();if(done)tries=0;go()};
   const go=()=>{clearTimeout(re);NET.fish=null;const w=new WebSocket(base.replace(/^http/,'ws')+'/ws?lake='+i+'&p='+PROTO);NET.ws=w;const to=setTimeout(()=>w.close(),8000);
    /* refused for its version: nothing was sent, nothing is retried */
-   const stop=g=>{clearTimeout(to);NET.want=null;if(NET.ws===w)NET.ws=null;w.close();setGate(g);if(!done){done=1;no(new Error('version'))}};
+   const stop=g=>{clearTimeout(to);NET.want=null;if(NET.ws===w)NET.ws=null;w.close();refused++;setGate(g);if(!done){done=1;no(new Error('version'))}};
    w.onmessage=e=>{if(NET.ws!==w)return;let m;try{m=JSON.parse(e.data)}catch(_){return}
     if(m.t==='old'||m.t==='ahead')return stop(m.t);
     if(m.t==='hi'){const g=fits(PROTO,m.min,m.max);if(g)return stop(g);
