@@ -110,7 +110,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .slim #clock{font-size:21px;min-width:46px;text-align:center;white-space:nowrap}.slim #hud>div:first-child{flex:none}.slim #lake,.slim #hud .meter.q,.slim #bigf{display:none}
 .slim #hud .meter{width:58px;flex-direction:column;justify-content:center;gap:4px;font-size:12px;line-height:1}.slim #hud .meter span{align-self:start}.slim #hud .bar{height:7px;width:100%;background:#ffffff2b}
 .slim #rank{pointer-events:auto;min-height:40px;gap:7px;font-size:14px;color:#fff;white-space:nowrap;border:2px solid #ffcf9e88}.slim #rank b{font:400 17px/1 var(--slab);color:#ffcf6e}
-.slim #hud .r{gap:6px}.slim #hud .r button{width:40px;min-height:40px;height:40px;border-radius:8px;background:#0b1a2ed9}
+.slim #hud .r{gap:5px}.slim #hud .r button{width:44px;min-height:44px;height:44px;border-radius:8px;background:#0b1a2ed9}
 .slim #board{display:none}.slim.lead #board{display:grid;position:absolute;z-index:3;left:8px;top:calc(max(6px,env(safe-area-inset-top)) + 46px);width:min(270px,calc(100% - 16px));background:#0b1a2e;border:2px solid #ffcf9e;padding:8px 12px;gap:6px;font-size:15px}.slim.lead #board p{min-height:30px}
 .slim #side{grid-column:1;display:flex;flex-wrap:wrap;gap:5px;font-size:13px;line-height:1.25}.slim #tasks{flex:1 1 100%}.slim #tasks p{padding:5px 9px;justify-content:flex-start;gap:9px;width:fit-content;max-width:100%}
 .slim #sled{background:#0b1a2ed9;border-radius:8px;padding:5px 9px;font-size:13px!important}.slim #sled:empty,.slim #top:empty{display:none}.slim #top{font-size:13px;padding:5px 0}
@@ -120,7 +120,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .slim #feed{grid-column:1/-1;justify-self:center;justify-items:center;font-size:13px}.slim #feed p{padding:4px 10px}.slim #feed p+p{display:none}
 .slim #dock{padding:0 max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));gap:6px}
 .slim #hint{font-size:14px;line-height:1.25;padding:5px 11px}.slim #hint kbd{font-size:12px;padding:2px 5px}
-.slim #baits{gap:5px;flex-wrap:nowrap}.slim #baits button{min-height:40px;padding:4px 10px;font-size:14px}
+.slim #baits{gap:5px;flex-wrap:nowrap}.slim #baits button{min-height:44px;padding:4px 10px;font-size:14px}
 .slim #pad{flex-wrap:nowrap;gap:5px;max-width:720px;align-self:center}
 .slim #pad button{position:relative;flex:0 0 48px;min-width:0;width:48px;height:54px;min-height:54px;padding:3px 0 2px;flex-direction:column;justify-content:center;gap:2px;font-size:12px;text-align:center;border-radius:9px;background:#0b1a2ee6}
 .slim #pad i{width:28px;height:28px;background-size:28px 28px}.slim #pad span{display:block;line-height:1.1}.slim #pad b{font-size:12px;white-space:nowrap}.slim #pad small{display:none}
@@ -132,7 +132,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media(max-width:359px){.slim #hud .meter{width:48px;padding:0 6px}.slim #pad #ba b{font-size:15px}.slim #pad{gap:4px}.slim #pad button{flex-basis:44px}.slim #pad #bmode{flex-basis:52px}.slim #baits button{padding:4px 7px;font-size:13px}}
 @media(min-width:561px){.slim #topbox{grid-template-columns:240px minmax(0,1fr) 110px}.slim #side{grid-column:1;grid-row:2/5}.slim #mini{grid-column:3;grid-row:2/5;width:110px}.slim #banner{grid-column:2;grid-row:2}.slim #feed{grid-column:2;grid-row:3}.slim #pad button{flex-basis:58px}}
 @media(max-height:640px){.slim #banner:not([hidden])+#feed{display:none}}
-.slim #pad{justify-content:center}.slim #pad:not(.trav) #ba{max-width:300px}.slim #pad.trav #bmode{max-width:380px}
+.slim #pad{justify-content:center}
+/* on foot and at the hole the orange action is always the last button on the right, under one thumb; Stand sits on the other side */
+.slim #pad:not(.trav){justify-content:flex-start;max-width:none}.slim #pad:not(.trav) #ba{order:9;margin-left:auto;max-width:240px}.slim #pad #bl.late{order:0}.slim #pad #bmode{order:0}.slim #pad:not(.trav) #bmode.no{flex:0 1 150px}
+#pad #ba.d{background:#ffb27d;border-color:#fff;box-shadow:inset 0 3px 0 #a83a05}
+@media(max-height:480px){.slim #dock{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:6px 10px}.slim #pad{grid-column:1/-1;width:calc(100vw - max(8px,env(safe-area-inset-left)) - max(8px,env(safe-area-inset-right)))}.slim #baits[hidden]+#hint,.slim #hint[hidden]+#pad{grid-column:1/-1}.slim #hint{justify-self:center}}
+/* on its side the race banner sits in the free middle of the top row, off the angler and the line */
+@media(max-height:480px) and (min-width:760px){.slim #topbox #hud{grid-row:1;grid-column:1/-1}.slim #topbox #banner{grid-row:1;grid-column:2;justify-self:end;margin:0 6px 0 90px;max-height:44px;overflow:hidden;padding:3px 10px;font-size:12px;line-height:1.2}.slim #topbox #banner b{font-size:14px}}.slim #pad.trav #bmode{max-width:380px}
 .slim #cd{top:31%;font-size:76px}
 #pad #bc.go1{background:linear-gradient(90deg,#2f7d4f var(--p,0%),#0b1a2eee var(--p,0%));border-color:#8fe07a}
 #board .pts,.podium b{font-family:var(--slab);font-weight:400}
@@ -183,7 +189,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 /* phones on their side: everything needed to start fits without scrolling */
 @media(max-height:480px) and (min-width:601px){#title{gap:9px;padding-top:14px;padding-bottom:10px}#title h1{font-size:44px}#title h1 br{display:none}#title p{max-width:none;font-size:16px;line-height:1.3}#title #me{margin-top:auto}#title .acts{display:flex;flex-wrap:wrap}#title .foot{margin-top:0;font-size:14px}}
 .solid{background:#10223af2;display:grid;align-content:safe center;justify-items:center}
-#lobby,#brief{background:#10223a}
+#lobby,#brief,#how{background:#10223a}
 .solid>div{width:min(860px,100%);display:grid;gap:18px}
 /* menus scroll even when the finger starts on a button; only the game's own controls block it */
 .scr button,#prof button,#recs button,#cardv button,#cardv a{touch-action:pan-y}#cardv{touch-action:pan-y}.scr,#prof,#recs,#cardv{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
@@ -266,7 +272,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   </div></details>
 </div></div>
 <section class="scr solid" id="how" hidden><div>
-  <h2>How to play</h2>
+  <div class="lhead"><h2>How to play</h2><button class="alt" id="bback">Done</button></div>
   <div class="keys">
     <p class="kk"><b>Two views.</b> <kbd>Q</kbd> or Travel shows the lake from above. <kbd>Space</kbd> or Fish Here steps down onto the ice. Only the buttons you can use right now are on screen.</p>
     <p class="kk"><b>Travel.</b> From above you can go any direction. Arrow keys, or hold the mouse or your thumb where you want to go. <kbd>R</kbd> starts and parks the snowmobile, <kbd>M</kbd> opens the whole lake.</p>
@@ -291,7 +297,6 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   </div>
   <p style="font-weight:500">Crowded water bites slower, so look for open ice. Fall in and you lose half of what you were carrying, but anyone who runs over helps pull you out.</p>
   <p id="hcon" style="font-weight:500" hidden>Questions, or something that needs a person? Write to <a id="hmail" style="color:#ffcf9e"></a></p>
-  <div class="row"><button class="go" id="bback">Got it</button></div>
 </div></section>
 <section class="scr solid" id="brief" hidden><div>
   <div><p id="bday"></p><h2 id="bname"></h2></div>
@@ -315,7 +320,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div class="row last"><button class="go" id="rgo"></button><button class="alt" id="rsh" hidden>Bait shop</button><button class="alt" id="rlk" hidden>Change lake</button><button class="alt" id="bqt">Title screen</button></div>
 </div></section>
 <div id="cd" hidden aria-hidden="true"></div>
-<section class="scr solid" id="pause" hidden><div><h2>Paused</h2><div class="row"><button class="go" id="bres">Keep fishing</button><button class="alt" id="bcar2">My career</button><button class="alt" id="bquit">Quit to title</button></div></div></section>
+<section class="scr solid" id="pause" hidden><div><h2>Paused</h2><div class="row"><button class="go" id="bres">Keep fishing</button><button class="alt" id="bcar2">My career</button><button class="alt" id="bsnd"></button><button class="alt" id="bquit">Quit to title</button></div></div></section>
 
 <!--app-config-->
 <script>
@@ -608,13 +613,15 @@ let bid=0,ICE=[],STR=[],KN=[],OP=[],FISH=[],HOLES=[],HS=[],PL=[],snow=null,brk=[
 let camp=null,hand=[],ground=[],tips=[],bird=null,gone=0;
 let P,ev,shake=0,crackT=0,evT=20,warned=0,hot=0,over=0,stepT=0,hs=1;
 let slim=false;
+let dockH=0,dockW=0;
 function size(){
+ if(dockW!==innerWidth){dockW=innerWidth;dockH=0}
  {const v=touch||(innerWidth||800)<=820||(innerHeight||600)<=480;if(v!==slim||!$('sled').dataset.k){slim=v;$('sled').dataset.k=1;document.body.classList.toggle('slim',v);if(v)$('side').insertBefore($('sled'),$('bchat'));else $('hud').insertBefore($('sled'),$('hud').querySelector('.r'));$('htn').textContent=v?'Heat':'Body heat';lastHint='';document.body.classList.remove('lead')}}
  dpr=Math.min(window.devicePixelRatio||1,touch?1.75:2);const w=innerWidth||800,h=innerHeight||600;cv.width=w*dpr;cv.height=h*dpr;
- const ls=slim&&w>h&&h<520;W=Math.max(slim?500:560,(ls?520:620)*w/h);H=W*h/w;sc=w/W;const pad=slim?(ls?70:104)/sc:36;
+ const ls=slim&&w>h&&h<520;W=Math.max(slim?500:560,(ls?520:620)*w/h);H=W*h/w;sc=w/W;const pb=slim?parseFloat(getComputedStyle($('dock')).paddingBottom)||8:0,pad=slim?Math.max(dockH,pb+(ls?110:138))/sc:36;/* the water ends above the buttons, so the line and the fish are never behind them */
  WD=clamp((H-pad)*(ls?.45:.54),ls?185:230,560);HY=H-pad-WD;hs=WD/330}
 addEventListener('resize',size);
-const col=x=>clamp(Math.floor(x/CW),0,N-1);
+const HB=()=>(H-HY-WD)*sc,col=x=>clamp(Math.floor(x/CW),0,N-1);
 const thAt=x=>{const i=col(x);return open[i]?0:(ice[i]+ice[Math.max(0,i-1)]+ice[Math.min(N-1,i+1)])/3};
 /* ---------- bait ---------- */
 const BAIT=[
@@ -655,7 +662,7 @@ function eventTick(){if(NET.leg&&online){putFish(NET.leg);NET.leg=null;flash('Wo
  const k=Math.floor(T/90),q=T-k*90,live=q>=10&&q<74&&k*90+74<L.dur;
  if(live&&evK!==k){evK=k;claim=null;evNow=eventFor(online?eventSeed(lakeI,round):bid*77,k,lakeI,HS);const {spot,sp,ty}=evNow,z=SP[sp];
   if(online&&NET.kind==='ws')NET.cmd({q:'event',k});else for(let i=0;i<(ty==='gold'?1:ty==='frenzy'?7:0);i++){const q=rollFish(R,lakeI,spot.l,HS,sp,.3,.9),v=ty==='gold'?'golden':'';place({...q,v,ev:k,hx:Math.round(spot.x),z:zOf(sp,v),len:fishLen(sp,q.w)})}
-  S.event();toast(ty==='race'?`Race: first ${z.n.toLowerCase()}!`:ty==='gold'?`Golden fish at ${spot.n}!`:`Double points at ${spot.n}!`)}
+  S.event();/* the banner says it; the short line is for when the banner cannot */if(shout||P.m==='fight')toast(ty==='race'?`Race: first ${z.n.toLowerCase()}!`:ty==='gold'?`Golden fish at ${spot.n}!`:`Double points at ${spot.n}!`)}
  if(evNow&&T>evNow.end){for(const l of FISH)for(let i=l.length-1;i>=0;i--)if(l[i].ev&&l[i].v==='golden'&&l[i].m!=='hook'&&l[i].m!=='tip')l.splice(i,1);evNow=null}}
 const nearSpot=(x,l)=>evNow&&evNow.spot.l===l&&Math.abs(evNow.spot.x-x)<430;
 function scored(f){
@@ -885,7 +892,7 @@ function buttons(near,tp,atT,quota){
  if(slim){let left1=innerWidth<360?1:innerWidth<480?2:5;if(m==='fish')left1=1;for(const id of m==='fish'?['bl']:['bu','bd','bx','bt','brb','bc','bp']){const b=$(id);if(!b.classList.contains('off')&&--left1<0){b.classList.add('off');cap1.delete(id)}}}
  /* first-time glow, one button at a time */
  const t=performance.now(),strike=m==='fight'||m==='fish'&&fish.some(f=>f.m==='bite');/* with a fish on, only the button that lands it stands out */if(glow&&(t>glow.end||strike&&glow.k!==$('ba').dataset.ic||glow.b.classList.contains('off')||glow.k!==glow.b.dataset.ic)){glow.b.classList.remove('new');glow=null}
- if(!glow&&!sw&&!strike)for(const id of['bmode','ba','bp','bc','bx','bt','brb']){const b=$(id),k=b.dataset.ic;if(b.classList.contains('off')||b.classList.contains('no')||!GLOW.has(k)||known1.has(k))continue;learned(k);glow={b,k,end:t+(id==='bmode'?6000:3500)};b.classList.add('new');break}}
+ if(!glow&&!sw&&!strike)for(const id of['ba','bmode','bp','bc','bx','bt','brb']){const b=$(id),k=b.dataset.ic;if(b.classList.contains('off')||b.classList.contains('no')||!GLOW.has(k)||known1.has(k))continue;learned(k);glow={b,k,end:t+(id==='bmode'?6000:3500)};b.classList.add('new');break}}
 /* ---------- update ---------- */
 function die(why){if(over)return;if(online&&why==='cold')return bail();over=1;const lost=bucket.length+hand.length+ground.length;bucket=[];hand=[];finish(why,lost)}
 function bail(){const n=hand.length+(camp?0:bucket.length);for(const l of FISH)for(const f of l)if(f.m==='hook'||f.m==='bite'||f.m==='look')free(f);hand=[];if(!camp)bucket=[];P.fi=null;P.tip=null;P.hole=null;P.ride=0;P.m='walk';P.y=0;P.vy=0;P.heat=65;P.wet=0;P.x=TRUCK-10;P.fy=HOME+.5;setLane(HOME);P.m='travel';vx=vy=0;tcx=P.x;tcy=P.fy*PITCH;veil=1;if(!snow&&!P.lost){snow={x:225,l:HOME,fy:HOME+.42};P.lost=1}say(P.x,-120,n?`Too cold! Friends hauled you in. Lost ${n} fish`:'Too cold! Friends hauled you in','#ffd58a',1)}
@@ -1492,6 +1499,7 @@ var lastHint='',lastHud=0;
 const kb=s=>touch?`<b>${s==='Space'?$(P.m==='travel'&&!$('ba').offsetParent?'bmode':'ba').querySelector('b').textContent:{Q:'Travel',R:P.ride?'Park':'Ride',S:'Test ice',E:camp?(camp.q<3&&camp.d>0?'Build':'Pack up'):'Camp',T:'Tip-up'}[s]||s}</b>`:`<kbd>${s}</kbd>`;
 function hud(now){
  if(now-lastHud<100)return;lastHud=now;
+ if(slim&&(P.m==='fish'||P.m==='fight')){const r=innerHeight-$('dock').getBoundingClientRect().top;if(r>HB()+1&&r<innerHeight*.5){dockH=r;size()}}
  const p=T/L.dur,mi=Math.floor(p*105)+195,h=Math.floor(mi/60),b=sum(bank),atT=P.l===HOME&&P.x<HX,k=sum(bucket)+sum(hand)+ground.reduce((a,q)=>a+q.f.w,0);
  {const C=$('clock'),lf=Math.max(0,Math.ceil(L.dur-T));C.textContent=online?mmss(lf):`${h}:${String(mi%60).padStart(2,'0')} PM`;C.classList.toggle('hot',online&&lf<=RUSH)}$('lake').textContent=(q=>q?`${L.n}, ${q.n}`:L.n)(HS.find(h=>h.l===P.l&&Math.abs(h.x-P.x)<430));
  $('wb').style.width=P.heat+'%';$('qb').style.width=(L.q?Math.min(100,b/L.q*100):Math.min(100,b/Math.max(20,b,...others().map(o=>o.lb))*100))+'%';$('qp').style.width=L.q?Math.min(100,(b+k)/L.q*100)+'%':0;
@@ -1544,7 +1552,7 @@ function panel(){
  {const e=$('bigf'),q=NET.big;e.hidden=!online||!q;if(q){const t=`Biggest: ${q.n}, ${heavy(q.s,q.v,q.w)}`;if(e.textContent!==t)e.textContent=t}}
  const V=slim?[tasks.reduce((a,t)=>t.k/t.q[2]>a.k/a.q[2]?t:a)]:tasks,H=$('tasks');while(H.children.length<V.length){const p=document.createElement('p');p.innerHTML='<span></span><b></b>';H.append(p)}while(H.children.length>V.length)H.lastChild.remove();
  V.forEach((t,i)=>{const c=H.children[i].children,a=t.q[1]+(t.q[2]>1?` ${t.k}/${t.q[2]}`:''),b='+'+t.q[3];if(c[0].textContent!==a)c[0].textContent=a;if(c[1].textContent!==b)c[1].textContent=b});
- if(shout&&performance.now()>shout.end)shout=null;const e=evNow,bn=$('banner');bn.hidden=!(e||shout)||(P.m==='fight'&&!shout)||P.m==='swim';if(shout){bn.children[0].textContent=shout.t;bn.children[1].textContent=shout.x}else if(e){const z=SP[e.sp].n.toLowerCase(),s=Math.max(0,Math.ceil(e.end-T));bn.children[0].textContent=e.ty==='race'?`Race: first ${z}`:e.ty==='gold'?`Golden ${z}`:'Double points';bn.children[1].textContent=(e.ty==='race'?(claim?'You made it. ':'First one lands 200 points. '):`At ${e.spot.n}. ${e.ty==='gold'?'Worth 250 extra. ':''}`)+s+'s left'}
+ if(shout&&performance.now()>shout.end)shout=null;const e=evNow,bn=$('banner');bn.hidden=!(e||shout)||P.m==='fight'||P.m==='swim';if(shout){bn.children[0].textContent=shout.t;bn.children[1].textContent=shout.x}else if(e){const z=SP[e.sp].n.toLowerCase(),s=Math.max(0,Math.ceil(e.end-T));bn.children[0].textContent=e.ty==='race'?`Race: first ${z}`:e.ty==='gold'?`Golden ${z}`:'Double points';bn.children[1].textContent=(e.ty==='race'?(claim?'You made it. ':'First one lands 200 points. '):`At ${e.spot.n}. ${e.ty==='gold'?'Worth 250 extra. ':''}`)+s+'s left'}
  $('baits').hidden=P.m!=='fish'||!!L.spear}
 const scr=['title','lobby','how','brief','result','pause'];
 function show(s){st=s;for(const i of scr)$(i).hidden=i!==s;const pl=s==='play';$('hud').hidden=!(pl||s==='pause');$('hint').hidden=!pl||!lastHint;$('mini').hidden=$('side').hidden=$('feed').hidden=!pl;if(!pl){$('banner').hidden=$('baits').hidden=true}if(!pl){document.body.classList.remove('lead');$('cd').hidden=true;shutChat();mapOn=false;$('map').hidden=true}$('pad').classList.toggle('on',pl);if(!pl&&drone)drone.gain.value=0;clearK()}
@@ -1601,8 +1609,8 @@ $('bcont').onclick=()=>{audio();online=false;brief()};$('bhow').onclick=()=>show
 $('bgo').onclick=()=>{if(st!=='brief')return;audio();headOut()};
 $('rgo').onclick=()=>{if(online){autoOff=0;headOut()}else brief()};$('rlk').onclick=()=>{show('lobby');lakes()};$('rsh').onclick=()=>{const e=$('rshop');e.hidden=!e.hidden;$('rsh').textContent=e.hidden?'Bait shop':'Close shop';if(!e.hidden){shop();e.scrollIntoView({block:'nearest'})}};$('bnow').onclick=()=>{$('bnow').hidden=true;headOut(1)};
 $('bres').onclick=resume;$('bpause').onclick=pause;$('bquit').onclick=quit;$('bqt').onclick=quit;
-const mi=()=>{const b=$('bmute');b.setAttribute('aria-label',['Music and sounds on','Sounds only','Muted'][snd]);b.innerHTML=snd===0?'<svg width="20" height="20" fill="currentColor"><path d="M7 3l11-2v13a3 3 0 1 1-2-2.8V5.4L9 6.7V16a3 3 0 1 1-2-2.8z"/></svg>':`<svg width="20" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6h4l5-4v14l-5-4H2z" fill="currentColor"/>${snd===2?'<path d="M14 6l5 6M19 6l-5 6"/>':'<path d="M14 5q3 4 0 8"/>'}</svg>`};
-$('bmute').onclick=()=>{snd=(snd+1)%3;try{localStorage.setItem('thin-ice-snd',snd)}catch(e){}if(out){out.gain.value=snd===2?0:.55;mg.gain.value=snd?0:.5}mi();$('bmute').blur();if(st==='play')toast(['Music and sounds on','Music off, sounds on','Everything muted'][snd])};mi();
+const mi=()=>{$('bsnd').textContent=['Sound: all on','Sound: no music','Sound: off'][snd];const b=$('bmute');b.setAttribute('aria-label',['Music and sounds on','Sounds only','Muted'][snd]);b.innerHTML=snd===0?'<svg width="20" height="20" fill="currentColor"><path d="M7 3l11-2v13a3 3 0 1 1-2-2.8V5.4L9 6.7V16a3 3 0 1 1-2-2.8z"/></svg>':`<svg width="20" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6h4l5-4v14l-5-4H2z" fill="currentColor"/>${snd===2?'<path d="M14 6l5 6M19 6l-5 6"/>':'<path d="M14 5q3 4 0 8"/>'}</svg>`};
+$('bsnd').onclick=()=>$('bmute').onclick();$('bmute').onclick=()=>{snd=(snd+1)%3;try{localStorage.setItem('thin-ice-snd',snd)}catch(e){}if(out){out.gain.value=snd===2?0:.55;mg.gain.value=snd?0:.5}mi();$('bmute').blur();if(st==='play')toast(['Music and sounds on','Music off, sounds on','Everything muted'][snd])};mi();
 
 /* ---------- career: kept by the server, opened with a random key saved on this device ---------- */
 const B32='0123456789ABCDEFGHJKMNPQRSTVWXYZ',KK='thin-ice-career';
@@ -1809,7 +1817,7 @@ function step(dt){
 let prev=0;
 function frame(now){const dt=Math.min(.05,(now-prev)/1000||0);prev=now;step(dt);draw(now);if(st==='result'&&online)podium(now);if(st==='play'){hud(now);publish(now)}requestAnimationFrame(frame)}
 if(APP)setTouch();size();title();netBoot();requestAnimationFrame(frame);
-window.game={PROTO,setGate,fits,flash,toast,get HY(){return HY*sc},roundOver,podium,prize,cleanChat,close2,openRecs,travelBlock,fishBlock,IC,goFish,reveal,openProf,rollMystery,addMystery,careerKey,travel(){startTravel()},stepDown,setBait,get R(){return{score,tasks,evNow,claim,board:board()}},NET,mine,setLane,get W(){return{ICE,OP,HOLES,FISH,PL,HS,npc,snow,way,brk,round,online}},get s(){return{camp,tips,hand,ground,gone,st,P,fish,holes,ice,open,stress,bucket,bank,T,L,sv,ev}},step,K,press,set:o=>{if(o.T!=null)T=o.T},build:i=>{sv.lv=i;brief()}};
+window.game={get water(){return[HY*sc,(HY+P.lure*P.cast*WD*.93+14)*sc,(HY+WD)*sc]},PROTO,setGate,fits,flash,toast,get HY(){return HY*sc},roundOver,podium,prize,cleanChat,close2,openRecs,travelBlock,fishBlock,IC,goFish,reveal,openProf,rollMystery,addMystery,careerKey,travel(){startTravel()},stepDown,setBait,get R(){return{score,tasks,evNow,claim,board:board()}},NET,mine,setLane,get W(){return{ICE,OP,HOLES,FISH,PL,HS,npc,snow,way,brk,round,online}},get s(){return{camp,tips,hand,ground,gone,st,P,fish,holes,ice,open,stress,bucket,bank,T,L,sv,ev}},step,K,press,set:o=>{if(o.T!=null)T=o.T},build:i=>{sv.lv=i;brief()}};
 }
 </script>
 </body>
