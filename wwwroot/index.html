@@ -538,7 +538,7 @@ const UP=[
  ['suit','Float suit',150,'Lose heat at half speed, even in the water.']
 ];
 let nick='',mc=Math.floor(Math.random()*6);
-try{nick=localStorage.getItem('thin-ice-nick')||'';mc=+(localStorage.getItem('thin-ice-col')??mc)%6||0}catch(e){}
+try{nick=localStorage.getItem('thin-ice-nick')||'';mc=+(localStorage.getItem('thin-ice-col')??mc)%6||0;/* a colour nobody picked yet still stays the same */localStorage.setItem('thin-ice-col',mc)}catch(e){}
 if(!nick)nick='Angler '+Math.floor(rnd(100,999));
 let sv={lv:0,cash:0,up:{},best:0,bn:'',won:0};
 const KEY='thin-ice-v1';
@@ -1619,8 +1619,8 @@ const mem=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';if(v)l
 let meOk='',edits=mem(EDIT);
 const edited=c=>{if(APP&&!edits.includes(c))mem(EDIT,edits+=c)};
 function wear(p,c=''){if(!c.includes('n')){nick=cleanName(p.name);$('nick').value=nick;mem('thin-ice-nick',nick)}if(!c.includes('c')){mc=Math.round(num(p.color,0,5));mem('thin-ice-col',String(mc));swatch()}}
-function settle(k,p){if(k!==keyMem)return;if(p&&mem(WHO)!==p.id){wear(p,edits);mem(WHO,p.id)}mem(EDIT,edits='');meOk=k}
-async function whoAmI(){if(!APP||meOk===keyMem)return;const k=keyMem,q=await careerOf(k);if(q.status!==404&&!q.ok)throw new Error('who');const p=q.ok?await q.json():null;if(k!==keyMem){await keyOpen();return whoAmI()}settle(k,p)}
+function settleCareer(k,p){if(k!==keyMem)return;if(p&&mem(WHO)!==p.id){wear(p,edits);mem(WHO,p.id)}mem(EDIT,edits='');meOk=k}
+async function whoAmI(){if(!APP||meOk===keyMem)return;const k=keyMem,q=await careerOf(k);if(q.status!==404&&!q.ok)throw new Error('who');const p=q.ok?await q.json():null;if(k!==keyMem){await keyOpen();return whoAmI()}settleCareer(k,p)}
 /* at the start, only to show the right name; it never makes a key and leaves every problem to the moment the career is needed */
 async function keyPeek(){try{const q=await vault('read');if(q.state==='found'&&goodKey(q.key)){await keyOpen();await whoAmI()}}catch(e){}}
 const KEYBAD={closed:'This iPhone could not open your saved career just now. Nothing was changed or replaced. Unlock the phone and try again. The solo season still works.',
@@ -1665,7 +1665,7 @@ async function openProf(id){const n=++profN;
  if(NET.kind!=='ws'){showProf(noCareer(),true,'Careers are kept on the online game: ');const a=document.createElement('a');a.href=LIVE;a.target='_blank';a.rel='noopener';a.style.color='#ffcf9e';a.textContent=LIVE.slice(8,-1);$('pmsg').append(a);return}
  if(own&&APP)try{await keyOpen()}catch(e){if(n!==profN)return;const w=KEYBAD[e.message]?e.message:'closed';$('pname').textContent='My career';$('pmsg').textContent=KEYBAD[w];if(w!=='closed'){$('kown').hidden=true;$('knew').hidden=false;$('pkey').hidden=false;$('pkey').open=true}return}
  const k0=careerKey();try{const q=own?await careerOf(k0):await fetch(BASE+'/api/player/'+id);if(n!==profN)return;
-  if(own)$('pkey').hidden=false;if(q.status===404){if(own)showProf(noCareer(),true,'Everything here is waiting for you. Your first online fish starts your career.');else $('pmsg').textContent='No career yet.';return}if(!q.ok)throw 0;const p=await q.json();if(own&&APP)settle(k0,p);if(n===profN)showProf(p,own)}
+  if(own)$('pkey').hidden=false;if(q.status===404){if(own)showProf(noCareer(),true,'Everything here is waiting for you. Your first online fish starts your career.');else $('pmsg').textContent='No career yet.';return}if(!q.ok)throw 0;const p=await q.json();if(own&&APP)settleCareer(k0,p);if(n===profN)showProf(p,own)}
  catch(e){if(n===profN)$('pmsg').textContent='Could not open this career. Try again in a moment.'}}
 const noCareer=()=>({xp:0,fish:0,lb:0,wins:0,silver:0,bronze:0,bigwins:0,rarewins:0,earned:0,rescues:0,species:[],junk:[],big:null});
 function showProf(p,own,note=''){

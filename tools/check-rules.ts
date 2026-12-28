@@ -4,6 +4,9 @@
 import { createHash } from "node:crypto";
 const page = await Bun.file(new URL("../wwwroot/index.html", import.meta.url)).text(), at = new URL("../rules.json", import.meta.url);
 const block = page.slice(page.indexOf("/* shared:start"), page.indexOf("/* shared:end"));
+/* The page is one classic script, where a second function or variable of the same name replaces the first one without a word.
+   Strict mode inside a block refuses that, so parse it that way here. */
+for (const [, code] of page.matchAll(/<script>([\s\S]*?)<\/script>/g)) try { new Function('"use strict";{' + code + "\n}"); } catch (e) { console.error("The page script does not parse cleanly, perhaps a name is used twice: " + (e as Error).message); process.exit(1); }
 const m = /const PROTO=(\d+),MINPROTO=(\d+);/.exec(block); if (!m) throw new Error("PROTO not found in the shared block");
 const now = { proto: +m[1], min: +m[2], hash: createHash("sha256").update(block.replace(m[0], "").replace(/\s+/g, " ")).digest("hex").slice(0, 16) };
 const old = await Bun.file(at).json().catch(() => null), bad = (t: string) => { console.error(t); process.exit(1); };
