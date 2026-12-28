@@ -54,7 +54,7 @@ The server accepts `MINPROTO` to `PROTO` of the page it serves. A client outside
 
 ### Reports, blocks and review
 
-Players can report a name or chat, and block anyone. Blocks are saved with the career; the server passes no chat between the two. A report holds the reported name and only the lines the server really delivered to the reporter in the last 15 minutes. Chat is otherwise not written down.
+Players can report a name or chat, and block anyone. Blocks belong to the career, not to the phone; the server passes no chat between the two. A block it has not confirmed yet is shown as "on this phone only so far". A report holds the reported name and only the lines the server really delivered to the reporter in the last 15 minutes. Chat is otherwise not written down.
 
 | Variable | Effect | If not set |
 | -- | -- | -- |
@@ -62,7 +62,7 @@ Players can report a name or chat, and block anyone. Blocks are saved with the c
 | `THIN_ICE_REPORT_HOOK` | https address told that a report is waiting, at most every 10 minutes, without names or text | No notice |
 | `THIN_ICE_CONTACT` | Monitored address shown under How to play | Nothing is shown |
 
-The reviewer can replace a name, turn a player's chat off, or close the report. The first two can be undone. XP, catches and records are not touched. Settled reports are deleted after 90 days, at a server start. **Draft, for John to decide:** who reviews, how fast (Apple expects a timely answer; 24 hours is the usual promise), and the 90 days.
+The reviewer can replace a name, turn a player's chat off, or close the report. The first two can be undone. XP, catches and records are not touched. Settled reports are deleted after 90 days; the server checks at the start and every hour. Open reports stay until someone settles them. A notice that does not get through is tried again, and `/review` says so. **Draft, for John to decide:** who reviews, how fast (Apple expects a timely answer; 24 hours is the usual promise), and the 90 days.
 
 Before going live: set all three variables, send a test report and open it. Three tables are added (`blocks`, `reports`, `holds`); existing ones do not change, and an earlier server version ignores them.
 
