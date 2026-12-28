@@ -9,6 +9,7 @@ class GameViewController: CAPBridgeViewController {
 
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(CareerVault())
+        bridge?.registerPluginInstance(PhoneKit())
     }
 
     #if DEBUG

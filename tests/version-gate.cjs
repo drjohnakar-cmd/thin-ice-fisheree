@@ -18,7 +18,7 @@ const mk=async(u,n)=>{const c=await b.newContext({viewport:{width:390,height:844
 const A='http://localhost:5300/',B='http://localhost:5199/';
 const go=p=>p.evaluate(()=>{bon.click();document.querySelectorAll('#lakes button')[0].click();bgo.click()}),play=(p,t=15000)=>p.waitForFunction(()=>game.s.st==='play'&&game.NET.up,null,{timeout:t}).then(()=>true,()=>false);
 const S=p=>p.evaluate(()=>({st:game.s.st,gate:game.NET.gate,bon:bon.textContent,dis:bon.disabled,net:net.textContent,bgo:bgo.textContent,bt:btext.textContent}));
-const solo=async p=>{await p.click('#bnew');const v=await p.isVisible('#brief');await p.click('#bgo');await p.waitForTimeout(300);const s=await p.evaluate(()=>game.s.st);return v&&s==='play'};
+const solo=async p=>{await p.click('#bnew');if(await p.isVisible('#ask').catch(()=>false)){await p.waitForTimeout(600);await p.click('#askn')}const v=await p.isVisible('#brief');await p.click('#bgo');await p.waitForTimeout(300);const s=await p.evaluate(()=>game.s.st);return v&&s==='play'};
 const freeze=async p=>{const j=await(await fetch(B+'api/lakes')).text();await p.route('**/api/lakes',r=>r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:j}))};
 const v1=tree(1,1),v2=tree(2,2),v21=tree(2,1),cos=tree(1,1,'cosmetic');
 let p,s,w,pre;if(!PICK){
