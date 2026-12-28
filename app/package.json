@@ -1,0 +1,21 @@
+{
+  "name": "thin-ice-fisheree-app",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "www": "node tools/build-www.mjs",
+    "sync": "node tools/build-www.mjs && cap sync ios",
+    "check-sim": "node tools/check-sim.mjs"
+  },
+  "dependencies": {
+    "@capacitor/core": "8.7.2",
+    "@capacitor/ios": "8.7.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.7.2",
+    "@fontsource/barlow": "6.0.1"
+  }
+}

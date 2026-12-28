@@ -41,4 +41,13 @@ Kendi alan adını bağladıktan sonra Railway'de `THIN_ICE_PUBLIC_URL` değişk
 
 - Uygulama aynı sayfayı içinde taşır; `<!--app-config-->` yerine `window.THIN_ICE_APP={base,store}` konur ve canlı sunucuya bağlanır.
 - Sunucu, kendi sitesi dışında yalnızca `capacitor://localhost` adresini kabul eder.
-- `PROTO` / `MINPROTO` (ortak kural bölümünde) kural sürümüdür. Eski uygulamalar "güncelle" mesajı görür. Yayından önce `bun run check` çalıştır.
+- `PROTO` / `MINPROTO` (ortak kural bölümünde) kural sürümüdür; görünüm değişiklikleri bunu etkilemez. Yayından önce `bun run check` çalıştır.
+
+### Rules version: rollout and rollback
+
+The server accepts `MINPROTO` to `PROTO` of the page it serves. A client outside that range is refused before it sends its career key, so nothing is written. Too old: close 4001, "update the app". Newer than the server: close 4002, "back soon", and it recovers by itself. Clients and servers from before versions existed count as version 1. Checks: `node tests/version-gate.cjs` (setup at the top of the file).
+
+1. Raise `PROTO`, keep `MINPROTO`. Deploy the server first, then release the app.
+2. Raise `MINPROTO` (or set `THIN_ICE_MIN_PROTO`) only after the new app is widely installed.
+3. To roll back, first undo a raised minimum, then redeploy the earlier commit. Installed apps newer than that commit wait and return when the server does; the solo season stays open. Web pages reload once into the older page.
+4. The version check changes no tables and no career or catch ids, so a rollback needs no data change.

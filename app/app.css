@@ -1,0 +1,8 @@
+/* Loaded only inside the iPhone app. The page draws edge to edge there, so the menus keep clear of the notch and the home bar.
+   A see-through border instead of padding: scrolling text and the sticky buttons then stay inside the safe area too. */
+.scr, #prof, #recs, #cardv {
+  border: 0 solid transparent;
+  border-width: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background-origin: border-box !important; /* one gradient to the screen edge, no seam at the notch */
+}
+html { -webkit-text-size-adjust: 100%; }
