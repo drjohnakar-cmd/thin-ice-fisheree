@@ -918,6 +918,8 @@ async function netBoot(){
  setInterval(async()=>{tick++;if(NET.gate==='old'||NET.gate&&tick%3)return;if((st==='title'||st==='lobby')&&!document.hidden){await poll();crowd()}},5000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&NET.gate)poll().then(crowd)});
  NET.join=i=>new Promise((ok,no)=>{let done=0,tries=0;NET.want=i;
+  /* left before the join finished: settle it, or Head out would wait on it forever */
+  const drop=()=>{if(!done){done=1;no(new Error('left'))}};
   const go=()=>{NET.fish=null;const w=new WebSocket(base.replace(/^http/,'ws')+'/ws?lake='+i+'&p='+PROTO);NET.ws=w;const to=setTimeout(()=>w.close(),8000);
    /* refused for its version: nothing was sent, nothing is retried */
    const stop=g=>{clearTimeout(to);NET.want=null;if(NET.ws===w)NET.ws=null;w.close();setGate(g);if(!done){done=1;no(new Error('version'))}};
@@ -928,15 +930,18 @@ async function netBoot(){
     else if(m.t==='up'){for(const k in m.d){NET.raw[k]={...(NET.raw[k]||{}),...m.d[k]};heard(k,NET.raw[k])}}
     else if(chatMsg(m)||careerMsg(m)){}
     else if(m.t==='bye'){delete NET.raw[m.id];delete NET.peers[m.id]}};
-   w.onclose=e=>{clearTimeout(to);if(NET.ws!==w)return;if(e.code===4001||e.code===4002){NET.up=false;NET.peers={};return stop(e.code===4001?'old':'ahead')}NET.up=false;NET.peers={};if(NET.want!==i)return;if(!done&&++tries>2){NET.want=null;no(new Error('closed'));return}setTimeout(()=>{if(NET.want===i)go()},Math.min(8000,700*2**Math.min(tries++,4)))}};go()});
+   w.onclose=e=>{clearTimeout(to);if(NET.ws!==w)return drop();if(e.code===4001||e.code===4002){NET.up=false;NET.peers={};return stop(e.code===4001?'old':'ahead')}NET.up=false;NET.peers={};if(NET.want!==i)return drop();if(!done&&++tries>2){NET.want=null;no(new Error('closed'));return}setTimeout(()=>{if(NET.want===i)go();else drop()},Math.min(8000,700*2**Math.min(tries++,4)))}};go()});
  NET.cmd=d=>{if(NET.ws&&NET.ws.readyState===1)NET.ws.send(JSON.stringify(d))};
  NET.send=d=>{if(NET.ws&&NET.ws.readyState===1)NET.ws.send(JSON.stringify(d))};
  NET.leave=()=>{NET.want=null;NET.fish=null;NET.leg=null;NET.up=false;const w=NET.ws;NET.ws=null;if(w)w.close();NET.peers={}}}
 /* the version gate. Online play closes, the solo season and the career page stay open. A web page reloads once, because the server always has the page that fits it;
    an installed app is told to update, or to wait when the server is the older one. */
+let gateAt=-1e9;
 function setGate(g){if(!g){if(NET.gate){NET.gate='';$('bon').textContent='Fish online';$('bon').disabled=false}return}
  if(!APP){let been=1;try{been=sessionStorage.getItem('thin-ice-gate')===g+PROTO;sessionStorage.setItem('thin-ice-gate',g+PROTO)}catch(e){}if(!been){location.reload();return}}
- const fresh=NET.gate!==g;NET.gate=g;if(!fresh)return;NET.pend.clear();waitN++;if(NET.leave)NET.leave();NET.at=null;if(online&&st!=='title')title();gateText()}
+ const fresh=NET.gate!==g;NET.gate=g;if(!fresh)return;NET.pend.clear();waitN++;if(NET.leave)NET.leave();NET.at=null;if((online||st==='lobby')&&st!=='title'){gateAt=performance.now();title()}gateText()}
+/* the title just replaced another screen: a tap meant for that one must not press what is there now, such as New solo season */
+addEventListener('click',e=>{if(performance.now()-gateAt<500){e.stopPropagation();e.preventDefault()}},true);
 function gateText(){const b=$('bon'),up=NET.gate==='old'&&APP&&APP.store;b.textContent=up?'Update the app':'Fish online';b.disabled=!up;$('bgo').disabled=false;$('bgo').textContent='Head out';$('bnow').hidden=true;
  $('net').textContent=NET.gate==='old'?(APP?'There is a newer version. Update the app to fish online.':'Please reload the page to fish online.')+' The solo season still works.':'The lakes are being serviced. Online play will be back soon. The solo season still works.'}
 function crowd(){if(NET.gate)return gateText();const n=NET.counts.reduce((a,b)=>a+b,0);$('net').textContent=n?`${n} angler${n>1?'s':''} on the ice right now`:'Online is ready. Be the first one out';if(st==='lobby')lakes()}
@@ -1534,7 +1539,7 @@ let winK='';
 function winners(){const w=NET.win,B=$('lwin');if(!w)return;const k=JSON.stringify(w);if(k===winK)return;winK=k;B.textContent='';const sec=(h,rows)=>{if(!rows.length)return;const d=document.createElement('div'),t=document.createElement('h3');t.textContent=h;d.append(t);for(const [q,x] of rows){const p=document.createElement('p'),b=document.createElement('button'),e=document.createElement('span');b.textContent=cleanName(q.name);b.onclick=()=>openProf(q.pid);e.textContent=x;p.append(b,e);d.append(p)}B.append(d)};
  sec('Recent winners',w.recent.map(q=>[q,`${q.pt} points, ${LV[q.lake].n}`]));sec('Cups this week',w.week.map(q=>[q,[[q.g,'gold'],[q.s,'silver'],[q.b,'bronze']].filter(x=>x[0]).map(x=>x.join(' ')).join(', ')]))}
 setInterval(()=>{if(st==='lobby')lakes()},1000);
-$('lakes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lakeI=+b.dataset.i;online=true;brief()});
+$('lakes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||NET.gate||st!=='lobby')return;lakeI=+b.dataset.i;online=true;brief()});
 $('bon').onclick=()=>{if(NET.gate){if(NET.gate==='old'&&APP&&APP.store)window.open(APP.store,'_blank');return}audio();nickIn();show('lobby');lakes()};$('blb').onclick=()=>title();
 function nickIn(){nick=($('nick').value.replace(/[^\p{L}\p{N} ._'-]/gu,'').trim()||nick).slice(0,14);$('nick').value=nick;try{localStorage.setItem('thin-ice-nick',nick)}catch(e){}}
 $('nick').value=nick;$('nick').addEventListener('input',()=>{const v=$('nick').value;if(v.trim())try{localStorage.setItem('thin-ice-nick',v.trim())}catch(e){}});$('nick').addEventListener('change',nickIn);
@@ -1547,9 +1552,9 @@ async function headOut2(now1){
  $('bgo').disabled=true;if(!$('bgo').textContent.startsWith('Next'))$('bgo').textContent='Walking out...';
  try{if(!NET.up||NET.at!==lakeI){if(NET.at!=null&&NET.at!==lakeI)NET.leave();await NET.join(lakeI);NET.at=lakeI}
   const q=now()/1000,rd=Math.floor(q/(DAY+GAP)),t=q-rd*(DAY+GAP);if(t>DAY-(now1===1?4:45)){if(st!=='brief')show('brief');$('bgo').textContent=`Next round in ${mmss(Math.ceil(DAY+GAP-t))}`;$('bnow').hidden=t>DAY-12;$('bnow').textContent=`Play the last ${mmss(DAY-t)}`;const B=++waitN;setTimeout(()=>{if(st==='brief'&&online&&B===waitN)headOut()},400);return}$('bnow').hidden=true;waitN++;
-  round=rd;sent={};NET.big=NET.end=null;NET.pend.clear();if(NET.kind==='ws'){NET.fish=null;NET.cmd({q:'start',rd});for(let i=0;i<50&&!NET.fish;i++)await new Promise(q=>setTimeout(q,100));if(!NET.fish)throw new Error('no fish')}
+  round=rd;sent={};NET.big=NET.end=null;NET.pend.clear();if(NET.kind==='ws'){NET.fish=null;NET.cmd({q:'start',rd});for(let i=0;i<50&&!NET.fish&&online&&!NET.gate;i++)await new Promise(q=>setTimeout(q,100));if(!NET.fish)throw new Error('no fish')}
   build(lakeI,roundSeed(lakeI,rd),(now()/1000)-rd*(DAY+GAP));joinT=T;lastHint='';show('play');document.activeElement?.blur?.();$('bgo').disabled=false;$('bgo').textContent='Head out'}
- catch(e){NET.at=null;if(NET.gate)return;$('bgo').disabled=false;$('bgo').textContent='Try again';if(st!=='brief')show('brief');$('btext').textContent='Could not reach the lake. Check your connection and try again.'}}
+ catch(e){NET.at=null;if(NET.gate||!online)return;$('bgo').disabled=false;$('bgo').textContent='Try again';if(st!=='brief')show('brief');$('btext').textContent='Could not reach the lake. Check your connection and try again.'}}
 function quit(){if(online){NET.leave&&NET.leave();NET.at=null}title()}
 function brief(){const l=LV[online?lakeI:sv.lv];$('bday').textContent=online?`Online derby. ${l.d}`:`Day ${sv.lv+1} of 5. ${l.d}`;$('bqp').hidden=online;$('brec').hidden=!online||NET.kind!=='ws';$('bnow').hidden=true;waitN++;$('bgo').textContent='Head out';$('bgo').disabled=false;$('bname').textContent=l.n;$('btext').textContent=l.x;$('bqq').textContent=l.q+' lb';shop();show('brief');$('brief').scrollTop=0}
 function finish(why,lost){
@@ -1566,7 +1571,7 @@ function finish(why,lost){
  save();show('result')}
 $('bnew').onclick=()=>{audio();online=false;sv={lv:0,cash:0,up:{},best:sv.best,bn:sv.bn,won:sv.won};save();brief()};
 $('bcont').onclick=()=>{audio();online=false;brief()};$('bhow').onclick=()=>show('how');$('bback').onclick=()=>show('title');
-$('bgo').onclick=()=>{audio();headOut()};
+$('bgo').onclick=()=>{if(st!=='brief')return;audio();headOut()};
 $('rgo').onclick=()=>{if(online){autoOff=0;headOut()}else brief()};$('rlk').onclick=()=>{show('lobby');lakes()};$('rsh').onclick=()=>{const e=$('rshop');e.hidden=!e.hidden;$('rsh').textContent=e.hidden?'Bait shop':'Close shop';if(!e.hidden){shop();e.scrollIntoView({block:'nearest'})}};$('bnow').onclick=()=>{$('bnow').hidden=true;headOut(1)};
 $('bres').onclick=resume;$('bpause').onclick=pause;$('bquit').onclick=quit;$('bqt').onclick=quit;
 const mi=()=>{const b=$('bmute');b.setAttribute('aria-label',['Music and sounds on','Sounds only','Muted'][snd]);b.innerHTML=snd===0?'<svg width="20" height="20" fill="currentColor"><path d="M7 3l11-2v13a3 3 0 1 1-2-2.8V5.4L9 6.7V16a3 3 0 1 1-2-2.8z"/></svg>':`<svg width="20" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6h4l5-4v14l-5-4H2z" fill="currentColor"/>${snd===2?'<path d="M14 6l5 6M19 6l-5 6"/>':'<path d="M14 5q3 4 0 8"/>'}</svg>`};

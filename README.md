@@ -45,7 +45,7 @@ Kendi alan adını bağladıktan sonra Railway'de `THIN_ICE_PUBLIC_URL` değişk
 
 ### Rules version: rollout and rollback
 
-The server accepts `MINPROTO` to `PROTO` of the page it serves. A client outside that range is refused before it sends its career key, so nothing is written. Too old: close 4001, "update the app". Newer than the server: close 4002, "back soon", and it recovers by itself. Clients and servers from before versions existed count as version 1.
+The server accepts `MINPROTO` to `PROTO` of the page it serves. A client outside that range is refused before it sends its career key, so nothing is written. Too old: close 4001, "update the app". Newer than the server: close 4002, "back soon", and it recovers by itself. Clients and servers from before versions existed count as version 1. Checks: `node tests/version-gate.cjs` (setup at the top of the file).
 
 1. Raise `PROTO`, keep `MINPROTO`. Deploy the server first, then release the app.
 2. Raise `MINPROTO` (or set `THIN_ICE_MIN_PROTO`) only after the new app is widely installed.
