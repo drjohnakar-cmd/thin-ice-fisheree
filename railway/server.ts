@@ -13,7 +13,7 @@ const load = async (f: string) => {
 const PAGE = await (await load("wwwroot/index.html")).text();
 const card = new Uint8Array(await (await load("wwwroot/card.jpg")).arrayBuffer());
 const block = PAGE.slice(PAGE.indexOf("/* shared:start"), PAGE.indexOf("/* shared:end"));
-const S = new Function(block + ";return{clamp,SP,LV,SPK,SHAPE,LN,HOME,HX,DAY,GAP,roundSeed,eventSeed,spotsFor,eventFor,eventLive,rollFish,rollMystery,rarity,levelOf,cleanName,inches,LEG,RAR,spoken,titleOf,cleanChat,near2,MINPROTO}")();
+const S = new Function(block + ";return{clamp,SP,LV,SPK,SHAPE,LN,HOME,HX,DAY,GAP,roundSeed,eventSeed,spotsFor,eventFor,eventLive,rollFish,rollMystery,rarity,levelOf,cleanName,inches,LEG,RAR,spoken,titleOf,cleanChat,near2,PROTO,MINPROTO,fits}")();
 const { SP, LV, SPK, LEG, DAY, GAP } = S, LAKES = LV.length;
 
 /* ---------- catch cards, drawn with the page's own art code ---------- */
@@ -276,7 +276,7 @@ const json = (o: any, status = 200) => Response.json(o, { status, headers: { "ca
 /* The iPhone app's page has its own origin. Only these may call the API from another address; every other site stays shut out.
    THIN_ICE_MIN_PROTO can raise the oldest accepted rules version without a new release. */
 const APPS = new Set(["capacitor://localhost", ...(TEST ? (Bun.env.THIN_ICE_APP_ORIGINS || "").split(",").filter(Boolean) : [])]);
-const MIN = Math.max(S.MINPROTO, Math.floor(Number(Bun.env.THIN_ICE_MIN_PROTO) || 0));
+const MAX = S.PROTO, MIN = Math.min(MAX, Math.max(S.MINPROTO, Math.floor(Number(Bun.env.THIN_ICE_MIN_PROTO) || 0)));
 const cors = (q: Request, r: any) => { const o = q.headers.get("origin") || ""; if (r && APPS.has(o)) { r.headers.set("access-control-allow-origin", o); r.headers.append("vary", "origin"); } return r; };
 
 Bun.serve({
@@ -290,15 +290,17 @@ Bun.serve({
   websocket: {
     maxPayloadLength: 4096, idleTimeout: 120,
     open(ws: any) {
-      if (ws.data.old) { put(ws, JSON.stringify({ t: "old", min: MIN })); ws.close(4001, "old version"); return; }
+      /* refused before anything can be written. Pages from before versions existed only understand "the build changed", which makes them reload. */
+      const g = ws.data.gate;
+      if (g) { put(ws, JSON.stringify(ws.data.legacy ? { t: "hi", b: crypto.randomUUID().slice(0, 10), id: "", now: Date.now() + SHIFT, peers: {} } : { t: g, min: MIN, max: MAX })); ws.close(g === "old" ? 4001 : 4002, "version"); return; }
       total++; const { lake, ip } = ws.data;
       let r = rooms.filter(r => r.lake === lake && r.ps.size < PER).sort((a, b) => b.ps.size - a.ps.size)[0]; if (!r) rooms.push(r = { lake, ps: new Map(), res: new Map(), rd: -1 });
       const d = { id: crypto.randomUUID().slice(0, 8), s: {}, c: null, room: r, al: 40, last: Date.now(), ip }; ws.data = d;
       const peers: any = {}; for (const w of r.ps.values()) if ("x" in w.data.s) peers[w.data.id] = w.data.s;
-      r.ps.set(d.id, ws); put(ws, JSON.stringify({ t: "hi", b: BUILD, id: d.id, now: Date.now() + SHIFT, peers }));
+      r.ps.set(d.id, ws); put(ws, JSON.stringify({ t: "hi", b: BUILD, min: MIN, max: MAX, id: d.id, now: Date.now() + SHIFT, peers }));
     },
     message(ws: any, m: any) {
-      if (ws.data.old) return;
+      if (ws.data.gate) return;
       const d = ws.data, n = Date.now(); d.al = Math.min(40, d.al + (n - d.last) * .018); d.last = n; if (--d.al < 0) { if (d.al < -100) ws.terminate(); return; }
       let j: any; try { j = JSON.parse(String(m)); } catch { ws.terminate(); return; }
       if (!j || typeof j !== "object" || Array.isArray(j)) return;
@@ -318,7 +320,7 @@ Bun.serve({
       if ("x" in j || "l" in j || !d.moved) d.moved = n;
     },
     close(ws: any) {
-      if (ws.data.old) return; total--; const d = ws.data, r = d.room; if (!r) return; r.ps.delete(d.id);
+      if (ws.data.gate) return; total--; const d = ws.data, r = d.room; if (!r) return; r.ps.delete(d.id);
       if (!r.ps.size) rooms = rooms.filter(x => x !== r); else tell(r, { t: "bye", id: d.id });
     }
   }
@@ -331,11 +333,11 @@ async function route(q: Request, srv: any): Promise<any> {
       const lake = Number(u.searchParams.get("lake") ?? -1);
       if (!Number.isInteger(lake) || lake < 0 || lake >= LAKES) return new Response("", { status: 400 });
       if (total >= MAXP) return new Response("", { status: 503 });
-      return srv.upgrade(q, { data: { lake, ip: ipOf(q), old: (Number(u.searchParams.get("p")) || 1) < MIN } } as any) ? undefined : new Response("", { status: 400 });
+      return srv.upgrade(q, { data: { lake, ip: ipOf(q), gate: S.fits(u.searchParams.get("p"), MIN, MAX), legacy: !u.searchParams.has("p") } } as any) ? undefined : new Response("", { status: 400 });
     }
     if (p === "/api/run") return json({ run: RUN });
     if (p === "/health") return new Response("ok");
-    if (p === "/api/lakes") { const c = Array(LAKES).fill(0); for (const r of rooms) c[r.lake] += r.ps.size; return json({ now: Date.now() + SHIFT, min: MIN, lakes: c, saved: !temp, cards: !!cards, share: shareBase, ...winners() }); }
+    if (p === "/api/lakes") { const c = Array(LAKES).fill(0); for (const r of rooms) c[r.lake] += r.ps.size; return json({ now: Date.now() + SHIFT, min: MIN, max: MAX, lakes: c, saved: !temp, cards: !!cards, share: shareBase, ...winners() }); }
     const rm = /^\/api\/records\/([0-4])$/.exec(p);
     if (rm) return allow("rec:" + ipOf(q), 90, 60000) ? json(board(Number(rm[1]))) : json({ error: "slow down" }, 429);
     if (p === "/api/me" && q.method === "POST") {
