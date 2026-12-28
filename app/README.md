@@ -34,6 +34,7 @@ It is kept in the iPhone's Keychain (`CareerVault.swift`) and nowhere else in th
 | A save could not be confirmed | No career stays open until the Keychain was read again; then the one really saved opens |
 | Key gone or damaged on a phone that had a career | Asks for the career key. A new career only when the player presses Start a new career |
 | Another key entered | Checked with the server, then asks once more if the career here has been played |
+| Name and colour on the phone belong to another career | The career's own name and colour are fetched before the first join, except what the player changed since |
 | App deleted and installed again | iOS normally keeps Keychain items, so the career returns |
 
 Tests: `node tests/career-vault.cjs` with a stand-in Keychain, `tools/check-sim.mjs staging` with the real one.
