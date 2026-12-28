@@ -36,3 +36,9 @@ Dockerfile ile başka bir yerde de çalışır; `/data` kalıcı bir birim olmal
 ## Paylaşım adresi
 
 Kendi alan adını bağladıktan sonra Railway'de `THIN_ICE_PUBLIC_URL` değişkenini ayarla (örnek: `https://thinicefisheree.com`). Sunucu son üç av kartını o adresten çekip doğru karta gittiğini görmeden adresi kullanmaz; olmazsa linkler eski adreste kalır ve nedeni günlüğe yazılır. Kontrol 10 dakikada bir yinelenir.
+
+## iPhone uygulaması için temel
+
+- Uygulama aynı sayfayı içinde taşır; `<!--app-config-->` yerine `window.THIN_ICE_APP={base,store}` konur ve canlı sunucuya bağlanır.
+- Sunucu, kendi sitesi dışında yalnızca `capacitor://localhost` adresini kabul eder.
+- `PROTO` / `MINPROTO` (ortak kural bölümünde) kural sürümüdür. Eski uygulamalar "güncelle" mesajı görür. Yayından önce `bun run check` çalıştır.

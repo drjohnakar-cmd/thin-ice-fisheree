@@ -293,11 +293,15 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div id="cd" hidden aria-hidden="true"></div>
 <section class="scr solid" id="pause" hidden><div><h2>Paused</h2><div class="row"><button class="go" id="bres">Keep fishing</button><button class="alt" id="bcar2">My career</button><button class="alt" id="bquit">Quit to title</button></div></div></section>
 
+<!--app-config-->
 <script>
 {
 const $=i=>document.getElementById(i),cv=$('c');let g=cv.getContext('2d');
 /* shared:start  Rules used by both this page and the game server. Keep this block free of page code. */
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
+/* Rules version. Raise it whenever a change in this block would make an installed app disagree with the server (fish, spots, events, round length, message shapes).
+   The server turns away anything older than MINPROTO; `bun run check` fails if the block changed and nobody decided about this. */
+const PROTO=1,MINPROTO=1;
 const CW=16,N=400,LN=7,HOME=3,HX=230,DAY=300,GAP=30,RUSH=60;
 const SHAPE=[
  [[70,40,22,14.375,20,34,66],[300,350,382,388,372,340,290]],
@@ -385,6 +389,8 @@ function cleanChat(t){
 const heavy=(s,v,w)=>SP[s].leg!=null?`${SP[s].n}, ${w.toFixed(1)} lb`:`${w.toFixed(1)} lb ${fishName(s,v).toLowerCase()}`;
 const spoken=(s,v)=>SP[s].leg!=null?SP[s].n:fishName(s,v).toLowerCase();
 /* shared:end */
+/* The iPhone app puts a small config script in place of the app-config comment: window.THIN_ICE_APP={base:'https://...',store:'https://apps.apple.com/...'}. On the web there is none. */
+const APP=window.THIN_ICE_APP||null,BASE=APP?APP.base:location.origin;
 let R=Math.random;const rnd=(a,b)=>a+R()*(b-a),_=0;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const TRUCK=165;
@@ -901,15 +907,17 @@ async function netBoot(){
   NET.join=async i=>{const q=await r.join('lake-'+i);NET.room=q;NET.peers={};r.presence({lake:i}).catch(()=>{});q.onPeers(c=>{for(const p of c.left)delete NET.peers[p.peer];for(const p of[...c.joined,...c.updated])if(!p.sameTab)heard(p.peer,p.presence)},()=>{NET.up=false});NET.send=d=>{q.presence(d).catch(()=>{})};NET.up=true};
   NET.leave=()=>{NET.up=false;r.presence({lake:null}).catch(()=>{});if(NET.room)NET.room.leave().catch(()=>{});NET.room=null;NET.peers={}};
   if(!bad){$('bon').disabled=false;crowd()}return}
- const base=location.origin;
- const poll=async()=>{try{const q=await fetch(base+'/api/lakes',{cache:'no-store'});if(!q.ok)throw 0;const j=await q.json();NET.counts=j.lakes;NET.cards=j.cards;NET.share=/^https:\/\/[\w.-]+$/.test(j.share||'')?j.share:'';NET.last=j.last;NET.win=j.win;NET.off=j.now-Date.now();return true}catch(e){return false}};
+ const base=BASE;
+ const poll=async()=>{try{const q=await fetch(base+'/api/lakes',{cache:'no-store'});if(!q.ok)throw 0;const j=await q.json();if(j.min>PROTO){outdated();return true}NET.counts=j.lakes;NET.cards=j.cards;NET.share=/^https:\/\/[\w.-]+$/.test(j.share||'')?j.share:'';NET.last=j.last;NET.win=j.win;NET.off=j.now-Date.now();return true}catch(e){return false}};
  if(!/^http/.test(base)||!await poll())return say('No game server found. The solo season works everywhere.',0);
+ if(NET.old)return;
  NET.kind='ws';$('bon').disabled=false;crowd();setInterval(async()=>{if((st==='title'||st==='lobby')&&!document.hidden){await poll();crowd()}},5000);
  NET.join=i=>new Promise((ok,no)=>{let done=0,tries=0;NET.want=i;
-  const go=()=>{NET.fish=null;const w=new WebSocket(base.replace(/^http/,'ws')+'/ws?lake='+i);NET.ws=w;const to=setTimeout(()=>w.close(),8000);
+  const go=()=>{NET.fish=null;const w=new WebSocket(base.replace(/^http/,'ws')+'/ws?lake='+i+'&p='+PROTO);NET.ws=w;const to=setTimeout(()=>w.close(),8000);
    w.onopen=()=>w.send(JSON.stringify({q:'hello',key:careerKey(),n:nick,c:mc}));
    w.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}
-    if(m.t==='hi'){clearTimeout(to);if(NET.build&&m.b&&m.b!==NET.build&&done){NET.want=null;if(st==='play')flash('The game was updated','Reloading. Your career is safe',4);setTimeout(()=>location.reload(),st==='play'?2500:0);return}NET.build=m.b||NET.build;NET.off=m.now-Date.now();NET.raw=m.peers||{};NET.peers={};for(const k in NET.raw)heard(k,NET.raw[k]);NET.up=true;sent={};tries=0;if(done&&st==='play'){NET.cmd({q:'start',rd:round});for(const m of NET.pend.values())NET.cmd(m)}if(!done){done=1;ok()}}
+    if(m.t==='old'){clearTimeout(to);NET.want=null;outdated();if(!done){done=1;no(new Error('old'))}return}
+    if(m.t==='hi'){clearTimeout(to);if(!APP&&NET.build&&m.b&&m.b!==NET.build&&done){NET.want=null;if(st==='play')flash('The game was updated','Reloading. Your career is safe',4);setTimeout(()=>location.reload(),st==='play'?2500:0);return}NET.build=m.b||NET.build;NET.off=m.now-Date.now();NET.raw=m.peers||{};NET.peers={};for(const k in NET.raw)heard(k,NET.raw[k]);NET.up=true;sent={};tries=0;if(done&&st==='play'){NET.cmd({q:'start',rd:round});for(const m of NET.pend.values())NET.cmd(m)}if(!done){done=1;ok()}}
     else if(m.t==='up'){for(const k in m.d){NET.raw[k]={...(NET.raw[k]||{}),...m.d[k]};heard(k,NET.raw[k])}}
     else if(chatMsg(m)||careerMsg(m)){}
     else if(m.t==='bye'){delete NET.raw[m.id];delete NET.peers[m.id]}};
@@ -917,7 +925,11 @@ async function netBoot(){
  NET.cmd=d=>{if(NET.ws&&NET.ws.readyState===1)NET.ws.send(JSON.stringify(d))};
  NET.send=d=>{if(NET.ws&&NET.ws.readyState===1)NET.ws.send(JSON.stringify(d))};
  NET.leave=()=>{NET.want=null;NET.fish=null;NET.leg=null;NET.up=false;const w=NET.ws;NET.ws=null;if(w)w.close();NET.peers={}}}
-function crowd(){const n=NET.counts.reduce((a,b)=>a+b,0);$('net').textContent=n?`${n} angler${n>1?'s':''} on the ice right now`:'Online is ready. Be the first one out';if(st==='lobby')lakes()}
+/* this copy is older than the server allows: a web page just reloads, an installed app has to be updated */
+function outdated(){if(NET.old)return;
+ if(!APP){let again=1;try{again=sessionStorage.getItem('thin-ice-old')===String(PROTO);sessionStorage.setItem('thin-ice-old',PROTO)}catch(e){}if(!again){location.reload();return}}
+ NET.old=1;if(NET.leave)NET.leave();if(st!=='title'&&online)show('title');const b=$('bon');b.disabled=false;if(APP&&APP.store){b.textContent='Update the app'}else b.disabled=true;$('net').textContent=APP?'There is a newer version. Update the app to fish online. The solo season still works.':'Please reload the page to fish online. The solo season still works.'}
+function crowd(){if(NET.old)return;const n=NET.counts.reduce((a,b)=>a+b,0);$('net').textContent=n?`${n} angler${n>1?'s':''} on the ice right now`:'Online is ready. Be the first one out';if(st==='lobby')lakes()}
 function goFish(h){P.m='fish';P.hole=h;P.x=h.x-16;P.f=1;P.lure=.35;P.ly=0;P.cast=0;P.spear=null;P.crawl=0;K.a=0}
 function free(f){f.m='flee';f.t=2.5;f.dir=f.x<P.x?-1:1;if(R()<.5)f.dir*=-1}
 function fallIn(){
@@ -1513,7 +1525,7 @@ function winners(){const w=NET.win,B=$('lwin');if(!w)return;const k=JSON.stringi
  sec('Recent winners',w.recent.map(q=>[q,`${q.pt} points, ${LV[q.lake].n}`]));sec('Cups this week',w.week.map(q=>[q,[[q.g,'gold'],[q.s,'silver'],[q.b,'bronze']].filter(x=>x[0]).map(x=>x.join(' ')).join(', ')]))}
 setInterval(()=>{if(st==='lobby')lakes()},1000);
 $('lakes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lakeI=+b.dataset.i;online=true;brief()});
-$('bon').onclick=()=>{audio();nickIn();show('lobby');lakes()};$('blb').onclick=()=>title();
+$('bon').onclick=()=>{if(NET.old){if(APP&&APP.store)window.open(APP.store,'_blank');return}audio();nickIn();show('lobby');lakes()};$('blb').onclick=()=>title();
 function nickIn(){nick=($('nick').value.replace(/[^\p{L}\p{N} ._'-]/gu,'').trim()||nick).slice(0,14);$('nick').value=nick;try{localStorage.setItem('thin-ice-nick',nick)}catch(e){}}
 $('nick').value=nick;$('nick').addEventListener('input',()=>{const v=$('nick').value;if(v.trim())try{localStorage.setItem('thin-ice-nick',v.trim())}catch(e){}});$('nick').addEventListener('change',nickIn);
 function swatch(){$('cols').innerHTML=COL.map((c,i)=>`<button data-i="${i}" class="${i===mc?'on':''}" style="background:${c[0]}" aria-label="Color ${i+1}"></button>`).join('')}swatch();
@@ -1580,7 +1592,7 @@ function reveal(m){const e=$('reveal'),c=e.children;clearTimeout(revT);e.hidden=
 $('reveal').onclick=()=>{$('reveal').hidden=true};
 /* ---------- catch cards: drawn by the server, shared only when the player asks ---------- */
 let cardNow=null;
-function openCard(id,m){if(!id||!NET.cards)return;const u=(NET.share||location.origin)+'/c/'+id,pic=location.origin+'/c/'+id+'.png';cardNow={id,u,m,pic};$('cardv').hidden=false;$('cmsg').textContent='Drawing your card...';const im=$('cimg');im.onload=()=>{$('cmsg').textContent=''};im.onerror=()=>{$('cmsg').textContent='The card could not be drawn. Try again in a moment.'};im.src=pic;
+function openCard(id,m){if(!id||!NET.cards)return;const u=(NET.share||BASE)+'/c/'+id,pic=BASE+'/c/'+id+'.png';cardNow={id,u,m,pic};$('cardv').hidden=false;$('cmsg').textContent='Drawing your card...';const im=$('cimg');im.onload=()=>{$('cmsg').textContent=''};im.onerror=()=>{$('cmsg').textContent='The card could not be drawn. Try again in a moment.'};im.src=pic;
  const t=m&&m.s?`I landed ${SP[m.s].leg!=null?SP[m.s].n:'a '+m.w.toFixed(1)+' lb '+spoken(m.s,m.v)} in Thin Ice Fisheree`:'My catch in Thin Ice Fisheree';cardNow.t=t;$('cpost').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(t)+'&url='+encodeURIComponent(u);$('csave').href=pic;$('csave').download='thin-ice-catch-'+id+'.png';$('cshare').hidden=!navigator.share;clearK()}
 $('cshare').onclick=async()=>{const c=cardNow;try{let f=null;try{f=new File([await(await fetch(c.pic)).blob()],'thin-ice-catch.png',{type:'image/png'})}catch(e){}if(f&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],text:c.t+' '+c.u});else await navigator.share({text:c.t,url:c.u})}catch(e){if(e.name!=='AbortError')$('cmsg').textContent='Sharing did not open here. Use Copy link instead.'}};
 $('clink').onclick=()=>navigator.clipboard.writeText(cardNow.u).then(()=>{$('cmsg').textContent='Link copied. The card shows up when you paste it in a post.'},()=>{$('cmsg').textContent=cardNow.u});
@@ -1589,7 +1601,7 @@ const LIVE='https://thin-ice-fisheree-production.up.railway.app/';
 async function openProf(id){
  const own=!id||(NET.me&&NET.me.id===id);$('prof').hidden=false;$('prof').scrollTop=0;$('pbody').hidden=true;$('pkey').hidden=true;$('pkey').open=false;$('pname').textContent=own?nick:'Angler';$('pmsg').textContent='Opening career...';clearK();
  if(NET.kind!=='ws'){showProf(noCareer(),true,'Careers are kept on the online game: ');const a=document.createElement('a');a.href=LIVE;a.target='_blank';a.rel='noopener';a.style.color='#ffcf9e';a.textContent=LIVE.slice(8,-1);$('pmsg').append(a);return}
- try{const q=own?await fetch('/api/me',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key:careerKey()})}):await fetch('/api/player/'+id);
+ try{const q=own?await fetch(BASE+'/api/me',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key:careerKey()})}):await fetch(BASE+'/api/player/'+id);
   if(own)$('pkey').hidden=false;if(q.status===404){if(own)showProf(noCareer(),true,'Everything here is waiting for you. Your first online fish starts your career.');else $('pmsg').textContent='No career yet.';return}if(!q.ok)throw 0;showProf(await q.json(),own)}
  catch(e){$('pmsg').textContent='Could not open this career. Try again in a moment.'}}
 const noCareer=()=>({xp:0,fish:0,lb:0,wins:0,silver:0,bronze:0,bigwins:0,rarewins:0,earned:0,rescues:0,species:[],junk:[],big:null});
@@ -1641,7 +1653,7 @@ const day=t=>new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric'
 let recN=0;
 async function openRecs(i){
  const me=++recN,B=$('rcb'),W0=$('rcw');$('recs').hidden=false;$('recs').scrollTop=0;$('rcn').textContent=LV[i].n+' records';$('rcm').textContent='Reading the board...';B.textContent=W0.textContent='';B.hidden=true;clearK();stick=mouse=null;
- let d;try{const q=await fetch('/api/records/'+i,{cache:'no-store'});if(!q.ok)throw 0;d=await q.json()}catch(e){if(me===recN)$('rcm').textContent='The board could not be read. Try again in a moment.';return}
+ let d;try{const q=await fetch(BASE+'/api/records/'+i,{cache:'no-store'});if(!q.ok)throw 0;d=await q.json()}catch(e){if(me===recN)$('rcm').textContent='The board could not be read. Try again in a moment.';return}
  if(me!==recN)return;B.hidden=false;$('rcm').textContent='The heaviest fish of each kind ever landed here. Weights are luck and skill, never gear, so any angler can take a line on this board.';
  const who=q=>{const b=document.createElement('button');b.textContent=cleanName(q.name);b.onclick=()=>openProf(q.pid);return b},sp=(...x)=>{const e=document.createElement('span');e.append(...x);return e};
  const L0=LV[i].f.map(f=>f[0]),keys=['leg'+i,...new Set(L0)],by={};for(const q of d.top)by[q.s]=q;for(const q of d.top)if(!keys.includes(q.s)&&SP[q.s])keys.push(q.s);
@@ -1658,7 +1670,7 @@ $('kshow').onclick=()=>{$('kval').textContent=pretty(careerKey());$('kcopy').hid
 $('kcopy').onclick=()=>{navigator.clipboard.writeText(pretty(careerKey())).then(()=>{$('kmsg').textContent='Copied. Keep it somewhere safe.'},()=>{$('kmsg').textContent='Select the key and copy it by hand.'})};
 $('kuse').onclick=async()=>{const k=$('kin').value.toUpperCase().replace(/O/g,'0').replace(/[IL]/g,'1').replace(/[^0-9A-Z]/g,'');if(!/^[0-9A-HJKMNP-TV-Z]{20}$/.test(k)){$('kmsg').textContent='That is not a full career key. It has 20 letters and numbers.';return}
  if(st==='play'){$('kmsg').textContent='Finish or quit the current day first.';return}
- $('kmsg').textContent='Checking...';try{const q=await fetch('/api/me',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key:k})});if(q.status===404){$('kmsg').textContent='No career found for that key.';return}if(!q.ok)throw 0;const p=await q.json();keyMem=k;try{localStorage.setItem(KK,k)}catch(e){}NET.me=null;if(NET.leave){NET.leave();NET.at=null}nick=cleanName(p.name);mc=Math.round(num(p.color,0,5));$('nick').value=nick;nickIn();try{localStorage.setItem('thin-ice-col',mc)}catch(e){}swatch();$('kin').value='';$('kval').textContent='';$('kcopy').hidden=true;$('pname').textContent=nick;showProf(p,true);$('kmsg').textContent='Welcome back. This career is now on this device.'}catch(e){$('kmsg').textContent='Could not check the key. Try again in a moment.'}};
+ $('kmsg').textContent='Checking...';try{const q=await fetch(BASE+'/api/me',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key:k})});if(q.status===404){$('kmsg').textContent='No career found for that key.';return}if(!q.ok)throw 0;const p=await q.json();keyMem=k;try{localStorage.setItem(KK,k)}catch(e){}NET.me=null;if(NET.leave){NET.leave();NET.at=null}nick=cleanName(p.name);mc=Math.round(num(p.color,0,5));$('nick').value=nick;nickIn();try{localStorage.setItem('thin-ice-col',mc)}catch(e){}swatch();$('kin').value='';$('kval').textContent='';$('kcopy').hidden=true;$('pname').textContent=nick;showProf(p,true);$('kmsg').textContent='Welcome back. This career is now on this device.'}catch(e){$('kmsg').textContent='Could not check the key. Try again in a moment.'}};
 addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('cardv').hidden){$('cardv').hidden=true;e.stopImmediatePropagation();return}if(e.code==='Escape'&&!$('prof').hidden){$('pclose').click();e.stopImmediatePropagation()}},true);
 
 /* ---------- loop ---------- */
@@ -1671,7 +1683,7 @@ function step(dt){
 let prev=0;
 function frame(now){const dt=Math.min(.05,(now-prev)/1000||0);prev=now;step(dt);draw(now);if(st==='result'&&online)podium(now);if(st==='play'){hud(now);publish(now)}requestAnimationFrame(frame)}
 size();title();netBoot();requestAnimationFrame(frame);
-window.game={flash,toast,get HY(){return HY*sc},roundOver,podium,prize,cleanChat,close2,openRecs,travelBlock,fishBlock,IC,goFish,reveal,openProf,rollMystery,addMystery,careerKey,travel(){startTravel()},stepDown,setBait,get R(){return{score,tasks,evNow,claim,board:board()}},NET,mine,setLane,get W(){return{ICE,OP,HOLES,FISH,PL,HS,npc,snow,way,brk,round,online}},get s(){return{camp,tips,hand,ground,gone,st,P,fish,holes,ice,open,stress,bucket,bank,T,L,sv,ev}},step,K,press,set:o=>{if(o.T!=null)T=o.T},build:i=>{sv.lv=i;brief()}};
+window.game={PROTO,outdated,flash,toast,get HY(){return HY*sc},roundOver,podium,prize,cleanChat,close2,openRecs,travelBlock,fishBlock,IC,goFish,reveal,openProf,rollMystery,addMystery,careerKey,travel(){startTravel()},stepDown,setBait,get R(){return{score,tasks,evNow,claim,board:board()}},NET,mine,setLane,get W(){return{ICE,OP,HOLES,FISH,PL,HS,npc,snow,way,brk,round,online}},get s(){return{camp,tips,hand,ground,gone,st,P,fish,holes,ice,open,stress,bucket,bank,T,L,sv,ev}},step,K,press,set:o=>{if(o.T!=null)T=o.T},build:i=>{sv.lv=i;brief()}};
 }
 </script>
 </body>

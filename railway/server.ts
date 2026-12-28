@@ -13,7 +13,7 @@ const load = async (f: string) => {
 const PAGE = await (await load("wwwroot/index.html")).text();
 const card = new Uint8Array(await (await load("wwwroot/card.jpg")).arrayBuffer());
 const block = PAGE.slice(PAGE.indexOf("/* shared:start"), PAGE.indexOf("/* shared:end"));
-const S = new Function(block + ";return{clamp,SP,LV,SPK,SHAPE,LN,HOME,HX,DAY,GAP,roundSeed,eventSeed,spotsFor,eventFor,eventLive,rollFish,rollMystery,rarity,levelOf,cleanName,inches,LEG,RAR,spoken,titleOf,cleanChat,near2}")();
+const S = new Function(block + ";return{clamp,SP,LV,SPK,SHAPE,LN,HOME,HX,DAY,GAP,roundSeed,eventSeed,spotsFor,eventFor,eventLive,rollFish,rollMystery,rarity,levelOf,cleanName,inches,LEG,RAR,spoken,titleOf,cleanChat,near2,MINPROTO}")();
 const { SP, LV, SPK, LEG, DAY, GAP } = S, LAKES = LV.length;
 
 /* ---------- catch cards, drawn with the page's own art code ---------- */
@@ -273,51 +273,24 @@ function cardPage(c: any, o: string) {
 const KEYS = new Set("n c rd x l y f m w r hd lb cp sn tp oh bk ch v a pt lc rc".split(" "));
 const json = (o: any, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
 
+/* The iPhone app's page has its own origin. Only these may call the API from another address; every other site stays shut out.
+   THIN_ICE_MIN_PROTO can raise the oldest accepted rules version without a new release. */
+const APPS = new Set(["capacitor://localhost", ...(TEST ? (Bun.env.THIN_ICE_APP_ORIGINS || "").split(",").filter(Boolean) : [])]);
+const MIN = Math.max(S.MINPROTO, Math.floor(Number(Bun.env.THIN_ICE_MIN_PROTO) || 0));
+const cors = (q: Request, r: any) => { const o = q.headers.get("origin") || ""; if (r && APPS.has(o)) { r.headers.set("access-control-allow-origin", o); r.headers.append("vary", "origin"); } return r; };
+
 Bun.serve({
   port: Number(Bun.env.PORT || 3000), maxRequestBodySize: 4096,
   async fetch(q, srv) {
-    const u = new URL(q.url), host = q.headers.get("host") || "", p = u.pathname;
-    if (p === "/ws") {
-      let o = ""; try { o = new URL(q.headers.get("origin") || "").host; } catch { }
-      if (o !== host) return new Response("", { status: 403 });
-      const lake = Number(u.searchParams.get("lake") ?? -1);
-      if (!Number.isInteger(lake) || lake < 0 || lake >= LAKES) return new Response("", { status: 400 });
-      if (total >= MAXP) return new Response("", { status: 503 });
-      return srv.upgrade(q, { data: { lake, ip: ipOf(q) } } as any) ? undefined : new Response("", { status: 400 });
-    }
-    if (p === "/api/run") return json({ run: RUN });
-    if (p === "/health") return new Response("ok");
-    if (p === "/api/lakes") { const c = Array(LAKES).fill(0); for (const r of rooms) c[r.lake] += r.ps.size; return json({ now: Date.now() + SHIFT, lakes: c, saved: !temp, cards: !!cards, share: shareBase, ...winners() }); }
-    const rm = /^\/api\/records\/([0-4])$/.exec(p);
-    if (rm) return allow("rec:" + ipOf(q), 90, 60000) ? json(board(Number(rm[1]))) : json({ error: "slow down" }, 429);
-    if (p === "/api/me" && q.method === "POST") {
-      if (!allow("me:" + ipOf(q), 40, 60000)) return json({ error: "slow down" }, 429);
-      let k = ""; try { k = String(((await q.json()) as any).key); } catch { } if (!KEY.test(k)) return json({}, 400);
-      const r = Q.byKey.get(sha("key:" + k)); return r ? json(profile(r)) : json({}, 404);
-    }
-    const m = /^\/api\/player\/([0-9a-f]{12})$/.exec(p);
-    if (m) { if (!allow("pl:" + ipOf(q), 120, 60000)) return json({ error: "slow down" }, 429); const r = Q.byId.get(m[1]); return r ? json(profile(r)) : json({}, 404); }
-    const cm = /^\/c\/(\d{1,12})(\.png)?$/.exec(p);
-    if (cm) {
-      const row: any = Q.one.get(Number(cm[1])); if (!row || !cards || !SP[row.s]) return Response.redirect("/", 302);
-      if (cm[2]) {
-        let b = drawn.get(row.id); if (!b) { if (!allow("card:" + ipOf(q), 40, 60000)) return new Response("Slow down", { status: 429 }); try { b = cards(facts(row)); } catch (e) { console.error("card", e); return new Response("", { status: 500 }); } if (drawn.size > 150) drawn.delete(drawn.keys().next().value); drawn.set(row.id, b); }
-        return new Response(b, { headers: { "content-type": "image/png", "cache-control": "public,max-age=86400" } });
-      }
-      return new Response(cardPage(row, originOf(q)), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public,max-age=300" } });
-    }
-    if (p === "/card.jpg") return new Response(card, { headers: { "content-type": "image/jpeg", "cache-control": "public,max-age=86400" } });
-    if (p === "/" || p === "/index.html") {
-      const o = originOf(q);
-      if (!cache.has(o)) { if (cache.size > 20) cache.clear(); cache.set(o, Bun.gzipSync(Buffer.from(html(o)))); }
-      const gz = (q.headers.get("accept-encoding") || "").includes("gzip"), b = cache.get(o)!;
-      return new Response(gz ? b : Bun.gunzipSync(b), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache", vary: "accept-encoding", ...(gz ? { "content-encoding": "gzip" } : {}) } });
-    }
-    return new Response("Not found", { status: 404 });
+    const p = new URL(q.url).pathname;
+    if (!p.startsWith("/api/") && !/^\/c\/\d{1,12}\.png$/.test(p)) return route(q, srv);
+    if (q.method === "OPTIONS") { const r = cors(q, new Response(null, { status: 204 })); if (r.headers.has("access-control-allow-origin")) { r.headers.set("access-control-allow-methods", "GET, POST"); r.headers.set("access-control-allow-headers", "content-type"); r.headers.set("access-control-max-age", "86400"); } return r; }
+    return cors(q, await route(q, srv));
   },
   websocket: {
     maxPayloadLength: 4096, idleTimeout: 120,
     open(ws: any) {
+      if (ws.data.old) { put(ws, JSON.stringify({ t: "old", min: MIN })); ws.close(4001, "old version"); return; }
       total++; const { lake, ip } = ws.data;
       let r = rooms.filter(r => r.lake === lake && r.ps.size < PER).sort((a, b) => b.ps.size - a.ps.size)[0]; if (!r) rooms.push(r = { lake, ps: new Map(), res: new Map(), rd: -1 });
       const d = { id: crypto.randomUUID().slice(0, 8), s: {}, c: null, room: r, al: 40, last: Date.now(), ip }; ws.data = d;
@@ -325,6 +298,7 @@ Bun.serve({
       r.ps.set(d.id, ws); put(ws, JSON.stringify({ t: "hi", b: BUILD, id: d.id, now: Date.now() + SHIFT, peers }));
     },
     message(ws: any, m: any) {
+      if (ws.data.old) return;
       const d = ws.data, n = Date.now(); d.al = Math.min(40, d.al + (n - d.last) * .018); d.last = n; if (--d.al < 0) { if (d.al < -100) ws.terminate(); return; }
       let j: any; try { j = JSON.parse(String(m)); } catch { ws.terminate(); return; }
       if (!j || typeof j !== "object" || Array.isArray(j)) return;
@@ -344,11 +318,51 @@ Bun.serve({
       if ("x" in j || "l" in j || !d.moved) d.moved = n;
     },
     close(ws: any) {
-      total--; const d = ws.data, r = d.room; if (!r) return; r.ps.delete(d.id);
+      if (ws.data.old) return; total--; const d = ws.data, r = d.room; if (!r) return; r.ps.delete(d.id);
       if (!r.ps.size) rooms = rooms.filter(x => x !== r); else tell(r, { t: "bye", id: d.id });
     }
   }
 });
+async function route(q: Request, srv: any): Promise<any> {
+    const u = new URL(q.url), host = q.headers.get("host") || "", p = u.pathname;
+    if (p === "/ws") {
+      let o = ""; try { o = new URL(q.headers.get("origin") || "").host; } catch { }
+      if (o !== host && !APPS.has(q.headers.get("origin") || "")) return new Response("", { status: 403 });
+      const lake = Number(u.searchParams.get("lake") ?? -1);
+      if (!Number.isInteger(lake) || lake < 0 || lake >= LAKES) return new Response("", { status: 400 });
+      if (total >= MAXP) return new Response("", { status: 503 });
+      return srv.upgrade(q, { data: { lake, ip: ipOf(q), old: (Number(u.searchParams.get("p")) || 1) < MIN } } as any) ? undefined : new Response("", { status: 400 });
+    }
+    if (p === "/api/run") return json({ run: RUN });
+    if (p === "/health") return new Response("ok");
+    if (p === "/api/lakes") { const c = Array(LAKES).fill(0); for (const r of rooms) c[r.lake] += r.ps.size; return json({ now: Date.now() + SHIFT, min: MIN, lakes: c, saved: !temp, cards: !!cards, share: shareBase, ...winners() }); }
+    const rm = /^\/api\/records\/([0-4])$/.exec(p);
+    if (rm) return allow("rec:" + ipOf(q), 90, 60000) ? json(board(Number(rm[1]))) : json({ error: "slow down" }, 429);
+    if (p === "/api/me" && q.method === "POST") {
+      if (!allow("me:" + ipOf(q), 40, 60000)) return json({ error: "slow down" }, 429);
+      let k = ""; try { k = String(((await q.json()) as any).key); } catch { } if (!KEY.test(k)) return json({}, 400);
+      const r = Q.byKey.get(sha("key:" + k)); return r ? json(profile(r)) : json({}, 404);
+    }
+    const m = /^\/api\/player\/([0-9a-f]{12})$/.exec(p);
+    if (m) { if (!allow("pl:" + ipOf(q), 120, 60000)) return json({ error: "slow down" }, 429); const r = Q.byId.get(m[1]); return r ? json(profile(r)) : json({}, 404); }
+    const cm = /^\/c\/(\d{1,12})(\.png)?$/.exec(p);
+    if (cm) {
+      const row: any = Q.one.get(Number(cm[1])); if (!row || !cards || !SP[row.s]) return new Response(null, { status: 302, headers: { location: "/" } });
+      if (cm[2]) {
+        let b = drawn.get(row.id); if (!b) { if (!allow("card:" + ipOf(q), 40, 60000)) return new Response("Slow down", { status: 429 }); try { b = cards(facts(row)); } catch (e) { console.error("card", e); return new Response("", { status: 500 }); } if (drawn.size > 150) drawn.delete(drawn.keys().next().value); drawn.set(row.id, b); }
+        return new Response(b, { headers: { "content-type": "image/png", "cache-control": "public,max-age=86400" } });
+      }
+      return new Response(cardPage(row, originOf(q)), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public,max-age=300" } });
+    }
+    if (p === "/card.jpg") return new Response(card, { headers: { "content-type": "image/jpeg", "cache-control": "public,max-age=86400" } });
+    if (p === "/" || p === "/index.html") {
+      const o = originOf(q);
+      if (!cache.has(o)) { if (cache.size > 20) cache.clear(); cache.set(o, Bun.gzipSync(Buffer.from(html(o)))); }
+      const gz = (q.headers.get("accept-encoding") || "").includes("gzip"), b = cache.get(o)!;
+      return new Response(gz ? b : Bun.gunzipSync(b), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache", vary: "accept-encoding", ...(gz ? { "content-encoding": "gzip" } : {}) } });
+    }
+    return new Response("Not found", { status: 404 });
+}
 setInterval(() => {
   const { rd, T } = clock();
   try { legendTick(rd, T); } catch (e) { console.error("legend", e); }
