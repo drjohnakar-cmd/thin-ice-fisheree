@@ -1740,17 +1740,20 @@ function blkCareer(){const k=careerKey();if(!k||k===blkKey)return;/* no key open
 /* one request after the other. An answer for a career that is no longer open is dropped */
 const blkRun=f=>blkJob=blkJob.then(f,f);
 async function blkAsk(k,b){let q;try{q=await post('/api/blocks',{key:k,...b})}catch(e){return k===careerKey()?'fail':'old'}const j=await q.json().catch(()=>null);if(k!==careerKey())return'old';
- if(q.status===404)return j&&j.gone?'gone':'none';if(!q.ok||!j||!Array.isArray(j.blocks))return'fail';if(BLK.id&&j.id!==BLK.id)blkNew();BLK.id=j.id;BLK.list=j.blocks;const w=BLK.wait&&BLK.wait[j.id];if(w&&typeof w==='object'){BLK.todo={...w,...BLK.todo};delete BLK.wait[j.id]}return'ok'}
+ if(q.status===404)return j&&j.gone?'gone':'none';if(q.status===409)return'full';if(!q.ok||!j||!Array.isArray(j.blocks))return'fail';if(BLK.id&&j.id!==BLK.id)blkNew();BLK.id=j.id;BLK.list=j.blocks;const w=BLK.wait&&BLK.wait[j.id];if(w&&typeof w==='object'){BLK.todo={...w,...BLK.todo};delete BLK.wait[j.id]}return'ok'}
+let blkFull=false;
 function syncBlocks(){return blkRun(async()=>{blkCareer();const k=careerKey();if(!k||NET.kind!=='ws')return;let a=await blkAsk(k,{});if(a!=='ok'){if(a!=='old')blkApply();return}
- for(const p of Object.keys(BLK.todo)){a=await blkAsk(k,{pid:p,on:BLK.todo[p][0]});if(a!=='ok'&&a!=='gone')break;delete BLK.todo[p]}
- if(a!=='old')for(const p of[...lone.keys()].slice(0,40)){a=BLK.list.some(b=>b.pid===p)?'ok':await blkAsk(k,{pid:p,on:true});if(a!=='ok'&&a!=='gone')break;lone.delete(p)}
+ /* what is taken off the list goes first, so it can make room; a full list holds up only the additions */
+ for(const p of Object.keys(BLK.todo).sort((x,y)=>BLK.todo[x][0]-BLK.todo[y][0])){a=await blkAsk(k,{pid:p,on:BLK.todo[p][0]});if(a!=='ok'&&a!=='gone')break;delete BLK.todo[p]}
+ if(a==='ok'||a==='gone')for(const p of[...lone.keys()].slice(0,40)){a=BLK.list.some(b=>b.pid===p)?'ok':await blkAsk(k,{pid:p,on:true});if(a!=='ok'&&a!=='gone')break;lone.delete(p)}
+ blkFull=a==='full';
  if(a!=='old')blkApply()})}
 /* both: the server keeps you apart. wait: it could not be reached and will be told later. here: there is no career yet, so only this device knows */
 function setBlock(pid,on,name=''){blkCareer();const k=careerKey(),put=()=>{if(on)lone.set(pid,name);else lone.delete(pid)};
  if(!k||NET.kind!=='ws'){put();blkApply();return Promise.resolve('here')}
  BLK.todo[pid]=[on,name];if(!on)lone.delete(pid);blkApply();
- return blkRun(async()=>{if(k!==careerKey())return'old';const a=await blkAsk(k,{pid,on});if(a==='old')return a;const t=BLK.todo[pid];if(a==='none'){delete BLK.todo[pid];put()}else if((a==='ok'||a==='gone')&&t&&t[0]===on)delete BLK.todo[pid];blkApply();return a==='ok'?'both':a==='none'?'here':a==='gone'?'gone':'wait'})}
-const BLKSAY={both:'Blocked. You will not see each other\'s chat, and this name is hidden from you.',wait:'Blocked on this phone. The lake server could not be reached, so they may still see your chat. It will be told as soon as you are back online.',here:'Blocked on this phone. They may still see your chat until you have a career, which starts with your first online game.',gone:'That angler no longer has a career.'},
+ return blkRun(async()=>{if(k!==careerKey())return'old';const a=await blkAsk(k,{pid,on});if(a==='old')return a;const t=BLK.todo[pid];if(a==='none'){delete BLK.todo[pid];put()}else if((a==='ok'||a==='gone')&&t&&t[0]===on)delete BLK.todo[pid];blkApply();if(a==='ok'&&!on&&(blkFull||Object.keys(BLK.todo).length))setTimeout(syncBlocks);if(a==='full')blkFull=true;return a==='ok'?'both':a==='none'?'here':a==='gone'||a==='full'?a:'wait'})}
+const BLKSAY={both:'Blocked. You will not see each other\'s chat, and this name is hidden from you.',wait:'Blocked on this phone. The lake server could not be reached, so they may still see your chat. It will be told as soon as you are back online.',here:'Blocked on this phone. They may still see your chat until you have a career, which starts with your first online game.',gone:'That angler no longer has a career.',full:'Your list has 500 blocked anglers, which is the most the lake server keeps. This block works on this phone, but they may still see your chat. Unblock someone under My career, Blocked anglers, and it will be sent.'},
  UNSAY={both:'Unblocked.',wait:'Unblocked on this phone. The lake server will be told as soon as you are back online.',here:'Unblocked.',gone:'Unblocked.'};
 let repW=null,repN=0;
 const RKIND=[['name','Offensive name'],['abuse','Harassment, hate or threats'],['sexual','Sexual or violent talk'],['spam','Spam or scam']];
@@ -1763,7 +1766,7 @@ $('repb').onclick=async()=>{const t=repN,w=repW,on=!muted.has(w.pid);$('repb').d
 const shutRep=()=>{repN++;$('rep').hidden=true};$('repx').onclick=shutRep;
 addEventListener('keydown',e=>{if($('rep').hidden)return;if(e.code==='Escape')shutRep();e.stopImmediatePropagation()},true);
 let profW=null;$('prep').onclick=()=>{if(profW)openRep(profW.id,cleanName(profW.name))};
-function blockList(){const B=$('pbl');B.textContent='';const L=[...muted].map(p=>({pid:p,name:(BLK.list.find(b=>b.pid===p)||{}).name||(BLK.todo[p]||[])[1]||lone.get(p)||'',wait:!BLK.list.some(b=>b.pid===p)}));$('pblk').hidden=!L.length;for(const q of L){const p=document.createElement('p'),b=document.createElement('button');b.className='alt';b.textContent='Unblock';p.append((q.name?cleanName(q.name):'An angler')+(q.wait?', on this phone only so far':''),b);b.onclick=async()=>{b.disabled=true;await setBlock(q.pid,false,q.name);blockList()};B.append(p)}}
+function blockList(){const B=$('pbl');B.textContent='';const L=[...muted].map(p=>({pid:p,name:(BLK.list.find(b=>b.pid===p)||{}).name||(BLK.todo[p]||[])[1]||lone.get(p)||'',wait:!BLK.list.some(b=>b.pid===p)}));$('pblk').hidden=!L.length;for(const q of L){const p=document.createElement('p'),b=document.createElement('button');b.className='alt';b.textContent='Unblock';p.append((q.name?cleanName(q.name):'An angler')+(q.wait?blkFull?', on this phone only, the list is full':', on this phone only so far':''),b);b.onclick=async()=>{b.disabled=true;await setBlock(q.pid,false,q.name);blockList()};B.append(p)}}
 function chatNote(t,w){$('chm').textContent=t||'Only anglers close to you see this. Keep it friendly and keep personal details to yourself.';$('chm').className=w?'warn':''}
 function chatLog(){const B=$('chl');B.textContent='';for(const q of chlog.slice(-20)){if(q.pid&&muted.has(q.pid))continue;const p=document.createElement('p'),t=document.createElement('span'),b=document.createElement('b');b.textContent=(q.pid?q.n:'You')+': ';t.append(b,q.m);p.append(t);if(q.pid){const m=document.createElement('button');m.type='button';m.textContent='Report or block';m.setAttribute('aria-label','Report or block '+q.n);m.onclick=()=>openRep(q.pid,q.n);p.append(m)}B.append(p)}B.scrollTop=B.scrollHeight}
 const CHOK='thin-ice-chat-ok';let chatOk=false;try{chatOk=localStorage.getItem(CHOK)==='1'}catch(e){}
