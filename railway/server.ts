@@ -46,9 +46,11 @@ CREATE TABLE IF NOT EXISTS holds(pid TEXT PRIMARY KEY, name INTEGER NOT NULL DEF
 for (const t of ["ALTER TABLE species ADD COLUMN cid INTEGER", "ALTER TABLE catches ADD COLUMN rec TEXT", "ALTER TABLE catches ADD COLUMN pb INTEGER", "ALTER TABLE players ADD COLUMN silver INTEGER NOT NULL DEFAULT 0", "ALTER TABLE players ADD COLUMN bronze INTEGER NOT NULL DEFAULT 0", "CREATE INDEX award_at ON awards(at)"]) try { db.exec(t); } catch { /* already there */ }
 db.exec("UPDATE species SET cid=(SELECT id FROM catches c WHERE c.pid=species.pid AND c.s=species.s AND c.v=species.v AND c.w=species.best ORDER BY id LIMIT 1) WHERE cid IS NULL");
 db.query("DELETE FROM players WHERE fish=0 AND seen<?").run(Date.now() - 30 * 864e5);
-db.exec("DELETE FROM blocks WHERE by NOT IN (SELECT id FROM players) OR pid NOT IN (SELECT id FROM players)");
-/* settled reports go after 90 days; open ones wait for a person */
-db.query("DELETE FROM reports WHERE done IS NOT NULL AND done<?").run(Date.now() - 90 * 864e5);
+/* At the start and every hour: settled reports go after 90 days, open ones wait for a person, and blocks go with a career that no longer exists. */
+const KEEP = 90 * 864e5, tidy = () => { try {
+  db.query("DELETE FROM reports WHERE done IS NOT NULL AND done<?").run(Date.now() - KEEP);
+  db.exec("DELETE FROM blocks WHERE by NOT IN (SELECT id FROM players) OR pid NOT IN (SELECT id FROM players)"); } catch (e) { console.error("tidy", e); } };
+tidy(); setInterval(tidy, TEST && Number(Bun.env.THIN_ICE_TIDY) || 36e5);
 const Q = {
   byKey: db.query("SELECT * FROM players WHERE kh=?"), byId: db.query("SELECT * FROM players WHERE id=?"),
   add: db.query("INSERT OR IGNORE INTO players(id,kh,name,color,created,seen) VALUES(?,?,?,?,?,?)"),
@@ -188,8 +190,20 @@ const linesFor = (pid: string, by: string) => by ? (heard.get(pid) || []).filter
 const CONTACT = (c => { if (c && !/^[^\s@<>"'&]+@[^\s@<>"'&]+\.[a-z]{2,}$/i.test(c)) { console.warn("THIN_ICE_CONTACT is not an e-mail address, so none is shown"); return ""; } return c; })((Bun.env.THIN_ICE_CONTACT || "").trim());
 const REVIEW = (k => { if (k && k.length < 24) { console.warn("THIN_ICE_REVIEW_KEY is shorter than 24 characters, so /review stays closed"); return ""; } return k; })((Bun.env.THIN_ICE_REVIEW_KEY || "").trim());
 const HOOK = (h => /^https:\/\//.test(h) || TEST && /^http:\/\/localhost:/.test(h) ? h : "")((Bun.env.THIN_ICE_REPORT_HOOK || "").trim());
-let rung = 0;
-const ring = () => { if (!HOOK || Date.now() - rung < 6e5) return; rung = Date.now(); fetch(HOOK, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: "Thin Ice Fisheree: a player report is waiting for review." }), signal: AbortSignal.timeout(8000) }).catch(() => { rung = 0; console.warn("report hook did not answer"); }); };
+/* One notice for all reports that came in since the last one, at most every ten minutes. It counts as sent only when the other side accepts it;
+   otherwise it is tried again, first after a minute, then less often, up to once an hour. The review page shows how it stands. Reports that were
+   already waiting when the server starts are announced again, so a restart loses nothing. */
+const bell = { due: 0, sent: 0, tries: 0, problem: "", busy: false }, MINUTE = TEST && Number(Bun.env.THIN_ICE_MINUTE) || 6e4;
+const ring = () => { if (HOOK && !bell.due) bell.due = Math.max(Date.now(), bell.sent + 10 * MINUTE); chime(); };
+async function chime() {
+  if (!HOOK || bell.busy || !bell.due || Date.now() < bell.due) return; bell.busy = true; const due = bell.due; let bad = "";
+  try { const r = await fetch(HOOK, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: "Thin Ice Fisheree: a player report is waiting for review." }), signal: AbortSignal.timeout(8000), redirect: "manual" }); if (!r.ok) bad = "answer " + r.status; } catch { bad = "no answer"; }
+  bell.busy = false;
+  if (!bad) { bell.sent = Date.now(); bell.tries = 0; bell.problem = ""; if (bell.due === due) bell.due = 0; return; }
+  bell.problem = bad; bell.due = Date.now() + Math.min(60, 2 ** bell.tries++) * MINUTE; console.warn("report notice not delivered,", bad);
+}
+setInterval(chime, Math.min(MINUTE / 4, 15000));
+if (HOOK && (db.query("SELECT COUNT(*) n FROM reports WHERE done IS NULL").get() as any).n) ring();
 const whoIs = (k: any) => typeof k === "string" && KEY.test(k) ? (Q.byKey.get(sha("key:" + k)) as any)?.id || "" : "";
 async function safety(p: string, q: Request): Promise<Response> {
   const ip = ipOf(q); let j: any = null; try { const t = await q.text(); if (t.length < 2000) j = JSON.parse(t); } catch { } if (!j || typeof j !== "object") return json({}, 400);
@@ -207,9 +221,10 @@ async function safety(p: string, q: Request): Promise<Response> {
   if (j.pid !== undefined) {
     if (!PID.test(j.pid) || j.pid === by) return json({}, 400);
     if (j.on === false) R.unblock.run(by, j.pid);
-    else if (Q.byId.get(j.pid)) { if ((R.many.get(by) as any).n >= 500) return json({ error: "full" }, 409); R.block.run(by, j.pid, Date.now()); if (linesFor(j.pid, by).length) hush(j.pid, ip); }
+    else if (!Q.byId.get(j.pid)) return json({ gone: true }, 404);
+    else { if ((R.many.get(by) as any).n >= 500) return json({ error: "full" }, 409); R.block.run(by, j.pid, Date.now()); if (linesFor(j.pid, by).length) hush(j.pid, ip); }
   }
-  return json({ blocks: R.mine.all(by) });
+  return json({ id: by, blocks: R.mine.all(by) });
 }
 const same = (a: string, b: string) => { const x = sha(a), y = sha(b); let d = 0; for (let i = 0; i < x.length; i++) d |= x.charCodeAt(i) ^ y.charCodeAt(i); return !d; };
 async function review(p: string, q: Request): Promise<Response> {
@@ -229,7 +244,7 @@ async function review(p: string, q: Request): Promise<Response> {
     for (const r of rooms) for (const w of r.ps.values()) if (w.data.pid === pid) { w.data.noName = !!n; if (n) { w.data.name = w.data.s.n = "Angler"; (w.data.c ??= {}).n = "Angler"; } }
     if (rep && !rep.done) R.done.run(now, act[j.act], rep.id);
   }
-  return new Response(JSON.stringify({ open: (R.open.all() as any[]).map(x => ({ ...x, said: JSON.parse(x.said) })), past: R.past.all(), held: R.held.all(), contact: CONTACT, hook: !!HOOK }), { headers: { ...H, "content-type": "application/json" } });
+  return new Response(JSON.stringify({ open: (R.open.all() as any[]).map(x => ({ ...x, said: JSON.parse(x.said) })), past: R.past.all(), held: R.held.all(), contact: CONTACT, hook: !HOOK ? "" : bell.problem ? "not getting through, " + bell.problem + ". Trying again" : "on" }), { headers: { ...H, "content-type": "application/json" } });
 }
 const REVIEWPAGE = `<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Player reports</title>
 <style>[hidden]{display:none!important}body{margin:0;background:#10223a;color:#f4f8fa;font:16px/1.45 system-ui,sans-serif;padding:20px}main{max-width:760px;margin:auto;display:grid;gap:14px}h1{font-size:26px;margin:0}h2{font-size:19px;margin:14px 0 0}article{background:#1d3754;border-radius:10px;padding:14px 16px;display:grid;gap:8px}blockquote{margin:0;padding:6px 12px;background:#0b1a2e;border-radius:6px;overflow-wrap:anywhere}button,input{font:inherit;min-height:44px;border-radius:6px;border:0;padding:8px 14px}button{background:#ff6a1f;color:#1c0d02;font-weight:700;cursor:pointer}button.q{background:#33526f;color:#fff}input{background:#0b1a2e;color:#fff;border:2px solid #ffffff55;width:min(340px,100%);box-sizing:border-box}.r{display:flex;flex-wrap:wrap;gap:8px}small{color:#b9cbe0}</style>
@@ -239,7 +254,7 @@ const $=i=>document.getElementById(i),W={name:'Offensive name',abuse:'Harassment
 const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e},when=t=>new Date(t).toLocaleString('en-US');
 async function go(b){$('m').textContent='Loading...';let q;try{q=await fetch('/review/data',{method:'POST',headers:{'content-type':'application/json','x-review-key':key},body:JSON.stringify(b||{})})}catch(e){$('m').textContent='No connection.';return}
  if(!q.ok){$('m').textContent=q.status===401?'That key does not open this page.':q.status===429?'Too many tries. Wait ten minutes.':'Something went wrong. Try again.';return}
- const d=await q.json(),O=$('o');$('f').hidden=true;$('m').textContent=d.open.length+' waiting. Player contact address: '+(d.contact||'not set')+'. Notices: '+(d.hook?'on':'not set')+'.';O.textContent='';
+ const d=await q.json(),O=$('o');$('f').hidden=true;$('m').textContent=d.open.length+' waiting. Player contact address: '+(d.contact||'not set')+'. Notices: '+(d.hook||'not set')+'.';O.textContent='';
  const btn=(t,b,c)=>{const e=el('button',t,c);e.onclick=()=>{for(const x of O.querySelectorAll('button'))x.disabled=true;go(b)};return e};
  for(const r of d.open){const a=el('article');a.append(el('b',W[r.kind]||r.kind),el('div','Reported name: '+r.name+(r.now&&r.now!==r.name?' (now '+r.now+')':'')),el('small',when(r.at)+'. Reports about this player: '+r.n+(r.known?'':'. Sent without a career')));for(const s of r.said)a.append(el('blockquote',s.m));if(!r.said.length&&r.kind!=='name')a.append(el('small','No chat lines reached the reporter in the last 15 minutes.'));
   const R=el('div',null,'r');R.append(btn('Replace name',{act:'name',id:r.id}),btn('Turn chat off',{act:'chat',id:r.id}),btn('Close, no action',{act:'close',id:r.id},'q'));a.append(R);O.append(a)}
