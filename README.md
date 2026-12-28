@@ -39,7 +39,7 @@ Kendi alan adını bağladıktan sonra Railway'de `THIN_ICE_PUBLIC_URL` değişk
 
 ## iPhone uygulaması için temel
 
-- Uygulama aynı sayfayı içinde taşır; `<!--app-config-->` yerine `window.THIN_ICE_APP={base,store}` konur ve canlı sunucuya bağlanır.
+- Uygulama aynı sayfayı içinde taşır; `<!--app-config-->` yerine `window.THIN_ICE_APP={base,store,rev,contact}` konur ve canlı sunucuya bağlanır.
 - Sunucu, kendi sitesi dışında yalnızca `capacitor://localhost` adresini kabul eder.
 - `PROTO` / `MINPROTO` (ortak kural bölümünde) kural sürümüdür; görünüm değişiklikleri bunu etkilemez. Yayından önce `bun run check` çalıştır.
 

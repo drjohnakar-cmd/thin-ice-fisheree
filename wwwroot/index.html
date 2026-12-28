@@ -431,7 +431,7 @@ function cleanChat(t){
 const heavy=(s,v,w)=>SP[s].leg!=null?`${SP[s].n}, ${w.toFixed(1)} lb`:`${w.toFixed(1)} lb ${fishName(s,v).toLowerCase()}`;
 const spoken=(s,v)=>SP[s].leg!=null?SP[s].n:fishName(s,v).toLowerCase();
 /* shared:end */
-/* The iPhone app puts a small config script in place of the app-config comment: window.THIN_ICE_APP={base:'https://...',store:'https://apps.apple.com/...'}. On the web there is none. */
+/* The iPhone app puts a small config script in place of the app-config comment: window.THIN_ICE_APP={base:'https://...',store:'https://apps.apple.com/...',contact:'help@...'}. On the web there is none. */
 const APP=window.THIN_ICE_APP||null,BASE=APP?APP.base:location.origin;
 let R=Math.random;const rnd=(a,b)=>a+R()*(b-a),_=0;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -963,7 +963,9 @@ async function netBoot(){
   NET.leave=()=>{NET.up=false;r.presence({lake:null}).catch(()=>{});if(NET.room)NET.room.leave().catch(()=>{});NET.room=null;NET.peers={}};
   if(!bad){$('bon').disabled=false;crowd()}return}
  const base=BASE;
- const poll1=async()=>{try{const q=await fetch(base+'/api/lakes',{cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(8000):undefined});if(!q.ok)throw 0;const j=await q.json();setGate(fits(PROTO,j.min,j.max));NET.counts=j.lakes;NET.cards=j.cards;NET.share=/^https:\/\/[\w.-]+$/.test(j.share||'')?j.share:'';NET.last=j.last;NET.win=j.win;{const c=/^[^\s@<>"'&]+@[^\s@<>"'&]+$/.test(j.contact||'')?j.contact:'';$('hcon').hidden=!c;$('hmail').textContent=c;$('hmail').href='mailto:'+c}NET.off=j.now-Date.now();return true}catch(e){return false}};
+ /* the app carries the support address, so it can be read without a connection; one from the server takes its place */
+ const mailTo=a=>{const c=[a,APP&&APP.contact].find(x=>/^[^\s@<>"'&]+@[^\s@<>"'&]+$/.test(x||''))||'';$('hcon').hidden=!c;$('hmail').textContent=c;$('hmail').href='mailto:'+c};mailTo();
+ const poll1=async()=>{try{const q=await fetch(base+'/api/lakes',{cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(8000):undefined});if(!q.ok)throw 0;const j=await q.json();setGate(fits(PROTO,j.min,j.max));NET.counts=j.lakes;NET.cards=j.cards;NET.share=/^https:\/\/[\w.-]+$/.test(j.share||'')?j.share:'';NET.last=j.last;NET.win=j.win;mailTo(j.contact);NET.off=j.now-Date.now();return true}catch(e){return false}};
  const OFF=APP&&base?'The lakes cannot be reached right now. The solo season works without a connection.':'No game server found. The solo season works everywhere.';
  if(!/^http/.test(base))return say(OFF,0);
  /* One look at the server at a time, one timer for the whole visit. Without an answer the solo season goes on, and online play opens by itself as soon as
