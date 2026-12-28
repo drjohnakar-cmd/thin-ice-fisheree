@@ -39,7 +39,7 @@ function build(address, number = "1") {
   return true;
 }
 // one cold start: runs a script in the page once it is ready, takes a picture, returns the answer
-async function start(name, script, fail = "") {
+async function start(name, script, fail = "", during = null) {
   try { sim("terminate", device, ID); } catch {}
   const file = join(sim("get_app_container", device, ID, "data"), "Documents/check.json");
   rmSync(file, { force: true });
@@ -53,6 +53,7 @@ async function start(name, script, fail = "") {
   sim("launch", device, ID); // a plain launch first, to know that it opens without the test hook
   await wait(1500); sim("terminate", device, ID); rmSync(file, { force: true });
   get("xcrun", ["simctl", "launch", device, ID], { env: { ...process.env, SIMCTL_CHILD_THIN_ICE_CHECK: probe, SIMCTL_CHILD_THIN_ICE_VAULT_FAIL: fail } });
+  if (during) await during();
   let answer = { error: "the app gave no answer within 130 seconds" };
   for (let i = 0; i < 260; i++) { await wait(500); if (existsSync(file)) { answer = JSON.parse(readFileSync(file, "utf8")); break; } }
   await wait(700);
@@ -94,12 +95,19 @@ try {
     const boot = shift => spawn("npx", [...BUN, "railway/server.ts"], { cwd: root, detached: true, stdio: ["ignore", fd, fd], env: { ...process.env, RAILWAY_VOLUME_MOUNT_PATH: "", THIN_ICE_TEST: "1", THIN_ICE_SHIFT: shift, THIN_ICE_DATA: data, THIN_ICE_BASE: "file://" + encodeURI(root.replace(/\/$/, "")) + "/", PORT: String(PORT) } });
     const up = async () => { for (let i = 0; i < 100; i++) { try { if ((await fetch(`http://localhost:${PORT}/health`)).ok) return; } catch {} await wait(200); } throw Error("the test server did not start, see check/server.log"); };
     build(`http://localhost:${PORT}`); // built first, so the round is still young when the app opens
-    server = boot(SHIFT_NOW()); await up();
+    // the first look finds no server; it comes up while the title is open
+    a = await start("4a-start-without-server", "const off=bon.disabled,said=net.textContent;const on=await till(()=>!bon.disabled,60000);return {off,said,on}", "", async () => { await wait(6000); server = boot(SHIFT_NOW()); await up(); });
+    row("Started without a server, online opens once it is there", a.off === true && a.on === true && /cannot be reached right now/.test(a.said || ""), a.error || a.said);
     a = await start("4-lake-picker", "await till(()=>!bon.disabled,15000);bon.click()");
     row("HTTP from the app reaches the test server", !/No game server/.test(a.note || "") && a.screen === "lobby", `${a.screen}: ${a.note}`);
     row("Only the test server was contacted", (a.outside || "").split(" ").every(u => u.startsWith(`http://localhost:${PORT}/`)), a.outside);
     a = await start("5-online-travel", "await till(()=>!bon.disabled,15000);bon.click();document.querySelectorAll('#lakes button')[0].click();bgo.click();const ok=await till(()=>game.s.st==='play'&&game.NET.up,20000);await nap(1500);return {ok,career:!!game.NET.me,mark:MARK(game.careerKey()),loose:!!localStorage.getItem('thin-ice-career')}"); online = a;
     row("WebSocket from the app joins a lake and plays", a.ok === true && a.screen === "play", `${a.screen}, career received: ${a.career}`);
+    // a real trip to the background: another app in front for 12 seconds, then back into the same process
+    a = await start("5b-background-and-back", "let log=[];for(const t of['pause','resume','visibilitychange'])document.addEventListener(t,()=>log.push(t+(t==='visibilitychange'?(document.hidden?' hidden':' visible'):'')));await till(()=>!bon.disabled,15000);bon.click();document.querySelectorAll('#lakes button')[0].click();bgo.click();const ok=await till(()=>game.s.st==='play'&&game.NET.up,100000);const mark=MARK(game.careerKey()),rd=game.W.round,ws=game.NET.ws,t0=Date.now();await till(()=>log.some(x=>/resume|visible/.test(x)),70000);await nap(500);const back=await till(()=>game.NET.up&&game.NET.ws!==ws,15000);await nap(500);return {ok,back,log:log.join(', '),same:mark===MARK(game.careerKey()),clock:Math.abs((Date.now()+game.NET.off)/1000%330-game.s.T)<1.5||game.W.round!==rd,away:Math.round((Date.now()-t0)/1000)}", "", async () => { await wait(20000); sim("launch", device, "com.apple.Preferences"); await wait(12000); sim("launch", device, ID); });
+    row("Background and back during a round: reconnected, same career, right clock", a.ok && a.back && a.same && a.clock, a.error || `events: ${a.log}`);
+    a = await start("5c-clipboard", "await window.Capacitor.nativePromise('PhoneKit','copy',{text:'thin-ice-check'});await window.Capacitor.nativePromise('PhoneKit','buzz',{kind:'bite'});return {}");
+    row("Native copy and touch feedback calls answer", !a.error && sim("pbpaste", device) === "thin-ice-check", a.error || "clipboard read back");
     await careers();
   }
   report();

@@ -39,9 +39,17 @@ It is kept in the iPhone's Keychain (`CareerVault.swift`) and nowhere else in th
 
 Tests: `node tests/career-vault.cjs` with a stand-in Keychain, `tools/check-sim.mjs staging` with the real one.
 
+## Away and back
+
+- Without a server at the start, solo opens and the title keeps looking every five seconds, one request at a time. Online play opens by itself. A build without an address stays offline.
+- In the background nothing is requested. After more than four seconds away, a round reconnects at once on a new line; a landing still waiting for its answer is sent again and counted once. A landing that never reached the server before the round closed is lost.
+- `PhoneKit.swift` holds the share sheet, the clipboard and the touch feedback for a bite, a landing, cracking ice and a lost fish.
+
+Tests: `node tests/resume.cjs`, and `tools/check-sim.mjs staging` for a real trip to the background.
+
 ## Rules
 
 - There is no default server. `THIN_ICE_SERVER` must be given, so a test build cannot reach the live game by accident.
 - The script hook in `GameViewController.swift` exists in Debug builds only.
 - Capacitor logging is off, because it would print the career key.
-- Not done yet: share sheet, haptics, background handling, device signing.
+- Not done yet: device signing and an upload build.

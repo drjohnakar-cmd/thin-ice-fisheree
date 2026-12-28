@@ -64,7 +64,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media(max-height:480px){#reveal.leg canvas{height:110px}#reveal{top:50%}#reveal canvas{height:84px}}
 #bchat{pointer-events:auto;display:flex;align-items:center;gap:9px;background:#f4f8fa;color:#10223a;border-radius:10px;padding:6px 12px 6px 7px;font-size:15px;text-align:left;justify-self:start;max-width:100%}#bchat i{width:32px;height:32px;flex:none;border-radius:5px;background-size:32px 32px;image-rendering:pixelated}#bchat span{display:flex;align-items:center;gap:8px;min-width:0}#bchat b{overflow:hidden;text-overflow:ellipsis;line-height:1.2}#bchat kbd{font:700 13px/1 Barlow,sans-serif;background:#10223a;color:#fff;border-radius:4px;padding:3px 6px}#bchat.new{background:#ffcf6e}
 #chat{position:fixed;z-index:4;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);width:min(460px,calc(100% - 20px));background:#10223a;border:3px solid #ffcf9e;border-radius:12px;padding:12px 14px;display:grid;gap:10px;touch-action:manipulation}
-#rep{position:fixed;inset:0;z-index:8;background:#0b1a2ed9;display:grid;place-items:center;padding:14px;overflow:auto;touch-action:pan-y}#rep>div{width:min(440px,100%);background:#10223a;border:3px solid #ffcf9e;border-radius:12px;padding:14px 16px 18px;display:grid;gap:12px}#rep h3{font:400 23px/1.15 var(--slab);margin:0;overflow-wrap:anywhere}#rep p{font-weight:500}#repk{display:grid;gap:8px}#repk button{background:#1d3754;border-radius:8px;padding:11px 14px;text-align:left}#rep button:disabled{opacity:.55}#pbl{display:grid;gap:6px}#pbl p{display:flex;justify-content:space-between;align-items:center;gap:12px}#cha{display:grid;gap:10px;justify-items:start;font-weight:500;font-size:16px;line-height:1.4}
+#rep,#ask{position:fixed;inset:0;z-index:8;background:#0b1a2ed9;display:grid;place-items:center;padding:14px;overflow:auto;touch-action:pan-y}#rep>div,#ask>div{width:min(440px,100%);background:#10223a;border:3px solid #ffcf9e;border-radius:12px;padding:14px 16px 18px;display:grid;gap:12px}#rep h3,#ask h3{font:400 23px/1.15 var(--slab);margin:0;overflow-wrap:anywhere}#rep p,#ask p{font-weight:500}#repk{display:grid;gap:8px}#repk button{background:#1d3754;border-radius:8px;padding:11px 14px;text-align:left}#rep button:disabled,#ask button:disabled{opacity:.55}#pbl{display:grid;gap:6px}#pbl p{display:flex;justify-content:space-between;align-items:center;gap:12px}#cha{display:grid;gap:10px;justify-items:start;font-weight:500;font-size:16px;line-height:1.4}
 #chat .top{display:flex;justify-content:space-between;align-items:center;gap:12px;line-height:1.3}#chat .top button{padding:8px 14px;font-size:15px}#chat .ln{display:flex;gap:8px}#chat .go{padding:8px 18px;font-size:17px;box-shadow:none}
 #chi{flex:1;font:600 17px Barlow,sans-serif;min-height:46px;border-radius:6px;border:2px solid #ffffff66;background:#0b1a2e;color:#fff;padding:6px 12px;user-select:text;-webkit-user-select:text;touch-action:auto}
 #chl{display:grid;gap:4px;max-height:min(170px,24vh);overflow:auto;touch-action:pan-y;font-weight:500;font-size:16px;line-height:1.35}#chl:empty{display:none}#chl p{display:flex;gap:10px;justify-content:space-between;align-items:center;overflow-wrap:anywhere}#chl b{color:#ffcf9e}#chl button{flex:none;white-space:nowrap;background:none;padding:0 6px;font-size:14px;text-decoration:underline;text-underline-offset:3px;touch-action:pan-y}
@@ -238,6 +238,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div id="chq"></div>
   <p id="chm"></p>
 </form>
+<div id="ask" hidden role="dialog" aria-modal="true" aria-labelledby="askh"><div>
+  <h3 id="askh">Start over?</h3>
+  <p id="askm"></p>
+  <button class="go" id="askk">Keep playing</button>
+  <div class="row"><button class="alt" id="askn">Start over</button><button class="alt" id="askx">Cancel</button></div>
+</div></div>
 <div id="rep" hidden role="dialog" aria-modal="true" aria-labelledby="repn"><div>
   <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3 id="repn"></h3><button class="alt" id="repx">Close</button></div>
   <p id="repm"></p>
@@ -590,6 +596,11 @@ const S={nope(){tone(190,150,.14,.14,'triangle')},
  throw(){noise(1100,.22,.35,1.5)}
 };
 
+/* what the iPhone itself does for the app. On the web nothing is asked */
+const phone=async(m,o)=>window.Capacitor.nativePromise('PhoneKit',m,o||{});
+/* a tap to feel for the moments that count: a bite, a landing, cracking ice, a lost fish. Never while the app is in the background, and not in bursts */
+let buzzAt=0;if(APP)for(const k of['bite','land','crack','snap']){const play=S[k];S[k]=()=>{const t=performance.now();if(st==='play'&&!document.hidden&&(k!=='crack'||t-buzzAt>400)){buzzAt=t;phone('buzz',{kind:k}).catch(()=>{})}return play()}}
+
 /* ---------- music: an original chiptune polka ---------- */
 const TUNE=['67 71 74 71 79 0 74 0','67 71 74 71 76 74 71 0','66 69 74 69 78 0 74 0','69 72 74 72 71 69 66 0','74 0 72 69 66 69 72 0','74 76 78 76 74 72 69 0','71 74 79 74 71 0 67 0','79 0 74 0 71 0 0 0',
  '76 0 76 79 84 0 79 76','72 76 79 76 72 0 76 0','74 0 74 79 83 0 79 74','71 74 79 74 71 0 74 0','78 0 76 74 72 0 69 0','66 69 72 74 76 74 72 69','71 74 79 83 81 78 76 74','79 0 0 0 67 0 0 0'].map(b=>b.split(' ').map(Number));
@@ -608,7 +619,13 @@ setInterval(()=>{if(!ac||snd||document.hidden||ac.state!=='running'){mAt=0;retur
   if(i%4===2){note(c[1],mAt,q*.8,.032,'square');note(c[2],mAt,q*.8,.032,'square')}
   if(loop===3&&i%2===0)note(c[1+(i>>1)%2]+12,mAt,q*1.2,.05,'square');
   mAt+=q;mStep++}},90);
-document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
+/* going to the background and coming back. A phone may report it as a change of visibility, as an app event, or as both; each trip counts once */
+let asleep=document.hidden,sleptAt=0;const wakes=[],sleeps=[],onWake=f=>wakes.push(f),onSleep=f=>sleeps.push(f);
+const nap=()=>{if(asleep)return;asleep=true;sleptAt=Date.now();for(const f of sleeps)f()},wake=()=>{if(!asleep||document.hidden)return;asleep=false;const t=Date.now()-sleptAt;for(const f of wakes)f(t)};
+document.addEventListener('visibilitychange',()=>document.hidden?nap():wake());document.addEventListener('pause',nap);document.addEventListener('resume',wake);
+onSleep(()=>{if(ac)ac.suspend()});onWake(()=>{if(ac)ac.resume()});
+/* a call or another app can keep the sound stopped until the next touch */
+addEventListener('pointerdown',()=>{if(ac&&ac.state!=='running'&&!asleep)ac.resume()},{capture:true,passive:true});
 
 /* ---------- world ---------- */
 let W=1000,H=620,HY=250,WD=330,sc=1,dpr=1,cam=0,touch=false;
@@ -824,7 +841,7 @@ addEventListener('keydown',e=>{if(!$('chat').hidden){if(e.code==='Escape')shutCh
 addEventListener('keyup',e=>{const k=MAP[e.code];if(k)K[k]=0});
 const clearK=()=>{for(const k in K)K[k]=0;for(const k in tap)tap[k]=0};
 addEventListener('blur',()=>{clearK();if(st==='play'&&!online)pause()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&st==='play'&&!online)pause()});
+onSleep(()=>{if(st==='play'&&!online)pause()});onSleep(()=>clearK());onWake(t=>{if(NET.again)NET.again(t>4000)});
 for(const b of document.querySelectorAll('#pad button')){let k='';const off=()=>{if(k)K[k]=0;k='';b.classList.remove('d')};
  b.addEventListener('pointerdown',e=>{if(st!=='play')return;e.preventDefault();audio();try{b.setPointerCapture(e.pointerId)}catch(_){}off();k=b.id==='bmode'&&P.m==='travel'?'f':b.dataset.k;press(k);b.classList.add('d');if(b.dataset.ic&&!b.classList.contains('no'))learned(b.dataset.ic);if(glow&&glow.b===b)glow.end=0});
  for(const t of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,off);b.addEventListener('contextmenu',e=>e.preventDefault());b.addEventListener('mousedown',e=>e.preventDefault());
@@ -946,29 +963,42 @@ async function netBoot(){
   NET.leave=()=>{NET.up=false;r.presence({lake:null}).catch(()=>{});if(NET.room)NET.room.leave().catch(()=>{});NET.room=null;NET.peers={}};
   if(!bad){$('bon').disabled=false;crowd()}return}
  const base=BASE;
- const poll=async()=>{try{const q=await fetch(base+'/api/lakes',{cache:'no-store'});if(!q.ok)throw 0;const j=await q.json();setGate(fits(PROTO,j.min,j.max));NET.counts=j.lakes;NET.cards=j.cards;NET.share=/^https:\/\/[\w.-]+$/.test(j.share||'')?j.share:'';NET.last=j.last;NET.win=j.win;{const c=/^[^\s@<>"'&]+@[^\s@<>"'&]+$/.test(j.contact||'')?j.contact:'';$('hcon').hidden=!c;$('hmail').textContent=c;$('hmail').href='mailto:'+c}NET.off=j.now-Date.now();return true}catch(e){return false}};
- if(!/^http/.test(base)||!await poll())return say(APP&&base?'The lakes cannot be reached right now. The solo season works without a connection.':'No game server found. The solo season works everywhere.',0);
- NET.kind='ws';if(!NET.gate)$('bon').disabled=false;crowd();if(APP&&!NET.gate)keyPeek();let tick=0;
+ const poll1=async()=>{try{const q=await fetch(base+'/api/lakes',{cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(8000):undefined});if(!q.ok)throw 0;const j=await q.json();setGate(fits(PROTO,j.min,j.max));NET.counts=j.lakes;NET.cards=j.cards;NET.share=/^https:\/\/[\w.-]+$/.test(j.share||'')?j.share:'';NET.last=j.last;NET.win=j.win;{const c=/^[^\s@<>"'&]+@[^\s@<>"'&]+$/.test(j.contact||'')?j.contact:'';$('hcon').hidden=!c;$('hmail').textContent=c;$('hmail').href='mailto:'+c}NET.off=j.now-Date.now();return true}catch(e){return false}};
+ const OFF=APP&&base?'The lakes cannot be reached right now. The solo season works without a connection.':'No game server found. The solo season works everywhere.';
+ if(!/^http/.test(base))return say(OFF,0);
+ /* One look at the server at a time, one timer for the whole visit. Without an answer the solo season goes on, and online play opens by itself as soon as
+    the server can be reached: on the title, on the way back to it, or when the app comes to the front. A running solo day is never interrupted. */
+ let tick=0,miss=0,looking=null;const poll=()=>looking=looking||poll1().finally(()=>{looking=null});
+ const look=async()=>{if(await poll()){const first=!NET.kind;miss=0;NET.kind='ws';if(!NET.gate)$('bon').disabled=false;crowd();if(first&&APP&&!NET.gate)keyPeek()}else if(!NET.kind||++miss>1){if(!NET.gate)say(OFF,0)}};
+ const idle=()=>st==='title'||st==='lobby'||!NET.kind&&st!=='play'&&st!=='pause';NET.look=()=>{if(idle()&&!asleep&&NET.gate!=='old')look()};
  /* an outdated copy stops asking until it is opened again; one that is ahead looks now and then whether the server caught up */
- setInterval(async()=>{tick++;if(NET.gate==='old'||NET.gate&&tick%3)return;if((st==='title'||st==='lobby')&&!document.hidden){await poll();crowd()}},5000);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&NET.gate)poll().then(crowd)});
- NET.join=i=>new Promise((ok,no)=>{let done=0,tries=0;NET.want=i;
+ setInterval(()=>{tick++;if(NET.gate&&tick%3||!NET.kind&&!APP&&tick%6)return;NET.look()},5000);
+ onWake(()=>{if(idle()||NET.gate)look()});look();
+ NET.join=i=>new Promise((ok,no)=>{let done=0,tries=0,re=0;const was=NET.ws;NET.ws=null;NET.want=i;
+  /* each landing has its own number: a timer or a line left over from an earlier one, also on the same lake, may do nothing */
+  const turn=NET.turn=(NET.turn||0)+1,mine=()=>NET.turn===turn&&NET.want===i;
   /* left before the join finished: settle it, or Head out would wait on it forever */
-  const drop=()=>{if(!done){done=1;no(new Error('left'))}};
-  const go=()=>{NET.fish=null;const w=new WebSocket(base.replace(/^http/,'ws')+'/ws?lake='+i+'&p='+PROTO);NET.ws=w;const to=setTimeout(()=>w.close(),8000);
+  const drop=()=>{if(!done&&!mine()){done=1;no(new Error('left'))}};
+  /* the landing before this one ends here, with its line */
+  if(NET.over)NET.over();NET.over=drop;if(was)was.close();
+  /* back from the background. A line that broke meanwhile is replaced at once. After a longer trip (fresh) one that looks open may be dead, so it is replaced too. The server treats a repeated landing as one */
+  NET.again=fresh=>{const w=NET.ws;if(!mine()||w&&(w.readyState===0||w.readyState===1&&!(fresh&&done)))return;NET.ws=null;NET.up=false;if(w)w.close();if(done)tries=0;go()};
+  const go=()=>{clearTimeout(re);NET.fish=null;const w=new WebSocket(base.replace(/^http/,'ws')+'/ws?lake='+i+'&p='+PROTO);NET.ws=w;const to=setTimeout(()=>w.close(),8000);
    /* refused for its version: nothing was sent, nothing is retried */
    const stop=g=>{clearTimeout(to);NET.want=null;if(NET.ws===w)NET.ws=null;w.close();setGate(g);if(!done){done=1;no(new Error('version'))}};
-   w.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}
+   w.onmessage=e=>{if(NET.ws!==w)return;let m;try{m=JSON.parse(e.data)}catch(_){return}
     if(m.t==='old'||m.t==='ahead')return stop(m.t);
     if(m.t==='hi'){const g=fits(PROTO,m.min,m.max);if(g)return stop(g);
-     clearTimeout(to);if(!APP&&NET.build&&m.b&&m.b!==NET.build&&done){NET.want=null;if(st==='play')flash('The game was updated','Reloading. Your career is safe',4);setTimeout(()=>location.reload(),st==='play'?2500:0);return}NET.build=m.b||NET.build;NET.off=m.now-Date.now();NET.raw=m.peers||{};NET.peers={};for(const k in NET.raw)heard(k,NET.raw[k]);NET.up=true;sent={};tries=0;NET.cmd({q:'hello',key:careerKey(),n:nick,c:mc});if(done&&st==='play'){NET.cmd({q:'start',rd:round});for(const m of NET.pend.values())NET.cmd(m)}if(!done){done=1;ok()}}
+     clearTimeout(to);if(!APP&&NET.build&&m.b&&m.b!==NET.build&&done){NET.want=null;if(st==='play')flash('The game was updated','Reloading. Your career is safe',4);setTimeout(()=>location.reload(),st==='play'?2500:0);return}NET.build=m.b||NET.build;NET.off=m.now-Date.now();NET.raw=m.peers||{};NET.peers={};for(const k in NET.raw)heard(k,NET.raw[k]);NET.up=true;sent={};tries=0;NET.cmd({q:'hello',key:careerKey(),n:nick,c:mc});if(done){if(st==='play')NET.cmd({q:'start',rd:round});if(Math.floor(now()/1000/(DAY+GAP))===round)for(const m of NET.pend.values())NET.cmd(m);else NET.pend.clear()}if(!done){done=1;ok()}}
     else if(m.t==='up'){for(const k in m.d){NET.raw[k]={...(NET.raw[k]||{}),...m.d[k]};heard(k,NET.raw[k])}}
     else if(chatMsg(m)||careerMsg(m)){}
     else if(m.t==='bye'){delete NET.raw[m.id];delete NET.peers[m.id]}};
-   w.onclose=e=>{clearTimeout(to);if(NET.ws!==w)return drop();if(e.code===4001||e.code===4002){NET.up=false;NET.peers={};return stop(e.code===4001?'old':'ahead')}NET.up=false;NET.peers={};if(NET.want!==i)return drop();if(!done&&++tries>2){NET.want=null;no(new Error('closed'));return}setTimeout(()=>{if(NET.want===i)go();else drop()},Math.min(8000,700*2**Math.min(tries++,4)))}};go()});
+   w.onclose=e=>{clearTimeout(to);if(NET.ws!==w)return drop();if(e.code===4001||e.code===4002){NET.up=false;NET.peers={};return stop(e.code===4001?'old':'ahead')}NET.up=false;NET.peers={};if(!mine())return drop();if(!done&&++tries>2){NET.want=null;no(new Error('closed'));return}/* asleep: no attempt, NET.again makes it on waking */re=setTimeout(()=>{if(!mine())drop();else if(!asleep)go()},Math.min(8000,700*2**Math.min(tries++,4)))}};
+  /* a new round can begin while the app is away: join on waking */
+  if(!asleep)go()});
  NET.cmd=d=>{if(NET.ws&&NET.ws.readyState===1)NET.ws.send(JSON.stringify(d))};
  NET.send=d=>{if(NET.ws&&NET.ws.readyState===1)NET.ws.send(JSON.stringify(d))};
- NET.leave=()=>{NET.want=null;NET.fish=null;NET.leg=null;NET.up=false;const w=NET.ws;NET.ws=null;if(w)w.close();NET.peers={}}}
+ NET.leave=()=>{NET.want=null;if(NET.over)NET.over();NET.fish=null;NET.leg=null;NET.up=false;const w=NET.ws;NET.ws=null;if(w)w.close();NET.peers={}}}
 /* the version gate. Online play closes, the solo season and the career page stay open. A web page reloads once, because the server always has the page that fits it;
    an installed app is told to update, or to wait when the server is the older one. */
 let gateAt=-1e9;
@@ -1563,7 +1593,7 @@ function show(s){st=s;for(const i of scr)$(i).hidden=i!==s;const pl=s==='play';$
 function pause(){show('pause')}function resume(){audio();show('play');document.activeElement?.blur?.()}
 function title(){online=false;build(0);P.m='walk';T=118;npc=[];P.x=1180;camp={l:HOME,x:1390,q:3,d:1,ice:9,need:4};HOLES[HOME]=holes=[{x:1196},{x:1560}];tips=[{h:holes[1],l:HOME,s:'up',t:9,f:null}];P.m='fish';P.hole=holes[0];P.cast=1;P.lure=.42;for(let i=0;i<N;i++)known[i]=1;NET.list=[{npc:1,n:'',c:1,l:2,x:900,cp:[760,2,3,2],f:1,m:'walk',walk:0,y:0,oh:[],tp:[],bk:[],hd:0},{npc:1,n:'',c:3,l:2,x:1700,cp:[1880,2,3,2],f:-1,m:'walk',walk:0,y:0,oh:[],tp:[],bk:[],hd:0},{npc:1,n:'',c:2,l:1,x:300,cp:[1500,1,3,1],f:1,m:'walk',walk:0,y:0,oh:[],tp:[],bk:[],hd:0}];
  fish.push({s:'pike',l:HOME,z:SP.pike,w:16,len:118,x:1310,y:.6,hx:1310,dir:-1,m:'pose',t:9,ph:0,ty:.6});bucket=[fish[0],fish[18],fish[24]].filter(Boolean).map(f=>({...f}));
- $('bcont').hidden=!(sv.lv>0||sv.cash>0);$('bnew').textContent=$('bcont').hidden?'Solo season':'New solo season';if(sv.lv<LV.length)$('bcont').textContent=`Continue solo at ${LV[sv.lv].n}`;show('title')}
+ $('bcont').hidden=!saved();$('bnew').textContent=$('bcont').hidden?'Solo season':'New solo season';if(sv.lv<LV.length)$('bcont').textContent=`Continue solo at ${LV[sv.lv].n}`;show('title');if(NET.look&&!NET.gate)NET.look()}
 function shop(){
  /* nothing owned and nothing one can afford: say when the shop matters instead of listing it */
  {const low=UP.reduce((a,b)=>b[2]<a[2]?b:a),shut=!UP.some(u=>sv.up[u[0]])&&sv.cash<low[2];$('bshop').hidden=shut;$('bnote').hidden=!shut;$('bnote').textContent=`Fish you bring back earn money for the bait shop. The first upgrade in reach is ${low[1]}, $${low[2]}.`}
@@ -1608,7 +1638,14 @@ function finish(why,lost){
  $('rgo').textContent=ok?(last?'Fish the season again':'Next lake'):'Try again';
  if(ok){if(last){sv.won=1;sv.lv=0}else sv.lv++;S.land()}else tone(300,90,.9,.25,'triangle');
  save();show('result')}
-$('bnew').onclick=()=>{audio();online=false;sv={lv:0,cash:0,up:{},best:sv.best,bn:sv.bn,won:sv.won};save();brief()};
+const saved=()=>sv.lv>0||sv.cash>0||Object.values(sv.up).some(Boolean);
+/* a season under way is replaced only after a clear question */
+let askT=0;const shutAsk=()=>{clearTimeout(askT);$('ask').hidden=true};
+function askNew(){const u=Object.values(sv.up).filter(Boolean).length;$('askm').textContent=`Your season is on day ${sv.lv+1} of ${LV.length}, with $${sv.cash}${u?` and ${u} upgrade${u>1?'s':''}`:''}. Starting over loses the days, the cash and the gear. Your best catch stays.`;$('askn').disabled=true;clearTimeout(askT);askT=setTimeout(()=>{$('askn').disabled=false},500);$('ask').hidden=false;$('askk').focus()}
+$('askk').onclick=()=>{shutAsk();$('bcont').onclick()};$('askx').onclick=shutAsk;$('askn').onclick=()=>{shutAsk();newSolo()};
+addEventListener('keydown',e=>{if($('ask').hidden)return;if(e.code==='Escape')shutAsk();e.stopImmediatePropagation()},true);
+$('bnew').onclick=()=>{audio();if(saved())askNew();else newSolo()};
+function newSolo(){online=false;sv={lv:0,cash:0,up:{},best:sv.best,bn:sv.bn,won:sv.won};save();brief()}
 $('bcont').onclick=()=>{audio();online=false;brief()};$('bhow').onclick=()=>show('how');$('bback').onclick=()=>show('title');
 $('bgo').onclick=()=>{if(st!=='brief')return;audio();headOut()};
 $('rgo').onclick=()=>{if(online){autoOff=0;headOut()}else brief()};$('rlk').onclick=()=>{show('lobby');lakes()};$('rsh').onclick=()=>{const e=$('rshop');e.hidden=!e.hidden;$('rsh').textContent=e.hidden?'Bait shop':'Close shop';if(!e.hidden){shop();e.scrollIntoView({block:'nearest'})}};$('bnow').onclick=()=>{$('bnow').hidden=true;headOut(1)};
@@ -1619,7 +1656,7 @@ $('bsnd').onclick=()=>$('bmute').onclick();$('bmute').onclick=()=>{snd=(snd+1)%3
 /* ---------- career: kept by the server, opened with a random key saved on this device ---------- */
 const B32='0123456789ABCDEFGHJKMNPQRSTVWXYZ',KK='thin-ice-career';
 let keyMem='';
-const copyText=async t=>navigator.clipboard.writeText(t);
+const copyText=async t=>APP?phone('copy',{text:t}):navigator.clipboard.writeText(t);
 const goodKey=k=>/^[0-9A-HJKMNP-TV-Z]{20}$/.test(k),newKey=()=>[...crypto.getRandomValues(new Uint8Array(20))].map(b=>B32[b&31]).join('');
 /* In the iPhone app the key lives in the Keychain and nowhere else. Only an empty Keychain on a phone that never had a career starts a new one.
    closed: it could not be read or written now; missing: this phone had a career and its key is gone; damaged: what is there is not a key.
@@ -1679,16 +1716,22 @@ function reveal(m){const e=$('reveal'),c=e.children;clearTimeout(revT);e.hidden=
 $('reveal').onclick=()=>{$('reveal').hidden=true};
 /* ---------- catch cards: drawn by the server, shared only when the player asks ---------- */
 let cardNow=null;
+/* the picture is fetched again for the share sheet; asked for this way from the start, the stored copy may be used for both */
+if(APP)$('cimg').crossOrigin='anonymous';
 function openCard(id,m){if(!id||!NET.cards)return;const u=(NET.share||BASE)+'/c/'+id,pic=BASE+'/c/'+id+'.png';cardNow={id,u,m,pic};$('cardv').hidden=false;$('cmsg').textContent='Drawing your card...';const im=$('cimg');im.onload=()=>{$('cmsg').textContent=''};im.onerror=()=>{$('cmsg').textContent='The card could not be drawn. Try again in a moment.'};im.src=pic;
- const t=m&&m.s?`I landed ${SP[m.s].leg!=null?SP[m.s].n:'a '+m.w.toFixed(1)+' lb '+spoken(m.s,m.v)} in Thin Ice Fisheree`:'My catch in Thin Ice Fisheree';cardNow.t=t;$('cpost').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(t)+'&url='+encodeURIComponent(u);$('csave').href=pic;$('csave').download='thin-ice-catch-'+id+'.png';$('cshare').hidden=!navigator.share;clearK()}
-$('cshare').onclick=async()=>{const c=cardNow;try{let f=null;try{f=new File([await(await fetch(c.pic)).blob()],'thin-ice-catch.png',{type:'image/png'})}catch(e){}if(f&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],text:c.t+' '+c.u});else await navigator.share({text:c.t,url:c.u})}catch(e){if(e.name!=='AbortError')$('cmsg').textContent='Sharing did not open here. Use Copy link instead.'}};
+ const t=m&&m.s?`I landed ${SP[m.s].leg!=null?SP[m.s].n:'a '+m.w.toFixed(1)+' lb '+spoken(m.s,m.v)} in Thin Ice Fisheree`:'My catch in Thin Ice Fisheree';cardNow.t=t;$('cpost').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(t)+'&url='+encodeURIComponent(u);$('csave').href=pic;$('csave').download='thin-ice-catch-'+id+'.png';$('cshare').hidden=!APP&&!navigator.share;$('csave').hidden=!!APP;clearK()}
+const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=no;r.readAsDataURL(b)});
+let sharing=false;async function sheet(c){if(sharing)return;sharing=true;$('cshare').disabled=true;$('cmsg').textContent='';
+ try{let image='';try{const q=await fetch(c.pic);if(q.ok)image=await b64(await q.blob())}catch(e){}const r=await phone('share',{image,text:c.t,url:c.u});if(cardNow===c&&r&&r.done)$('cmsg').textContent='Shared.'}catch(e){if(cardNow===c)$('cmsg').textContent='Sharing did not open here. Use Copy link instead.'}
+ sharing=false;$('cshare').disabled=false}
+$('cshare').onclick=async()=>{const c=cardNow;if(APP)return sheet(c);try{let f=null;try{f=new File([await(await fetch(c.pic)).blob()],'thin-ice-catch.png',{type:'image/png'})}catch(e){}if(f&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],text:c.t+' '+c.u});else await navigator.share({text:c.t,url:c.u})}catch(e){if(e.name!=='AbortError')$('cmsg').textContent='Sharing did not open here. Use Copy link instead.'}};
 $('clink').onclick=()=>copyText(cardNow.u).then(()=>{$('cmsg').textContent='Link copied. The card shows up when you paste it in a post.'},()=>{$('cmsg').textContent=cardNow.u});
 $('cclose').onclick=()=>{$('cardv').hidden=true};
 const LIVE='https://thin-ice-fisheree-production.up.railway.app/';
 let profN=0;
 async function openProf(id){const n=++profN;
  const own=!id||(NET.me&&NET.me.id===id);$('prof').hidden=false;$('prof').scrollTop=0;$('pbody').hidden=true;$('pkey').hidden=true;$('pkey').open=false;$('pname').textContent=own?nick:'Angler';$('pmsg').textContent='Opening career...';$('knew').hidden=true;$('kown').hidden=false;$('pact').hidden=$('pblk').hidden=true;profW=null;kAsk();clearK();
- if(NET.kind!=='ws'){showProf(noCareer(),true,'Careers are kept on the online game: ');const a=document.createElement('a');a.href=LIVE;a.target='_blank';a.rel='noopener';a.style.color='#ffcf9e';a.textContent=LIVE.slice(8,-1);$('pmsg').append(a);return}
+ if(NET.kind!=='ws'){if(APP)return showProf(noCareer(),true,'Your career opens as soon as the lakes can be reached.');showProf(noCareer(),true,'Careers are kept on the online game: ');const a=document.createElement('a');a.href=LIVE;a.target='_blank';a.rel='noopener';a.style.color='#ffcf9e';a.textContent=LIVE.slice(8,-1);$('pmsg').append(a);return}
  if(own&&APP)try{await keyOpen()}catch(e){if(n!==profN)return;const w=KEYBAD[e.message]?e.message:'closed';$('pname').textContent='My career';$('pmsg').textContent=KEYBAD[w];if(w!=='closed'){$('kown').hidden=true;$('knew').hidden=false;$('pkey').hidden=false;$('pkey').open=true}return}
  const k0=careerKey();try{const q=own?await careerOf(k0):await fetch(BASE+'/api/player/'+id);if(n!==profN)return;
   if(own)$('pkey').hidden=false;if(q.status===404){if(own)showProf(noCareer(),true,'Everything here is waiting for you. Your first online fish starts your career.');else $('pmsg').textContent='No career yet.';return}if(!q.ok)throw 0;const p=await q.json();if(own&&APP)settleCareer(k0,p);if(n===profN)showProf(p,own)}
