@@ -184,6 +184,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .scr{position:fixed;inset:0;overflow:auto;touch-action:pan-y;padding:clamp(18px,4vw,48px) max(16px,5vw)}
 #title{display:flex;flex-direction:column;align-items:flex-start;gap:16px;background:linear-gradient(90deg,#0b1a2ecc,#0b1a2e00 75%)}
 #title h1{font-size:clamp(46px,10vw,104px);text-shadow:0 4px 0 #0b1a2e}
+#studio{position:relative;pointer-events:none;flex:none;margin-bottom:-6px}#studio[hidden]{display:none}#studio canvas{position:absolute;left:0;top:0;width:100%;height:100%;image-rendering:pixelated}
+#studio.down canvas+canvas{transform:translateY(12%)}#studio.lift canvas+canvas{animation:sflag .4s steps(3,end)}@media(min-height:760px) and (max-width:600px){#studio{margin:-12px 0 -8px}}@media(max-height:480px) and (min-width:601px){#studio{margin:-8px 0 -7px}}@media(max-width:350px),(max-width:600px) and (max-height:600px){#studio{position:absolute;right:16px;margin:0}}@keyframes sflag{from{transform:translateY(12%)}to{transform:none}}@media(prefers-reduced-motion:reduce){#studio.down canvas+canvas{transform:none}#studio.lift canvas+canvas{animation:none}}
 #title p{max-width:36ch;font-size:19px;text-shadow:0 1px 3px #0b1a2e}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .go:disabled{background:#4a5f75;color:#dbe6ef;box-shadow:none;cursor:default}
@@ -210,6 +212,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .big{font:400 34px/1.1 var(--slab)}
 </style>
 <section class="scr" id="title">
+  <div id="studio" role="img" aria-label="RAKAS GAMES" hidden><canvas width="80" height="25"></canvas><canvas width="80" height="25"></canvas></div>
   <h1>Thin Ice<br> Fisheree</h1>
   <p>Race other anglers on a frozen Wisconsin lake. Five minutes a round, top three take a cup.</p>
   <div id="me"><input id="nick" maxlength="14" autocomplete="off" spellcheck="false" aria-label="Your name on the lake" placeholder="Your name"><div id="cols"></div></div>
@@ -691,7 +694,7 @@ const BAIT=[
  {n:'Smelt',d:'pike, eelpout, big trout',k:{burbot:2,pike:1.9,trout:1.4,brown:1.2,walleye:.7}}];
 let bait=0;
 const likes=(f,b=bait)=>L.spear?1:f.my?1.2:BAIT[b].k[f.s]??.25;
-function setBait(i){if(L.spear||!BAIT[i])return;bait=i;S.jig();say(P.hole?P.hole.x:P.x,-120,`${BAIT[i].n}: ${BAIT[i].d}`,'#c8f5ff',1);baitBar()}
+function setBait(i){if(L.spear||!BAIT[i])return;bait=i;S.jig();say(P.hole?P.hole.x:P.x,-120,`${BAIT[i].n}: ${BAIT[i].d}`,'#c8f5ff',1);const now=texts.at(-1);texts=texts.filter(t=>!t.bait);now.bait=1;baitBar()}
 function baitBar(){$('baits').innerHTML=BAIT.map((b,i)=>`<button data-i="${i}" class="${i===bait?'on':''}"><kbd>${i+1}</kbd>${b.n}</button>`).join('')}
 $('baits').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(b){e.preventDefault();setBait(+b.dataset.i)}});baitBar();
 /* ---------- score, challenges, live events ---------- */
@@ -1941,6 +1944,18 @@ $('kuse').onclick=()=>keyTurnOf(async live=>{const say=t=>{$('kmsg').textContent
  $('pkey').classList.remove('none');$('pname').textContent=nick;$('knew').hidden=true;$('kown').hidden=false;showProf(p,true);say('Welcome back. This career is now on this device.')});
 /* ---------- privacy: the same text as /privacy on the server, also readable without a connection ---------- */
 let pvFrom=null;const openPriv=e=>{pvFrom=e.currentTarget;$('priv').hidden=false;$('priv').scrollTop=0;$('pvx').focus({preventScroll:true})},shutPriv=()=>{$('priv').hidden=true;if(pvFrom)pvFrom.focus({preventScroll:true})};
+/* The studio's mark, in the app only: the supplied artwork, 80 by 25 cells, one hex row after the other, each cell a whole number of device pixels.
+   The flag is a layer of its own. It goes up once after a cold start and never again while the app lives. */
+if(APP){const e=$('studio'),[A,B]=e.children,A12='3F87FCFFEE0EE0EE0EFFEFFEFFEE0EE0EE0E',put=(c,w,x,y,t,f)=>{const q=c.getContext('2d'),d=w/4;q.fillStyle=f;for(let i=0;i<t.length/d;i++){const v=parseInt(t.substr(i*d,d),16);for(let k=0;k<w;k++)if(v>>(w-1-k)&1)q.fillRect(x+k,y+i,1,1)}},I='#FFF5DE';
+ for(const[w,x,y,t]of[[16,0,0,'6000'.repeat(8)],[16,0,8,'7FFC7FFE7FFF7C1F7C1F7C1F7C1F7C1F7FFF7FFE7FFC7FF07DF87CFC7C7EFC3FFC1F'],[12,20,7,'FF8FFCFFEE0EE0EFFEFFCFF8E78E3CE1EE0E'],[12,32,7,A12],[12,56,7,A12],[12,44,7,'E0EE1EE3CE78FF0FE0FE0FF0E78E3CE1EE0E'],[12,68,7,'7FCFFEFFEE0EE00FFC7FE00EE0EFFEFFE7FC'],
+  [8,21,20,'7EC0CEC67E'],[8,34,20,'7CC6FEC6C6'],[8,46,20,'C3E7FFDBC3'],[8,59,20,'FEC0FCC0FE'],[8,71,20,'7EC07C06FC']])put(A,w,x,y,t,I);
+ put(B,16,0,0,'1FE01FE01FF81FFE1FFE','#FF7625');
+ const place=()=>{const d=window.devicePixelRatio||1,big=innerHeight>=760&&innerWidth<=600,n=Math.max(1,Math.floor((big?1.5:1)*d));e.style.width=80*n/d+'px';e.style.height=25*n/d+'px';e.style.transform='';const r=e.getBoundingClientRect();if(r.width)e.style.transform=`translate(${(Math.round(r.left*d)-r.left*d)/d}px,${(Math.round(r.top*d)-r.top*d)/d}px)`};
+ /* a rule in the app's head (build-www.mjs) keeps the title unseen while the mark is hidden, so the first title anyone sees is the finished one: name, colors, buttons and lettering in
+    place, nothing jumps. The lettering is in the app and takes a moment; if it does not come, the title does not wait for it */
+ const up=()=>{if(!e.hidden)return;e.hidden=false;place();e.className='down';setTimeout(()=>{e.className=st==='title'?'lift':'';setTimeout(()=>{e.className=''},450)},350)};
+ addEventListener('resize',place);new MutationObserver(place).observe($('title'),{attributes:true,attributeFilter:['hidden']});
+ setTimeout(up,400);Promise.all(['400 20px "Alfa Slab One"','500 20px Barlow','600 20px Barlow','700 20px Barlow'].map(f=>document.fonts.load(f))).then(up,up)}
 $('hpriv').onclick=$('ppriv').onclick=openPriv;$('pvx').onclick=shutPriv;
 addEventListener('keydown',e=>{if($('priv').hidden)return;if(e.code==='Escape')shutPriv();e.stopImmediatePropagation()},true);
 /* ---------- deleting the career: only by pressing the button, once per press, and never again by itself ---------- */
