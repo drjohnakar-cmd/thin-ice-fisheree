@@ -76,6 +76,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media(max-width:520px){#rcb{padding:4px 12px}#rcb .lg{margin:0 -12px;padding:12px}#rcb>div{grid-template-columns:76px minmax(0,1fr) auto;gap:4px 10px}#rcb canvas{width:76px;height:44px}#rcb b{font-size:17px}#rcb strong{font-size:19px}}
 #prof{position:fixed;inset:0;z-index:5;overflow:auto;touch-action:pan-y;background:#10223a;padding:clamp(16px,3vw,36px) max(16px,4vw)}
 #prof>div{width:min(980px,100%);margin:auto;display:grid;gap:22px}
+#priv{position:fixed;inset:0;z-index:7;overflow:auto;touch-action:pan-y;background:#10223a;padding:clamp(18px,4vw,48px) max(16px,5vw)}#priv>div{max-width:70ch;margin:auto;display:grid;gap:12px}#priv p,#priv h3{margin:0}#priv p{font-weight:500;line-height:1.5}#priv h3{font:400 22px/1.15 var(--slab);margin-top:14px}#priv a{color:#ffcf9e}#priv .draft{background:#ffcf9e;color:#1c0d02;border-radius:8px;padding:8px 14px}
 #prof h3{font:400 24px/1.1 var(--slab);margin:0 0 10px}
 .hero{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px 28px;align-items:center}.hero canvas{width:100%;height:210px;display:block;border-radius:12px}
 .xp{height:14px;border-radius:7px;background:#0b1a2e;overflow:hidden;margin:8px 0 4px}.xp i{display:block;height:100%;background:var(--org)}
@@ -196,7 +197,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #lobby,#brief,#how{background:#10223a}
 .solid>div{width:min(860px,100%);display:grid;gap:18px}
 /* menus scroll even when the finger starts on a button; only the game's own controls block it */
-.scr button,#prof button,#recs button,#cardv button,#cardv a{touch-action:pan-y}#cardv{touch-action:pan-y}.scr,#prof,#recs,#cardv{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.scr button,#prof button,#priv button,#recs button,#cardv button,#cardv a{touch-action:pan-y}#cardv{touch-action:pan-y}.scr,#prof,#priv,#recs,#cardv{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 #brief .last,#result .last{position:sticky;bottom:calc(-1*clamp(18px,4vw,48px));background:#10223a;margin:0 -8px;padding:12px 8px 20px;z-index:1}
 #bshop{display:grid;gap:18px}#shop,.shop{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
 #shop button,.shop button{background:#1d3754;border-radius:8px;padding:13px 15px;text-align:left;display:grid;gap:4px;align-content:start}
@@ -286,6 +287,37 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <div class="row"><button class="alt" id="dno">Cancel</button><button class="alt warn" id="dyes">Delete my career</button></div>
     <p id="dmsg" role="status"></p>
   </div></details>
+  <p><button class="alt" id="ppriv">Privacy</button></p>
+</div></div>
+<div id="priv" hidden><div>
+<div class="lhead"><h2>Privacy</h2><button class="alt" id="pvx">Close</button></div>
+<!-- privacy:start -->
+<p class="draft"><b>Draft.</b> This text has not been published yet. Places marked "to be checked" are still open.</p>
+<p>Thin Ice Fisheree is a game by RAKAS GAMES. You can play without an account, an email address or your real name. There are no ads, we do not track you across other apps or websites, and we do not sell your information.</p>
+<h3>Playing solo</h3>
+<p>Your solo season and settings stay on your device. When you open the game it asks our server whether the lakes are online, and if this device has an online career it looks that career up.</p>
+<h3>Playing online</h3>
+<p>Your first online game starts a career. We store the nickname and jacket color you choose, when the career was started and last used, your catches with lake, weight and time, your finds, awards, XP, earnings and rescues. We use this to run the rounds, keep your progress and show the boards.</p>
+<p><b>Other people can see</b> your nickname, color, where you are on the lake and what you do there, and your career page, catches, awards, records and catch cards. Anyone who has the link to a catch card can open it. So please do not use your real name as your nickname.</p>
+<p><b>Your career key</b> opens your career. The iPhone app keeps it in the iPhone Keychain, which can be part of an encrypted backup of your phone. The web game keeps it in your browser. Our server receives the key to recognize you and stores only a scrambled form of it that cannot be turned back into the key. Anyone who has your key can play as you or delete your career, so keep it private.</p>
+<p>A career that has caught no fish and has not been used for 30 days is removed the next time our server starts. Other careers stay until you delete them.</p>
+<h3>Chat, blocking and reports</h3>
+<p>Chat goes only to anglers close to you. Our server holds your most recent messages in its working memory for about 15 minutes so that they can be reported, and does not write them down unless someone reports them.</p>
+<p>When you block someone, we store the two careers so that the server can keep you apart. Changes made without a connection wait on your device until you are back online.</p>
+<p>When you report someone, we store the reason, the reported nickname and career, your career if you have one, and the messages from that person that reached you in the last 15 minutes. A person reads the report. They can close it, replace a nickname or turn off someone's chat. We aim to look at reports within 24 hours. A report is kept while it is open and is removed once it has been closed for more than 90 days. The notice that a report is waiting contains no names or messages.</p>
+<h3>Connection information</h3>
+<p>Like every online service, our server sees the internet address you connect from. The game keeps it only in working memory, for about an hour at most, to stop abuse. It is not stored with your career.</p>
+<h3>Who else is involved</h3>
+<p><b>Railway</b> hosts our server and the career store, and handles connection information to do so. How long it keeps its own logs and backups: to be checked.</p>
+<p><b>Google Fonts</b> delivers the lettering of the web game and of web catch card pages, so Google sees your internet address there. The iPhone app brings its own lettering and does not contact Google.</p>
+<p><b>Sharing.</b> Nothing is shared until you choose it. If you share a catch or post it on X, the app or service you pick receives the text, link and picture.</p>
+<h3>Deleting your career</h3>
+<p>Open My career, then Delete my career. This removes your profile, progress, catches, awards, board entries, blocks and the reports about you right away, on all devices. Reports you sent about others stay without your name or career, because they protect other players. Your catch card links stop working. Your solo season stays on your device; deleting the app or clearing the website's data removes it.</p>
+<p>Two things remain: a one-way fingerprint of the deleted key, so that an old device cannot bring the career back, and the number of the last catch, so that an old link never shows someone else's fish. Neither tells who you were. Copies in browsers and other services can remain for a while, normally up to an hour. Pictures and posts that people saved or shared are outside our control. Backups of the host can hold older data for a limited time: to be checked.</p>
+<h3>Questions</h3>
+<p data-contact hidden>Write to <a class="pm"></a>. If you ask about your career, tell us its nickname, but never send us your career key.</p>
+<p>If this text changes, the new version appears here with its date. Date: set when published.</p>
+<!-- privacy:end -->
 </div></div>
 <section class="scr solid" id="how" hidden><div>
   <div class="lhead"><h2>How to play</h2><button class="alt" id="bback">Done</button></div>
@@ -313,6 +345,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   </div>
   <p style="font-weight:500">Crowded water bites slower, so look for open ice. Fall in and you lose half of what you were carrying, but anyone who runs over helps pull you out.</p>
   <p id="hcon" style="font-weight:500" hidden>Questions, or something that needs a person? Write to <a id="hmail" style="color:#ffcf9e"></a></p>
+  <p><button class="alt" id="hpriv">Privacy</button></p>
 </div></section>
 <section class="scr solid" id="brief" hidden><div>
   <div><p id="bday"></p><h2 id="bname"></h2></div>
@@ -972,7 +1005,7 @@ async function netBoot(){
   if(!bad){$('bon').disabled=false;crowd()}return}
  const base=BASE;
  /* the app carries the support address, so it can be read without a connection; one from the server takes its place */
- const mailTo=a=>{const c=[a,APP&&APP.contact].find(x=>/^[^\s@<>"'&]+@[^\s@<>"'&]+$/.test(x||''))||'';$('hcon').hidden=!c;$('hmail').textContent=c;$('hmail').href='mailto:'+c};mailTo();
+ const mailTo=a=>{const c=[a,APP&&APP.contact].find(x=>/^[^\s@<>"'&]+@[^\s@<>"'&]+$/.test(x||''))||'';$('hcon').hidden=!c;$('hmail').textContent=c;$('hmail').href='mailto:'+c;for(const p of document.querySelectorAll('#priv [data-contact]')){p.hidden=!c;const a=p.querySelector('a');a.textContent=c;a.href='mailto:'+c}};mailTo();
  /* an answer counts only if no socket was refused since it was asked for: the refusal is newer.
     If a socket said hello since, that is newer too: version and clock stay as they are, also when the line is lost again */
  let refused=0,greeted=0,askedAt=0;
@@ -1906,6 +1939,10 @@ $('kuse').onclick=()=>keyTurnOf(async live=>{const say=t=>{$('kmsg').textContent
  else{keyMem=k;try{localStorage.setItem(KK,k)}catch(e){}}
  kAsk();NET.me=null;if(NET.leave){NET.leave();NET.at=null}wear(p);if(APP){mem(WHO,p.id);meOk=k}blkCareer();syncBlocks();$('kin').value='';$('kval').textContent='';$('kcopy').hidden=true;
  $('pkey').classList.remove('none');$('pname').textContent=nick;$('knew').hidden=true;$('kown').hidden=false;showProf(p,true);say('Welcome back. This career is now on this device.')});
+/* ---------- privacy: the same text as /privacy on the server, also readable without a connection ---------- */
+let pvFrom=null;const openPriv=e=>{pvFrom=e.currentTarget;$('priv').hidden=false;$('priv').scrollTop=0;$('pvx').focus({preventScroll:true})},shutPriv=()=>{$('priv').hidden=true;if(pvFrom)pvFrom.focus({preventScroll:true})};
+$('hpriv').onclick=$('ppriv').onclick=openPriv;$('pvx').onclick=shutPriv;
+addEventListener('keydown',e=>{if($('priv').hidden)return;if(e.code==='Escape')shutPriv();e.stopImmediatePropagation()},true);
 /* ---------- deleting the career: only by pressing the button, once per press, and never again by itself ---------- */
 let delAt=0;$('pdel').addEventListener('toggle',()=>{delAt=performance.now();if($('pdel').open)$('pdel').scrollIntoView({block:'nearest'})});
 $('dno').onclick=()=>{if(keyBusy)return;$('pdel').open=false;$('dmsg').textContent=''};
