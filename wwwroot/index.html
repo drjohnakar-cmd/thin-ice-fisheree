@@ -1760,12 +1760,12 @@ async function openProf(id){const n=++profN;
  const own=!id||(NET.me&&NET.me.id===id);$('prof').hidden=false;$('prof').scrollTop=0;$('pbody').hidden=true;$('pkey').hidden=true;$('pkey').open=false;$('pkey').classList.remove('none');$('pname').textContent=own?nick:'Angler';$('pmsg').textContent='Opening career...';$('knew').hidden=true;$('kown').hidden=false;$('pact').hidden=$('pblk').hidden=$('pdel').hidden=true;profW=delW=null;kAsk();clearK();
  if(NET.kind!=='ws'){if(APP)return showProf(noCareer(),true,'Your career opens as soon as the lakes can be reached.');showProf(noCareer(),true,'Careers are kept on the online game: ');const a=document.createElement('a');a.href=LIVE;a.target='_blank';a.rel='noopener';a.style.color='#ffcf9e';a.textContent=LIVE.slice(8,-1);$('pmsg').append(a);return}
  if(own)try{await keyOpen()}catch(e){if(n!==profN)return;if(e.message==='deleted')return openGone(false);const w=KEYBAD[e.message]?e.message:'closed';$('pname').textContent='My career';$('pmsg').textContent=KEYBAD[w];if(w!=='closed'){$('kown').hidden=true;$('knew').hidden=false;$('pkey').hidden=false;$('pkey').open=true}return}
- const k0=careerKey();try{const q=own?await careerOf(k0):await fetch(BASE+'/api/player/'+id);if(n!==profN)return;
-  if(own&&q.status===410){const kept=await careerGone(k0);if(n===profN&&kept!==null)openGone(kept);return}if(own)$('pkey').hidden=false;if(q.status===404){if(own)showProf(noCareer(),true,'Everything here is waiting for you. Your first online fish starts your career.');else $('pmsg').textContent='No career yet.';return}if(!q.ok)throw 0;const p=await q.json();if(own&&APP)settleCareer(k0,p);if(n===profN)showProf(p,own)}
+ const k0=careerKey(),asked=performance.now();try{const q=own?await careerOf(k0):await fetch(BASE+'/api/player/'+id);if(n!==profN)return;
+  if(own&&q.status===410){const kept=await careerGone(k0);if(n===profN&&kept!==null)openGone(kept);return}if(own)$('pkey').hidden=false;if(q.status===404){if(own)showProf(noCareer(),true,'Everything here is waiting for you. Your first online fish starts your career.');else $('pmsg').textContent='No career yet.';return}if(!q.ok)throw 0;const p=await q.json();if(own&&APP)settleCareer(k0,p);if(own&&!delSent&&delUnk===k0&&asked>delLast)delUnk='';if(n===profN)showProf(p,own)}
  catch(e){if(n===profN)$('pmsg').textContent='Could not open this career. Try again in a moment.'}}
 const noCareer=()=>({xp:0,fish:0,lb:0,wins:0,silver:0,bronze:0,bigwins:0,rarewins:0,earned:0,rescues:0,species:[],junk:[],big:null});
 function showProf(p,own,note=''){
- if(own&&p.id){delW={key:careerKey(),id:p.id};$('dwho').textContent=`${cleanName(p.name)}, level ${levelOf(p.xp)}, ${p.fish} fish caught`;$('pdel').open=false;$('pdel').hidden=false;$('dmsg').textContent='';$('dyes').textContent='Delete my career'}
+ if(own&&p.id){delW={key:careerKey(),id:p.id};$('dwho').textContent=`${cleanName(p.name)}, level ${levelOf(p.xp)}, ${p.fish} fish caught`;$('pdel').open=false;$('pdel').hidden=false;$('dmsg').textContent=delUnk===delW.key?DELNO.lost:'';$('dyes').textContent=delUnk===delW.key?'Try again':'Delete my career'}
  if(own){blockList();syncBlocks().then(()=>{if(!$('prof').hidden&&!profW)blockList()})}else if(p.id){profW=p;$('pact').hidden=false}$('pmsg').textContent=p.temp?'The career store is offline right now, so new progress may not be kept.':note;$('pbody').hidden=false;const name=own?nick:nameOf({pid:p.id,name:p.name});$('pname').textContent=name;
  const n=levelOf(p.xp),a=xpFor(n),b=xpFor(n+1);$('ptitle').textContent=titleOf(n);$('plevel').textContent=`Level ${n}`;$('pxp').style.width=clamp((p.xp-a)/(b-a)*100,2,100)+'%';const nt=TITLES.find(t=>t[0]>n);$('pnext').textContent=`${b-p.xp} XP to level ${n+1}`+(nt?`. ${nt[1]} at level ${nt[0]}`:'');
  const got={};for(const q of p.species){const o=got[q.s]=got[q.s]||{n:0,best:null,v:{}};o.n+=q.n;if(!o.best||q.best>o.best.best)o.best=q;if(q.v)o.v[q.v]=q}
@@ -1907,17 +1907,24 @@ $('kuse').onclick=()=>keyTurnOf(async live=>{const say=t=>{$('kmsg').textContent
  kAsk();NET.me=null;if(NET.leave){NET.leave();NET.at=null}wear(p);if(APP){mem(WHO,p.id);meOk=k}blkCareer();syncBlocks();$('kin').value='';$('kval').textContent='';$('kcopy').hidden=true;
  $('pkey').classList.remove('none');$('pname').textContent=nick;$('knew').hidden=true;$('kown').hidden=false;showProf(p,true);say('Welcome back. This career is now on this device.')});
 /* ---------- deleting the career: only by pressing the button, once per press, and never again by itself ---------- */
-let delAt=0;$('pdel').addEventListener('toggle',()=>{delAt=performance.now();if($('pdel').open)$('pdel').scrollIntoView({block:'nearest'})});
-$('dno').onclick=()=>{if(keyBusy)return;$('pdel').open=false;$('dmsg').textContent=''};
-const DELNO={lost:'No answer came back, so it is not known yet whether your career was deleted. Nothing is tried again by itself. Check your connection, then press Try again.',slow:'Too many tries. Nothing was deleted. Wait a few minutes.',
- no:'The server refused. Nothing was deleted. Close this page, open My career again and try once more.',closed:'This iPhone could not open your saved career just now. Nothing was deleted. Unlock the phone and try again.',
- other:'Another career is open on this device now. Nothing was deleted. Close this page and open My career again.',play:'Finish or quit the current day first. Nothing was deleted.'};
-$('dyes').onclick=()=>keyTurnOf(async live=>{const w=delW,say=t=>{$('dmsg').textContent=t;$('dmsg').scrollIntoView({block:'nearest'})};if(!w||performance.now()-delAt<450)return;if(!live()||st==='pause')return say(DELNO.play);say('Deleting...');$('dno').disabled=true;
- try{let now=careerKey();if(APP)try{now=(await vault('read')).key}catch(e){return say(DELNO.closed)}if(now!==w.key||w.key!==careerKey())return say(DELNO.other);
-  let a='lost';try{const q=await post('/api/delete',{key:w.key,id:w.id}),j=await q.json().catch(()=>null);a=q.ok?j&&j.gone===true?'gone':'lost':q.status===429?'slow':q.status>=500?'lost':'no'}catch(e){}
-  if(a!=='gone'){if(a==='lost')$('dyes').textContent='Try again';return say(DELNO[a])}
+/* delUnk: the key of a career whose deletion was sent and never answered. As long as that is open, nothing here says that it was not deleted; it is
+   settled when the server confirms the deletion, or when it shows the career again. delSent: a request is under way and cannot be taken back. */
+let delAt=0,delLast=0,delUnk='',delSent=false;$('pdel').addEventListener('toggle',()=>{delAt=performance.now();if($('pdel').open)$('pdel').scrollIntoView({block:'nearest'})});
+$('dno').onclick=()=>{if(delSent)return;$('pdel').open=false;if(!delUnk)$('dmsg').textContent=''};
+const NOTDEL=' Nothing was deleted.',STILL=' It is still not known whether your career was deleted.';
+const DELNO={lost:'No answer came back, so it is not known yet whether your career was deleted. Nothing is tried again by itself. Check your connection, then press Try again.',
+ slow:u=>'Too many tries.'+(u?STILL:NOTDEL)+' Wait a few minutes, then try again.',no:u=>'The server refused.'+(u?STILL:NOTDEL)+' Close this page, open My career again and try once more.',
+ closed:u=>'This iPhone could not open your saved career just now.'+(u?STILL:NOTDEL)+' Unlock the phone and try again.',other:u=>'Another career is open on this device now.'+(u?STILL:NOTDEL)+' Close this page and open My career again.',
+ play:u=>'Finish or quit the current day first.'+(u?STILL:NOTDEL)};
+$('dyes').onclick=()=>keyTurnOf(async live=>{const w=delW,no=k=>{const t=DELNO[k];$('dmsg').textContent=typeof t==='string'?t:t(delUnk===w.key);$('dmsg').scrollIntoView({block:'nearest'})};if(!w||performance.now()-delAt<450)return;if(!live()||st==='pause')return no('play');$('dmsg').textContent='Deleting...';
+ /* the question has to be on screen for this very career until the moment the request goes out. Cancel, Close or leaving before that sends nothing */
+ const asked=()=>live()&&delW===w&&$('pdel').open;let now=careerKey();if(APP)try{now=(await vault('read')).key}catch(e){if(asked())no('closed');else $('dmsg').textContent='';return}
+ if(!asked()){if($('dmsg').textContent==='Deleting...')$('dmsg').textContent='';return}if(now!==w.key||w.key!==careerKey())return no('other');
+ delSent=true;$('dno').disabled=true;const before=delUnk;delUnk=w.key;
+ try{let a='lost';try{const q=await post('/api/delete',{key:w.key,id:w.id}),j=await q.json().catch(()=>null);a=q.ok?j&&j.gone===true?'gone':'lost':q.status===429?'slow':q.status>=500?'lost':'no'}catch(e){}
+  if(a!=='gone'){if(a!=='lost')delUnk=before;if(delUnk===w.key)$('dyes').textContent='Try again';if(delW===w)no(a);return}
   /* confirmed: from here on it is done, whatever is on screen */
-  const kept=await careerGone(w.key);if(!$('prof').hidden)openGone(kept)}finally{$('dno').disabled=false}});
+  delUnk='';const kept=await careerGone(w.key);if(!$('prof').hidden)openGone(kept)}finally{delSent=false;delLast=performance.now();$('dno').disabled=false}});
 addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('cardv').hidden){$('cardv').hidden=true;e.stopImmediatePropagation();return}if(e.code==='Escape'&&!$('prof').hidden){$('pclose').click();e.stopImmediatePropagation()}},true);
 
 /* ---------- loop ---------- */
