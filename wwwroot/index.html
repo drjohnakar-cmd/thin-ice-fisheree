@@ -694,7 +694,7 @@ const BAIT=[
  {n:'Smelt',d:'pike, eelpout, big trout',k:{burbot:2,pike:1.9,trout:1.4,brown:1.2,walleye:.7}}];
 let bait=0;
 const likes=(f,b=bait)=>L.spear?1:f.my?1.2:BAIT[b].k[f.s]??.25;
-function setBait(i){if(L.spear||!BAIT[i])return;bait=i;S.jig();say(P.hole?P.hole.x:P.x,-120,`${BAIT[i].n}: ${BAIT[i].d}`,'#c8f5ff',1);baitBar()}
+function setBait(i){if(L.spear||!BAIT[i])return;bait=i;S.jig();say(P.hole?P.hole.x:P.x,-120,`${BAIT[i].n}: ${BAIT[i].d}`,'#c8f5ff',1);const now=texts.at(-1);texts=texts.filter(t=>!t.bait);now.bait=1;baitBar()}
 function baitBar(){$('baits').innerHTML=BAIT.map((b,i)=>`<button data-i="${i}" class="${i===bait?'on':''}"><kbd>${i+1}</kbd>${b.n}</button>`).join('')}
 $('baits').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(b){e.preventDefault();setBait(+b.dataset.i)}});baitBar();
 /* ---------- score, challenges, live events ---------- */
