@@ -99,6 +99,6 @@ One source: the block between `privacy:start` and `privacy:end` in `wwwroot/inde
 
 To do before publishing, each needs a decision or a check: how long the host keeps logs and backups, the legal name of the operator, whether an age statement is needed, the date, and the owner's approval. Then remove the draft line and the "to be checked" notes.
 
-Before an upload, `node app/tools/check-release.mjs` compares the built page with the approved server, App Store link, address and commit, and fails while the privacy text is a draft.
+Before an upload, `node app/tools/check-release.mjs` compares the built page with the approved server, App Store link, address and commit. It also reads the privacy text: every section has to be there, with a real date and without a draft or open place, and its fingerprint has to be the approved one. The tool prints the fingerprint; write it down when the wording is approved and give it as `THIN_ICE_PRIVACY`. Test: `node tests/release.cjs`.
 
 Tests: `node tests/privacy.cjs`. It also compares the promises with the code; if a table, a time limit or an outside service changes, it fails until the text is changed too.
