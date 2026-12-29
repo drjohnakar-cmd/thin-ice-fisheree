@@ -75,15 +75,17 @@ Tests: `node tests/safety.cjs`. Origins and catch pictures: `node tests/origins.
 Two things are remembered. `gone` holds a one-way fingerprint of each deleted key, so an old phone cannot bring the career back; it is not the public id and has no date or name. `marks` holds the highest catch number ever given out, so an old card link never leads to someone else's fish.
 
 - **Rolling back** to a server from before this change: it ignores both tables. It could give out the highest deleted catch numbers again and let an old key start a new, empty career. Avoid it once careers have been deleted.
-- **Restoring a backup** would bring deleted careers back. Never open a restored copy directly:
-  1. Regularly, and right before restoring if the server still answers, save the evidence. It holds only fingerprints and the highest catch number:
-     `curl -s -X POST -H "x-review-key: $KEY" https://<server>/review/deletions > deletions.json`
-     Then set `THIN_ICE_DELETIONS` to its `n`. A server with that setting refuses to start on a store that knows of fewer deletions.
-  2. Stop the server and take the restored file away from it.
-  3. `bun railway/recover.ts old.sqlite deletions.json clean.sqlite` deletes those careers from a copy, carries the fingerprints and the highest number over, checks the result and only then writes `clean.sqlite`. Without complete evidence it writes nothing. The old file is not changed.
-  4. Put `clean.sqlite` in place as `careers.sqlite`, without old `-wal` and `-shm` files, start, and delete the restored original.
+- **Restoring a backup** would bring deleted careers back and could give out old catch numbers again. Never open a restored copy directly. The proof of what happened since comes from two places:
+  - **The export**, saved from time to time and once more right before the server is stopped. It holds only fingerprints and the highest catch number:
+    `curl -s -X POST -H "x-review-key: $KEY" https://<server>/review/deletions > deletions.json`
+  - **The host's log**, which lives apart from the store. The server writes a `store ...` line there at the start, with every deletion before it is confirmed, within a minute after catches, and `closed` when it stops.
 
-  Careers deleted after the evidence was saved are not in it. They come back and have to be deleted again, so save it often.
+  1. Stop the server, so that nothing is written any more. Save its log up to the last line as `log.txt`, and take the restored file away from the server.
+  2. `bun railway/recover.ts old.sqlite deletions.json log.txt clean.sqlite` deletes those careers from a copy, carries the fingerprints and the highest number over, checks the result and only then writes `clean.sqlite`. Deletions newer than the export are taken from the log. If the two together do not match the newest log line, if there is no such line, or if the backup or export is newer than the log, it cannot tell what is current and writes nothing. Without a `closed` line at the end it skips 1000 catch numbers, more than a minute can use.
+  3. Put `clean.sqlite` in place as `careers.sqlite`, without old `-wal` and `-shm` files, set `THIN_ICE_DELETIONS` to the two numbers the tool prints, start, and delete the restored original.
+
+  The tool cannot know whether a newer log exists somewhere else: it prints the time of the newest line, which has to be the moment the server stopped. If neither the log nor the current store can be had, do not reopen the old careers.
+  `THIN_ICE_DELETIONS` (`deletions:highest number`) makes the server refuse a store that knows of less. It protects against opening a raw old copy only as far as it was kept up to date.
 - How long the host itself keeps volume backups is separate from this and has to be checked with the host and stated in the privacy policy.
 - Card pictures may stay in other people's caches for up to an hour, card pages for five minutes. Copies that others saved or posted stay.
 
