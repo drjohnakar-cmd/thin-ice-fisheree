@@ -19,7 +19,7 @@ try { rev = execSync("git rev-parse --short=12 HEAD", { cwd: root }).toString().
 let page = readFileSync(join(root, "wwwroot/index.html"), "utf8");
 const swap = (what, from, to) => { if (page.split(from).length !== 2) throw Error("the page changed: expected exactly one " + what); page = page.replace(from, () => to); };
 swap("viewport tag", '<meta name="viewport" content="width=device-width,initial-scale=1">', '<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">');
-swap("font link", /<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^>]*>/, '<link rel="stylesheet" href="fonts/fonts.css">');
+swap("font link", /<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^>]*>/, '<link rel="stylesheet" href="fonts/fonts.css"><style>#title:has(#studio[hidden]){visibility:hidden}</style>'); // the title is seen once it is finished; in the head, because a phone may draw before the rest has arrived
 swap("app-config comment", "<!--app-config-->", `<link rel="stylesheet" href="app.css"><script>window.THIN_ICE_APP=${JSON.stringify({ base: server, store, rev, contact }).replace(/</g, "\\u003c")}</script>`);
 swap("host share tag", "  <claude-share></claude-share>\n", "");
 const loads = page.match(/<(?:link|script|img|iframe)\b[^>]*(?:src|href)="(?:https?:)?\/\/[^>]*>/g);

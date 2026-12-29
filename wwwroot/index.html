@@ -1951,8 +1951,11 @@ if(APP){const e=$('studio'),[A,B]=e.children,A12='3F87FCFFEE0EE0EE0EFFEFFEFFEE0E
   [8,21,20,'7EC0CEC67E'],[8,34,20,'7CC6FEC6C6'],[8,46,20,'C3E7FFDBC3'],[8,59,20,'FEC0FCC0FE'],[8,71,20,'7EC07C06FC']])put(A,w,x,y,t,I);
  put(B,16,0,0,'1FE01FE01FF81FFE1FFE','#FF7625');
  const place=()=>{const d=window.devicePixelRatio||1,big=innerHeight>=760&&innerWidth<=600,n=Math.max(1,Math.floor((big?1.5:1)*d));e.style.width=80*n/d+'px';e.style.height=25*n/d+'px';e.style.transform='';const r=e.getBoundingClientRect();if(r.width)e.style.transform=`translate(${(Math.round(r.left*d)-r.left*d)/d}px,${(Math.round(r.top*d)-r.top*d)/d}px)`};
- e.hidden=false;place();addEventListener('resize',place);new MutationObserver(place).observe($('title'),{attributes:true,attributeFilter:['hidden']});
- e.className='down';setTimeout(()=>{e.className=st==='title'?'lift':'';setTimeout(()=>{e.className=''},450)},350)}
+ /* a rule in the app's head (build-www.mjs) keeps the title unseen while the mark is hidden, so the first title anyone sees is the finished one: name, colors, buttons and lettering in
+    place, nothing jumps. The lettering is in the app and takes a moment; if it does not come, the title does not wait for it */
+ const up=()=>{if(!e.hidden)return;e.hidden=false;place();e.className='down';setTimeout(()=>{e.className=st==='title'?'lift':'';setTimeout(()=>{e.className=''},450)},350)};
+ addEventListener('resize',place);new MutationObserver(place).observe($('title'),{attributes:true,attributeFilter:['hidden']});
+ setTimeout(up,400);Promise.all(['400 20px "Alfa Slab One"','500 20px Barlow','600 20px Barlow','700 20px Barlow'].map(f=>document.fonts.load(f))).then(up,up)}
 $('hpriv').onclick=$('ppriv').onclick=openPriv;$('pvx').onclick=shutPriv;
 addEventListener('keydown',e=>{if($('priv').hidden)return;if(e.code==='Escape')shutPriv();e.stopImmediatePropagation()},true);
 /* ---------- deleting the career: only by pressing the button, once per press, and never again by itself ---------- */
