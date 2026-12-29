@@ -22,7 +22,7 @@ row("It is the commit checked out here", !!app.rev && git("rev-parse", "HEAD").s
 /* the privacy text itself, not only that no draft notice is left: all of it, with a real date, and word for word the one that was approved */
 const part = page.split("<!-- privacy:start -->").length === 2 && page.split("<!-- privacy:end -->").length === 2 ? /<!-- privacy:start -->([\s\S]*?)<!-- privacy:end -->/.exec(page)?.[1] || "" : "";
 const words = part.replace(/<!--[\s\S]*?-->/g, " ").replace(/\s+/g, " ").trim(), seen = words.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(), sum = createHash("sha256").update(words).digest("hex").slice(0, 16);
-const need = ["Playing solo", "Playing online", "Chat, blocking and reports", "Connection information", "Who else is involved", "Deleting your career", "Questions"];
+const need = ["Who the game is for", "Playing solo", "Playing online", "Chat, blocking and reports", "Connection information", "Who else is involved", "Deleting your career", "Questions"];
 const under = Object.fromEntries(words.split("<h3>").slice(1).map(q => { const [h, t = ""] = q.split("</h3>"); return [h, t.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()]; })), gone = need.filter(h => (under[h] || "").length < 40);
 row("Privacy text is there, every section", seen.length > 3000 && !gone.length, !part ? "missing or empty" : gone.length ? "nothing under " + gone.join(", ") : "too short");
 row("Privacy text is final", !!seen && !/class="draft"|to be checked|set when published|\bdraft\./i.test(page), seen ? "it still says draft, to be checked or set when published" : "there is none");
