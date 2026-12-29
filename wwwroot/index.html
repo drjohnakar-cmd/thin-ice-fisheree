@@ -208,6 +208,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #shop button.own,.shop button.own{background:#2c5a45}#shop button.own em,.shop button.own em{color:#c5f0b0}
 #shop button:disabled,.shop button:disabled{cursor:default}#shop button.no,.shop button.no{opacity:.6}
 .keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 28px;font-weight:500}
+#blastl{display:flex;flex-wrap:wrap;gap:4px 18px;font-weight:500;padding-top:4px}#blastl .cup{color:#ffcf9e}
 #rl{display:flex;flex-wrap:wrap;gap:6px 18px;font-weight:500}
 .big{font:400 34px/1.1 var(--slab)}
 </style>
@@ -354,6 +355,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div><p id="bday"></p><h2 id="bname"></h2></div>
   <p id="bqp"><span class="big" id="bqq"></span> back at the truck by sunset</p>
   <p id="btext" style="max-width:62ch;font-weight:500"></p>
+  <div id="blast" hidden><p style="font-size:20px">Last round</p><p id="blastl"></p></div>
   <p id="bnote" style="max-width:62ch;font-weight:500;color:#ffcf9e" hidden></p>
   <div id="bshop"><div class="row" style="justify-content:space-between"><p style="font-size:20px">Bait shop</p><p id="cash" style="font-size:20px"></p></div>
   <div id="shop"></div></div>
@@ -755,6 +757,9 @@ function roundOver(lost){
  if(lost)$('rt').textContent+=` ${lost} fish never made it to the truck.`;if(score>old)B[lakeI]=score;save();
  $('rsum').hidden=true;$('rprize').hidden=true;$('rprize').textContent='';$('rl').textContent='';$('awards').textContent='';$('rshop').hidden=true;$('rsh').textContent='Bait shop';$('rgo').hidden=true;$('rsh').hidden=$('rlk').hidden=$('podium').hidden=$('rnext').hidden=false;$('cd').hidden=true;$('bqt').textContent='Leave';autoOff=Date.now()-lastIn>PER1*1000;podT=performance.now();
  S.land();show('result');$('result').scrollTop=0;catches();standings();if(NET.end&&NET.end.rd===round)awards();if(prizeM&&prizeM.rd===round)prizes(prizeM)}
+/* the lake's screen while the next round is awaited: how the one just over ended, for somebody who comes back after closing the game */
+function lastRound(){const e=NET.end,B=$('blastl'),on=!!(online&&e&&e.rd===Math.floor(now()/1000/PER1)&&Array.isArray(e.top)&&e.top.length);$('blast').hidden=!on;B.textContent='';if(!on)return;
+ e.top.slice(0,20).forEach((q,i)=>{const x=document.createElement('span');if(q.cup&&i<3)x.className='cup';x.textContent=`${i+1}. ${nameOf(q)}, ${num(q.pt,0,999999)} points${q.cup&&i<3?', '+['gold','silver','bronze'][i]+' cup':''}`;B.append(x)})}
 function standings(){const t=topOf()||board().map(q=>({...q})),B=$('rl');B.textContent='';t.slice(0,20).forEach((q,i)=>{const e=document.createElement('span');if(q.pid){e.className='who';e.onclick=()=>openProf(q.pid)}e.textContent=`${i+1}. ${q.n}, ${q.pt} points`;B.append(e)});
  const k=t.findIndex(q=>NET.me&&q.pid===NET.me.id);if(k>=0)$('rh').textContent=!(t[k].pt>0)?'Round over':k<3&&t.length>1?`${ORD[k]} place!`:t.length>1?`Number ${k+1} of ${t.length}`:'Round over'}
 /* the payout of a round counts once on this device, however often it arrives: after a lost line or a relaunch the server sends it again until it is
@@ -1683,7 +1688,7 @@ async function headOut2(now1){
   build(lakeI,roundSeed(lakeI,rd),(now()/1000)-rd*(DAY+GAP));joinT=T;lastHint='';show('play');document.activeElement?.blur?.();$('bgo').disabled=false;$('bgo').textContent='Head out'}
  catch(e){NET.at=null;if(e.message==='deleted'){if(online)title();openProf();return}if(NET.gate||!online)return;$('bgo').disabled=false;$('bgo').textContent='Try again';if(st!=='brief')show('brief');$('btext').textContent='Could not reach the lake. Check your connection and try again.'}}
 function quit(){if(online){NET.leave&&NET.leave();NET.at=null}title()}
-function brief(){const l=LV[online?lakeI:sv.lv];$('bday').textContent=online?`Online derby. ${l.d}`:`Day ${sv.lv+1} of 5. ${l.d}`;$('bqp').hidden=online;$('brec').hidden=!online||NET.kind!=='ws';$('bnow').hidden=true;waitN++;$('bgo').textContent='Head out';$('bgo').disabled=false;$('bname').textContent=l.n;$('btext').textContent=l.x;$('bqq').textContent=l.q+' lb';shop();show('brief');$('brief').scrollTop=0}
+function brief(){const l=LV[online?lakeI:sv.lv];$('bday').textContent=online?`Online derby. ${l.d}`:`Day ${sv.lv+1} of 5. ${l.d}`;$('bqp').hidden=online;$('brec').hidden=!online||NET.kind!=='ws';$('bnow').hidden=true;waitN++;$('bgo').textContent='Head out';$('bgo').disabled=false;$('bname').textContent=l.n;$('btext').textContent=l.x;$('bqq').textContent=l.q+' lb';shop();lastRound();show('brief');$('brief').scrollTop=0}
 function finish(why,lost){
  if(online){NET.lt=0;return roundOver(lost)}
  $('rsum').hidden=$('rgo').hidden=false;$('rprize').hidden=$('podium').hidden=$('rnext').hidden=$('rshop').hidden=$('rsh').hidden=$('rlk').hidden=true;$('bqt').textContent='Title screen';
@@ -1773,7 +1778,7 @@ function careerMsg(m){
  if(m.t==='big'){if(NET.big&&NET.big.pid!==m.pid&&st==='play')toast(`${nameOf(m)} took the biggest fish, ${num(m.w,0,999).toFixed(1)} lb`);NET.big={...m,n:cleanName(m.n)};return 1}
  if(m.t==='news'){if(st==='play'&&SP[m.s])toast(m.k?`Lake record! ${nameOf(m)}, ${heavy(m.s,m.v,num(m.w,0,999))}`:`${nameOf(m)} landed a rare ${fishName(m.s,m.v).toLowerCase()}!`);return 1}
  if(m.t==='resc'){if(st==='play'){toast(`You pulled ${nameOf(m)} out  +100`);score+=100}return 1}
- if(m.t==='end'){NET.end=m;if(st==='result'&&m.rd===round){podT=performance.now();awards();standings()}return 1}
+ if(m.t==='end'){NET.end=m;lastRound();if(st==='result'&&m.rd===round){podT=performance.now();awards();standings()}return 1}
  if(m.t==='prize'){prize(m);return 1}
  return 0}
 function awards(){const A=$('awards');A.textContent='';const e=NET.end;if(!e)return;for(const [h,q,t] of[['Biggest fish',e.big,q=>heavy(q.s,q.v,q.w)],['Rarest catch',e.rare,q=>`${RAR[q.rar]}, ${spoken(q.s,q.v)}`]]){if(!q)continue;const p=document.createElement('p'),b=document.createElement('b');p.textContent=h;b.textContent=nameOf(q);p.append(b,t(q));A.append(p)}}
