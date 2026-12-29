@@ -75,7 +75,16 @@ Tests: `node tests/safety.cjs`. Origins and catch pictures: `node tests/origins.
 Two things are remembered. `gone` holds a one-way fingerprint of each deleted key, so an old phone cannot bring the career back; it is not the public id and has no date or name. `marks` holds the highest catch number ever given out, so an old card link never leads to someone else's fish.
 
 - **Rolling back** to a server from before this change: it ignores both tables. It could give out the highest deleted catch numbers again and let an old key start a new, empty career. Avoid it once careers have been deleted.
-- **Restoring a backup** brings deleted careers back and loses their fingerprints. Keep the `gone` table from the newer file, and delete those careers again before opening the server.
+- **Restoring a backup** would bring deleted careers back. Never open a restored copy directly:
+  1. Regularly, and right before restoring if the server still answers, save the evidence. It holds only fingerprints and the highest catch number:
+     `curl -s -X POST -H "x-review-key: $KEY" https://<server>/review/deletions > deletions.json`
+     Then set `THIN_ICE_DELETIONS` to its `n`. A server with that setting refuses to start on a store that knows of fewer deletions.
+  2. Stop the server and take the restored file away from it.
+  3. `bun railway/recover.ts old.sqlite deletions.json clean.sqlite` deletes those careers from a copy, carries the fingerprints and the highest number over, checks the result and only then writes `clean.sqlite`. Without complete evidence it writes nothing. The old file is not changed.
+  4. Put `clean.sqlite` in place as `careers.sqlite`, without old `-wal` and `-shm` files, start, and delete the restored original.
+
+  Careers deleted after the evidence was saved are not in it. They come back and have to be deleted again, so save it often.
+- How long the host itself keeps volume backups is separate from this and has to be checked with the host and stated in the privacy policy.
 - Card pictures may stay in other people's caches for up to an hour, card pages for five minutes. Copies that others saved or posted stay.
 
 Tests: `node tests/delete.cjs`.
