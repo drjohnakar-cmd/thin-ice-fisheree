@@ -246,22 +246,28 @@ const D = {
   sent: db.query("UPDATE reports SET by='' WHERE by=?"),
 };
 const erase = db.transaction((pid: string, h: string) => { D.mark.run(); D.sent.run(pid); for (const q of D.all) q.run(pid); D.add.run(h); });
-/* What a restored backup needs: every fingerprint and the highest number, checked by a sum so that a cut off copy is noticed. See railway/recover.ts. */
-const evidence = () => { const gone = (db.query("SELECT h FROM gone ORDER BY h").all() as any[]).map(g => g.h), mark = Math.max((db.query("SELECT IFNULL(MAX(id),0) m FROM catches").get() as any).m, (db.query("SELECT IFNULL(MAX(n),0) m FROM marks WHERE k='catch'").get() as any).m); return { v: 1, at: new Date().toISOString(), n: gone.length, mark, gone, sum: sha(mark + ":" + gone.join()) }; };
-/* THIN_ICE_DELETIONS: how many deletions there were at the last look. A store that knows of fewer is an old copy and is not opened. */
-{ const want = Number(Bun.env.THIN_ICE_DELETIONS) || 0, have = evidence().n;
-  if (have < want) { console.error(`The career store knows of ${have} deleted careers, but there were at least ${want}. It is an older copy. Clean it with railway/recover.ts first.`); process.exit(1); }
-  for (const p of db.query("SELECT id,kh FROM players").all() as any[]) if (D.is.get(goneOf(p.kh))) { erase(p.id, goneOf(p.kh)); console.warn("A deleted career was back in the store and has been removed again"); } }
+/* What a restored backup needs: every fingerprint and the highest number, checked by a sum so that a cut off copy is noticed. See railway/recover.ts.
+   A witness line goes to the host's log, which lives apart from the store: how many deletions, the highest catch number, a sum over all fingerprints.
+   A deletion adds its own fingerprint, is logged before it is confirmed, and catches follow within a minute. So the newest line always tells whether
+   an export is still current. No line holds an id, a name or a key. */
+const goneList = () => (db.query("SELECT h FROM gone ORDER BY h").all() as any[]).map(g => g.h);
+let told = ""; const witness = (more = "") => { if (temp) return; const e = evidence(), t = `${e.n} ${e.mark} ${sha(e.gone.join()).slice(0, 16)}`; if (t === told && !more) return; told = t; console.log(`store ${e.at} ${t}${more}`); };
+const evidence = () => { const gone = goneList(), mark = Math.max((db.query("SELECT IFNULL(MAX(id),0) m FROM catches").get() as any).m, (db.query("SELECT IFNULL(MAX(n),0) m FROM marks WHERE k='catch'").get() as any).m); return { v: 1, at: new Date().toISOString(), n: gone.length, mark, gone, sum: sha(mark + ":" + gone.join()) }; };
+/* THIN_ICE_DELETIONS: deletions, or deletions:highest catch number, at the last look. A store that knows of fewer is an old copy and is not opened. */
+{ const [want, top] = (Bun.env.THIN_ICE_DELETIONS || "").split(":").map(x => Number(x) || 0), e = evidence();
+  if (e.n < want || e.mark < (top || 0)) { console.error(`The career store knows of ${e.n} deleted careers and catch ${e.mark}, but there were at least ${want} and ${top || 0}. It is an older copy. Clean it with railway/recover.ts first.`); process.exit(1); }
+  for (const p of db.query("SELECT id,kh FROM players").all() as any[]) if (D.is.get(goneOf(p.kh))) { erase(p.id, goneOf(p.kh)); console.warn("A deleted career was back in the store and has been removed again"); }
+  witness(); setInterval(witness, TEST ? 1000 : 60000); }
 async function goodbye(q: Request): Promise<Response> {
-  if (!allow("del:" + ipOf(q), 20, 6e5)) return json({ error: "slow down" }, 429);
   let j: any = null; try { j = JSON.parse(await q.text()); } catch { } const k = j?.key; if (typeof k !== "string" || !KEY.test(k) || !PID.test(j.id)) return json({}, 400);
   if (temp) return json({}, 503);
-  const p: any = Q.byKey.get(sha("key:" + k));
-  /* asked again because the first answer got lost: say so, and touch nothing else */
-  if (!p) return isGone(k) ? json({ gone: true, before: true }) : json({}, 404);
+  /* asked again because the first answer got lost: say so, and touch nothing else. This answer is never held back by the limit below */
+  if (isGone(k)) return json({ gone: true, before: true });
+  if (!allow("del:" + ipOf(q), 20, 6e5)) return json({ error: "slow down" }, 429);
+  const p: any = Q.byKey.get(sha("key:" + k)); if (!p) return json({}, 404);
   if (p.id !== j.id) return json({ error: "another career" }, 409);
   const pid = p.id, ids = (D.ids.all(pid) as any[]).map(c => c.id);
-  erase(pid, goneOf(p.kh));
+  erase(pid, goneOf(p.kh)); witness(" +" + goneOf(p.kh));
   for (const id of ids) drawn.delete(id); boards.clear(); wins1 = null; winsT = 0;
   for (const m of [issues, quiet, muters, heard, runs]) m.delete(pid); hits.delete("say:" + pid);
   for (const a of heard.values()) for (const q of a) q.to = q.to.filter(x => x !== pid);
@@ -538,6 +544,6 @@ setInterval(() => {
     for (const w of r.ps.values()) { w.data.c = null; const t = mv.filter(m => m[0] !== w.data.id).map(m => m[1]).join(); if (t) put(w, `{"t":"up","d":{${t}}}`); }
   }
 }, 125);
-for (const s of ["SIGTERM", "SIGINT"]) process.on(s, () => { try { db.close(); } catch { } process.exit(0); });
+for (const s of ["SIGTERM", "SIGINT"]) process.on(s, () => { try { witness(" closed"); db.close(); } catch { } process.exit(0); });
 console.log("Thin Ice server up. Careers " + (temp ? "in memory only" : "saved in " + dir) + (cards ? ", catch cards on" : ""));
 export { };
