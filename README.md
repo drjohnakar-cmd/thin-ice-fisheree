@@ -67,3 +67,26 @@ The reviewer can replace a name, turn a player's chat off, or close the report. 
 Before going live: set all three variables, send a test report and open it. Three tables are added (`blocks`, `reports`, `holds`); existing ones do not change, and an earlier server version ignores them.
 
 Tests: `node tests/safety.cjs`. Origins and catch pictures: `node tests/origins.cjs`. Every address the game talks to: `node tests/endpoints.cjs`.
+
+### Deleting a career
+
+`POST /api/delete` with `{key, id}`: the key proves the career, the id must be the one it opens. Everything of that career is deleted at once: profile, catches, species, junk, awards, blocks in both directions, limits, and reports about it. Reports it sent about others stay, without the sender. Boards are worked out again from what is left; nobody else's career, awards or catch numbers change. Devices that are online with it are told and disconnected.
+
+Two things are remembered. `gone` holds a one-way fingerprint of each deleted key, so an old phone cannot bring the career back; it is not the public id and has no date or name. `marks` holds the highest catch number ever given out, so an old card link never leads to someone else's fish.
+
+- **Rolling back** to a server from before this change: it ignores both tables. It could give out the highest deleted catch numbers again and let an old key start a new, empty career. Avoid it once careers have been deleted.
+- **Restoring a backup** would bring deleted careers back and could give out old catch numbers again. Never open a restored copy directly. The proof of what happened since comes from two places:
+  - **The export**, saved from time to time and once more right before the server is stopped. It holds only fingerprints and the highest catch number:
+    `curl -s -X POST -H "x-review-key: $KEY" https://<server>/review/deletions > deletions.json`
+  - **The host's log**, which lives apart from the store. The server writes a `store ...` line there at the start, with every deletion before it is confirmed, within a minute after catches, and `closed` when it stops.
+
+  1. Stop the server, so that nothing is written any more. Save its log up to the last line as `log.txt`, and take the restored file away from the server.
+  2. `bun railway/recover.ts old.sqlite deletions.json log.txt clean.sqlite` deletes those careers from a copy, carries the fingerprints and the highest number over, checks the result and only then writes `clean.sqlite`. Deletions newer than the export are taken from the log. If the two together do not match the newest log line, if there is no such line, or if the backup or export is newer than the log, it cannot tell what is current and writes nothing. The store lines have to be whole and in order, oldest first, and the newest one has to be a `closed` one with no other line at the same moment: after a crash nobody knows how many catch numbers went out since the last line. If the store the server used last still exists, start the server on it once more, stop it properly, and save export and log again. If that store is lost, the old careers cannot be reopened.
+  3. Put `clean.sqlite` in place as `careers.sqlite`, without old `-wal` and `-shm` files, set `THIN_ICE_DELETIONS` to the two numbers the tool prints, start, and delete the restored original.
+
+  The tool cannot know whether a newer log exists somewhere else: it prints the time of the newest line, which has to be the moment the server stopped. If neither the log nor the current store can be had, do not reopen the old careers.
+  `THIN_ICE_DELETIONS` (`deletions:highest number`) makes the server refuse a store that knows of less. It protects against opening a raw old copy only as far as it was kept up to date.
+- How long the host itself keeps volume backups is separate from this and has to be checked with the host and stated in the privacy policy.
+- Card pictures may stay in other people's caches for up to an hour, card pages for five minutes. Copies that others saved or posted stay.
+
+Tests: `node tests/delete.cjs`.

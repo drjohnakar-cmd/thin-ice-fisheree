@@ -42,7 +42,10 @@ CREATE INDEX IF NOT EXISTS catch_rec ON catches(s,w); CREATE INDEX IF NOT EXISTS
 CREATE TABLE IF NOT EXISTS awards(id INTEGER PRIMARY KEY, rd INTEGER NOT NULL, lake INTEGER NOT NULL, kind TEXT NOT NULL, pid TEXT NOT NULL, detail TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS blocks(by TEXT NOT NULL, pid TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(by,pid));
 CREATE TABLE IF NOT EXISTS reports(id INTEGER PRIMARY KEY, at INTEGER NOT NULL, by TEXT NOT NULL, pid TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, said TEXT NOT NULL, done INTEGER, did TEXT);
-CREATE TABLE IF NOT EXISTS holds(pid TEXT PRIMARY KEY, name INTEGER NOT NULL DEFAULT 0, chat INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL);`);
+CREATE TABLE IF NOT EXISTS holds(pid TEXT PRIMARY KEY, name INTEGER NOT NULL DEFAULT 0, chat INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS gone(h TEXT PRIMARY KEY) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS marks(k TEXT PRIMARY KEY, n INTEGER NOT NULL);
+PRAGMA secure_delete=ON;`);
 for (const t of ["ALTER TABLE species ADD COLUMN cid INTEGER", "ALTER TABLE catches ADD COLUMN rec TEXT", "ALTER TABLE catches ADD COLUMN pb INTEGER", "ALTER TABLE players ADD COLUMN silver INTEGER NOT NULL DEFAULT 0", "ALTER TABLE players ADD COLUMN bronze INTEGER NOT NULL DEFAULT 0", "CREATE INDEX award_at ON awards(at)"]) try { db.exec(t); } catch { /* already there */ }
 db.exec("UPDATE species SET cid=(SELECT id FROM catches c WHERE c.pid=species.pid AND c.s=species.s AND c.v=species.v AND c.w=species.best ORDER BY id LIMIT 1) WHERE cid IS NULL");
 db.query("DELETE FROM players WHERE fish=0 AND seen<?").run(Date.now() - 30 * 864e5);
@@ -62,7 +65,7 @@ const Q = {
   has: db.query("SELECT 1 FROM species WHERE pid=? AND s=? AND v=?"),
   jk: db.query("SELECT j,n FROM junk WHERE pid=?"), hasJ: db.query("SELECT 1 FROM junk WHERE pid=? AND j=?"),
   jkUp: db.query("INSERT INTO junk VALUES(?,?,1) ON CONFLICT(pid,j) DO UPDATE SET n=n+1"),
-  catchIn: db.query("INSERT INTO catches(pid,s,v,w,lake,rd,at,rec,pb) VALUES(?,?,?,?,?,?,?,?,?)"),
+  catchIn: db.query("INSERT INTO catches(id,pid,s,v,w,lake,rd,at,rec,pb) VALUES(1+MAX(IFNULL((SELECT MAX(id) FROM catches),0),IFNULL((SELECT n FROM marks WHERE k='catch'),0)),?,?,?,?,?,?,?,?,?)"),
   one: db.query("SELECT c.*,p.name,p.color FROM catches c JOIN players p ON p.id=c.pid WHERE c.id=?"),
   recLake: db.query("SELECT MAX(w) w, COUNT(*) n FROM catches WHERE lake=? AND s=?"), recAll: db.query("SELECT MAX(w) w FROM catches WHERE s=?"),
   topLake: db.query("SELECT c.id,c.s,c.v,c.w,c.at,c.pid,p.name FROM catches c JOIN players p ON p.id=c.pid WHERE c.lake=? AND c.s=? AND p.name<>'Server test' ORDER BY c.w DESC, c.id LIMIT 1"),
@@ -146,7 +149,10 @@ function legendTick(rd: number, T: number) {
 let rooms: any[] = [], total = 0;
 const put = (ws: any, t: string) => { if (ws.getBufferedAmount() > 600000) ws.terminate(); else ws.send(t); };
 const tell = (r: any, o: any, but?: any) => { const t = JSON.stringify(o); for (const w of r.ps.values()) if (w !== but) put(w, t); };
-const resOf = (r: any, rd: number) => { if (r.rd !== rd) { r.rd = rd; r.res = new Map(); r.big = null; r.rare = null; r.done = false; } return r.res; };
+const resOf = (r: any, rd: number) => { if (r.rd !== rd) { r.rd = rd; r.res = new Map(); r.all = []; r.big = null; r.rare = null; r.done = false; } return r.res; };
+/* the biggest fish and the rarest catch of a round: the first one of equal catches keeps it */
+const ratio = (q: any) => q.rar * 10 + q.w / SP[q.s].w[1];
+const lead = (r: any, c: any) => { const big = !r.big || c.w > r.big.w; if (big) r.big = c; if (!r.rare || ratio(c) > ratio(r.rare)) r.rare = c; return big; };
 const sendMe = (ws: any) => { const p: any = Q.byId.get(ws.data.pid); if (p) put(ws, JSON.stringify({ t: "me", id: p.id, xp: p.xp })); if (p) { const lv = S.levelOf(p.xp); if (ws.data.s.lv !== lv) { ws.data.s.lv = lv; (ws.data.c ??= {}).lv = lv; } } };
 const wsOf = (pid: string) => { const o: any[] = []; for (const r of rooms) for (const w of r.ps.values()) if (w.data.pid === pid) o.push(w); return o; };
 
@@ -226,14 +232,60 @@ async function safety(p: string, q: Request): Promise<Response> {
   }
   return json({ id: by, blocks: R.mine.all(by) });
 }
+/* ---------- deleting a career ----------
+   Whoever holds the key can delete the career it opens, at once and for good. Everything that belongs to it goes, everyone else's careers, awards and
+   catches stay as they are, and boards are worked out again from what is left. Two things are remembered: a one-way fingerprint of the key, so that an
+   old phone cannot bring the career back by saying hello and a restored backup can be cleaned again, and the highest catch number ever given out, so that an old card link never shows someone
+   else's fish. The fingerprint is not the career's public id and leads to no name, date or catch. */
+const goneOf = (kh: string) => sha("gone:" + kh), isGone = (k: any) => typeof k === "string" && KEY.test(k) && !!D.is.get(goneOf(sha("key:" + k)));
+const D = {
+  is: db.query("SELECT 1 FROM gone WHERE h=?"), add: db.query("INSERT OR IGNORE INTO gone VALUES(?)"), ids: db.query("SELECT id FROM catches WHERE pid=?"),
+  mark: db.query("INSERT INTO marks SELECT 'catch',IFNULL(MAX(id),0) FROM catches WHERE true ON CONFLICT(k) DO UPDATE SET n=MAX(n,excluded.n)"),
+  all: ["catches WHERE pid=?1", "species WHERE pid=?1", "junk WHERE pid=?1", "awards WHERE pid=?1", "blocks WHERE by=?1 OR pid=?1", "holds WHERE pid=?1", "reports WHERE pid=?1", "players WHERE id=?1"].map(t => db.query("DELETE FROM " + t)),
+  /* a report they sent about someone else still protects others; only the sender goes */
+  sent: db.query("UPDATE reports SET by='' WHERE by=?"),
+};
+const erase = db.transaction((pid: string, h: string) => { D.mark.run(); D.sent.run(pid); for (const q of D.all) q.run(pid); D.add.run(h); });
+/* What a restored backup needs: every fingerprint and the highest number, checked by a sum so that a cut off copy is noticed. See railway/recover.ts.
+   A witness line goes to the host's log, which lives apart from the store: how many deletions, the highest catch number, a sum over all fingerprints.
+   A deletion adds its own fingerprint, is logged before it is confirmed, and catches follow within a minute. So the newest line always tells whether
+   an export is still current. No line holds an id, a name or a key. */
+const goneList = () => (db.query("SELECT h FROM gone ORDER BY h").all() as any[]).map(g => g.h);
+let told = ""; const witness = (more = "") => { if (temp) return; const e = evidence(), t = `${e.n} ${e.mark} ${sha(e.gone.join()).slice(0, 16)}`; if (t === told && !more) return; told = t; console.log(`store ${e.at} ${t}${more}`); };
+const evidence = () => { const gone = goneList(), mark = Math.max((db.query("SELECT IFNULL(MAX(id),0) m FROM catches").get() as any).m, (db.query("SELECT IFNULL(MAX(n),0) m FROM marks WHERE k='catch'").get() as any).m); return { v: 1, at: new Date().toISOString(), n: gone.length, mark, gone, sum: sha(mark + ":" + gone.join()) }; };
+/* THIN_ICE_DELETIONS: deletions, or deletions:highest catch number, at the last look. A store that knows of fewer is an old copy and is not opened. */
+{ const [want, top] = (Bun.env.THIN_ICE_DELETIONS || "").split(":").map(x => Number(x) || 0), e = evidence();
+  if (e.n < want || e.mark < (top || 0)) { console.error(`The career store knows of ${e.n} deleted careers and catch ${e.mark}, but there were at least ${want} and ${top || 0}. It is an older copy. Clean it with railway/recover.ts first.`); process.exit(1); }
+  for (const p of db.query("SELECT id,kh FROM players").all() as any[]) if (D.is.get(goneOf(p.kh))) { erase(p.id, goneOf(p.kh)); console.warn("A deleted career was back in the store and has been removed again"); }
+  witness(); setInterval(witness, TEST ? 1000 : 60000); }
+async function goodbye(q: Request): Promise<Response> {
+  let j: any = null; try { j = JSON.parse(await q.text()); } catch { } const k = j?.key; if (typeof k !== "string" || !KEY.test(k) || !PID.test(j.id)) return json({}, 400);
+  if (temp) return json({}, 503);
+  /* asked again because the first answer got lost: say so, and touch nothing else. This answer is never held back by the limit below */
+  if (isGone(k)) return json({ gone: true, before: true });
+  if (!allow("del:" + ipOf(q), 20, 6e5)) return json({ error: "slow down" }, 429);
+  const p: any = Q.byKey.get(sha("key:" + k)); if (!p) return json({}, 404);
+  if (p.id !== j.id) return json({ error: "another career" }, 409);
+  const pid = p.id, ids = (D.ids.all(pid) as any[]).map(c => c.id);
+  erase(pid, goneOf(p.kh)); witness(" +" + goneOf(p.kh));
+  for (const id of ids) drawn.delete(id); boards.clear(); wins1 = null; winsT = 0;
+  for (const m of [issues, quiet, muters, heard, runs]) m.delete(pid); hits.delete("say:" + pid);
+  for (const a of heard.values()) for (const q of a) q.to = q.to.filter(x => x !== pid);
+  /* a round still running: the two prizes go to the best of what the others caught in it. A round that has ended keeps the prizes it gave out */
+  for (const r of rooms) { r.res?.delete(pid); if (!r.all?.some((c: any) => c.pid === pid)) continue; const was = r.big; r.all = r.all.filter((c: any) => c.pid !== pid); r.big = r.rare = null; for (const c of r.all) lead(r, c); if (!r.done && r.big && r.big !== was) tell(r, { t: "big", ...r.big }); }
+  for (const w of wsOf(pid)) { put(w, '{"t":"gone"}'); w.data.pid = undefined; w.data.s = {}; w.data.c = null; w.close(4003, "career deleted"); }
+  try { db.exec("PRAGMA wal_checkpoint(TRUNCATE)"); } catch (e) { console.error("checkpoint", e); }
+  return json({ gone: true });
+}
 const same = (a: string, b: string) => { const x = sha(a), y = sha(b); let d = 0; for (let i = 0; i < x.length; i++) d |= x.charCodeAt(i) ^ y.charCodeAt(i); return !d; };
 async function review(p: string, q: Request): Promise<Response> {
   const H = { "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer", "x-frame-options": "DENY", "content-security-policy": "default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';connect-src 'self';base-uri 'none';form-action 'none'" };
   if (!REVIEW) return new Response("Not found", { status: 404 });
   if (p === "/review" && q.method === "GET") return new Response(REVIEWPAGE, { headers: { ...H, "content-type": "text/html; charset=utf-8" } });
-  if (p !== "/review/data" || q.method !== "POST") return new Response("Not found", { status: 404 });
+  if (p !== "/review/data" && p !== "/review/deletions" || q.method !== "POST") return new Response("Not found", { status: 404 });
   const ip = ipOf(q), bad = hits.get("rev:" + ip); if (bad && Date.now() < bad[1] && bad[0] >= 8) return json({ error: "slow down" }, 429);
   if (!same(q.headers.get("x-review-key") || "", REVIEW)) { allow("rev:" + ip, 8, 6e5); return json({}, 401); }
+  if (p === "/review/deletions") return new Response(JSON.stringify(evidence()), { headers: { ...H, "content-type": "application/json" } });
   let j: any = {}; try { j = JSON.parse(await q.text()); } catch { }
   const act = { close: "No action", name: "Name replaced", nameok: "Name allowed again", chat: "Chat turned off", chatok: "Chat turned on again" } as any;
   if (j.act && act[j.act]) {
@@ -268,6 +320,7 @@ function command(ws: any, j: any) {
   const d = ws.data, r = d.room, { rd, T } = clock(), now = Date.now();
   if (j.q === "hello") {
     if (d.pid || typeof j.key !== "string" || !KEY.test(j.key)) return;
+    if (isGone(j.key)) return put(ws, '{"t":"gone"}');
     const kh = sha("key:" + j.key), id = sha("id:" + j.key).slice(0, 12), held = hold(id), name = held.name ? "Angler" : S.cleanName(j.n), c = S.clamp(Math.round(Number(j.c) || 0), 0, 5);
     if (!Q.byKey.get(kh)) { if (!allow("new:" + d.ip, 200, 36e5)) return; Q.add.run(id, kh, name, c, now, now); } else Q.seen.run(name, c, now, id);
     d.pid = id; d.noName = !!held.name; d.name = name; d.s.pid = id; (d.c ??= {}).pid = id; return sendMe(ws);
@@ -309,8 +362,7 @@ function command(ws: any, j: any) {
     if (g.j != null) return;
     const res = resOf(r, rd), me = res.get(d.pid) || { n: d.name, pid: d.pid, pt: 0, cnt: 0 }; me.n = d.name; me.c = S.clamp(Math.round(Number(d.s.c) || 0), 0, 5); me.cnt++; res.set(d.pid, me);
     const c = { n: d.name, pid: d.pid, s: g.s, v: g.v, w: g.w, rar: g.rar, at: now };
-    if (!r.big || g.w > r.big.w) { r.big = c; tell(r, { t: "big", ...c }); }
-    const ratio = (q: any) => q.rar * 10 + q.w / SP[q.s].w[1]; if (!r.rare || ratio(c) > ratio(r.rare)) r.rare = c;
+    r.all.push(c); if (lead(r, c)) tell(r, { t: "big", ...c });
     if (f.leg) { for (const q of rooms) if (q.lake === r.lake) tell(q, { t: "legdone", lake: r.lake, pid: d.pid, n: d.name, w: g.w }); }
     else if (g.rec) tell(r, { t: "news", k: g.rec, n: d.name, s: g.s, v: g.v, w: g.w }, ws); else if (g.rar >= 3) tell(r, { t: "news", n: d.name, s: g.s, v: g.v, w: g.w }, ws);
     return;
@@ -446,7 +498,7 @@ async function route(q: Request, srv: any): Promise<any> {
       return srv.upgrade(q, { data: { lake, ip: ipOf(q), gate: S.fits(u.searchParams.get("p"), MIN, MAX), legacy: !u.searchParams.has("p") } } as any) ? undefined : new Response("", { status: 400 });
     }
     if ((p === "/api/report" || p === "/api/blocks") && q.method === "POST") return safety(p, q);
-    if (p === "/review" || p === "/review/data") return review(p, q);
+    if (p === "/review" || p === "/review/data" || p === "/review/deletions") return review(p, q);
     if (p === "/api/run") return json({ run: RUN });
     if (p === "/health") return new Response("ok");
     if (p === "/api/lakes") { const c = Array(LAKES).fill(0); for (const r of rooms) c[r.lake] += r.ps.size; return json({ now: Date.now() + SHIFT, min: MIN, max: MAX, lakes: c, saved: !temp, cards: !!cards, share: shareBase, contact: CONTACT, ...winners() }); }
@@ -455,8 +507,9 @@ async function route(q: Request, srv: any): Promise<any> {
     if (p === "/api/me" && q.method === "POST") {
       if (!allow("me:" + ipOf(q), 40, 60000)) return json({ error: "slow down" }, 429);
       let k = ""; try { k = String(((await q.json()) as any).key); } catch { } if (!KEY.test(k)) return json({}, 400);
-      const r = Q.byKey.get(sha("key:" + k)); return r ? json(profile(r)) : json({}, 404);
+      const r = Q.byKey.get(sha("key:" + k)); return r ? json(profile(r)) : isGone(k) ? json({ gone: true }, 410) : json({}, 404);
     }
+    if (p === "/api/delete" && q.method === "POST") return goodbye(q);
     const m = /^\/api\/player\/([0-9a-f]{12})$/.exec(p);
     if (m) { if (!allow("pl:" + ipOf(q), 120, 60000)) return json({ error: "slow down" }, 429); const r = Q.byId.get(m[1]); return r ? json(profile(r)) : json({}, 404); }
     const cm = /^\/c\/(\d{1,12})(\.png)?$/.exec(p);
@@ -464,7 +517,7 @@ async function route(q: Request, srv: any): Promise<any> {
       const row: any = Q.one.get(Number(cm[1])); if (!row || !cards || !SP[row.s]) return cm[2] ? new Response("No such picture", { status: 404, headers: { "content-type": "text/plain", "cache-control": "no-store" } }) : new Response(null, { status: 302, headers: { location: "/" } });
       if (cm[2]) {
         let b = drawn.get(row.id); if (!b) { if (!allow("card:" + ipOf(q), 40, 60000)) return new Response("Slow down", { status: 429 }); try { b = cards(facts(row)); } catch (e) { console.error("card", e); return new Response("", { status: 500 }); } if (drawn.size > 150) drawn.delete(drawn.keys().next().value); drawn.set(row.id, b); }
-        return new Response(b, { headers: { "content-type": "image/png", "cache-control": "public,max-age=86400" } });
+        return new Response(b, { headers: { "content-type": "image/png", "cache-control": "public,max-age=3600" } });
       }
       return new Response(cardPage(row, originOf(q)), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public,max-age=300" } });
     }
@@ -486,6 +539,6 @@ setInterval(() => {
     for (const w of r.ps.values()) { w.data.c = null; const t = mv.filter(m => m[0] !== w.data.id).map(m => m[1]).join(); if (t) put(w, `{"t":"up","d":{${t}}}`); }
   }
 }, 125);
-for (const s of ["SIGTERM", "SIGINT"]) process.on(s, () => { try { db.close(); } catch { } process.exit(0); });
+for (const s of ["SIGTERM", "SIGINT"]) process.on(s, () => { try { witness(" closed"); db.close(); } catch { } process.exit(0); });
 console.log("Thin Ice server up. Careers " + (temp ? "in memory only" : "saved in " + dir) + (cards ? ", catch cards on" : ""));
 export { };
