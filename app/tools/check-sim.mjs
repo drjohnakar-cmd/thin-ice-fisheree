@@ -96,7 +96,7 @@ try {
     const up = async () => { for (let i = 0; i < 100; i++) { try { if ((await fetch(`http://localhost:${PORT}/health`)).ok) return; } catch {} await wait(200); } throw Error("the test server did not start, see check/server.log"); };
     build(`http://localhost:${PORT}`); // built first, so the round is still young when the app opens
     // the first look finds no server; it comes up while the title is open
-    a = await start("4a-start-without-server", "const off=bon.disabled,said=net.textContent;const on=await till(()=>!bon.disabled,60000);return {off,said,on}", "", async () => { await wait(6000); server = boot(SHIFT_NOW()); await up(); });
+    a = await start("4a-start-without-server", "await till(()=>!/Looking/.test(net.textContent),8000);const off=bon.disabled,said=net.textContent;const on=await till(()=>!bon.disabled,60000);return {off,said,on}", "", async () => { await wait(6000); server = boot(SHIFT_NOW()); await up(); });
     row("Started without a server, online opens once it is there", a.off === true && a.on === true && /cannot be reached right now/.test(a.said || ""), a.error || a.said);
     a = await start("4-lake-picker", "await till(()=>!bon.disabled,15000);bon.click()");
     row("HTTP from the app reaches the test server", !/No game server/.test(a.note || "") && a.screen === "lobby", `${a.screen}: ${a.note}`);
