@@ -42,7 +42,10 @@ CREATE INDEX IF NOT EXISTS catch_rec ON catches(s,w); CREATE INDEX IF NOT EXISTS
 CREATE TABLE IF NOT EXISTS awards(id INTEGER PRIMARY KEY, rd INTEGER NOT NULL, lake INTEGER NOT NULL, kind TEXT NOT NULL, pid TEXT NOT NULL, detail TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS blocks(by TEXT NOT NULL, pid TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(by,pid));
 CREATE TABLE IF NOT EXISTS reports(id INTEGER PRIMARY KEY, at INTEGER NOT NULL, by TEXT NOT NULL, pid TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, said TEXT NOT NULL, done INTEGER, did TEXT);
-CREATE TABLE IF NOT EXISTS holds(pid TEXT PRIMARY KEY, name INTEGER NOT NULL DEFAULT 0, chat INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL);`);
+CREATE TABLE IF NOT EXISTS holds(pid TEXT PRIMARY KEY, name INTEGER NOT NULL DEFAULT 0, chat INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS gone(h TEXT PRIMARY KEY) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS marks(k TEXT PRIMARY KEY, n INTEGER NOT NULL);
+PRAGMA secure_delete=ON;`);
 for (const t of ["ALTER TABLE species ADD COLUMN cid INTEGER", "ALTER TABLE catches ADD COLUMN rec TEXT", "ALTER TABLE catches ADD COLUMN pb INTEGER", "ALTER TABLE players ADD COLUMN silver INTEGER NOT NULL DEFAULT 0", "ALTER TABLE players ADD COLUMN bronze INTEGER NOT NULL DEFAULT 0", "CREATE INDEX award_at ON awards(at)"]) try { db.exec(t); } catch { /* already there */ }
 db.exec("UPDATE species SET cid=(SELECT id FROM catches c WHERE c.pid=species.pid AND c.s=species.s AND c.v=species.v AND c.w=species.best ORDER BY id LIMIT 1) WHERE cid IS NULL");
 db.query("DELETE FROM players WHERE fish=0 AND seen<?").run(Date.now() - 30 * 864e5);
@@ -62,7 +65,7 @@ const Q = {
   has: db.query("SELECT 1 FROM species WHERE pid=? AND s=? AND v=?"),
   jk: db.query("SELECT j,n FROM junk WHERE pid=?"), hasJ: db.query("SELECT 1 FROM junk WHERE pid=? AND j=?"),
   jkUp: db.query("INSERT INTO junk VALUES(?,?,1) ON CONFLICT(pid,j) DO UPDATE SET n=n+1"),
-  catchIn: db.query("INSERT INTO catches(pid,s,v,w,lake,rd,at,rec,pb) VALUES(?,?,?,?,?,?,?,?,?)"),
+  catchIn: db.query("INSERT INTO catches(id,pid,s,v,w,lake,rd,at,rec,pb) VALUES(1+MAX(IFNULL((SELECT MAX(id) FROM catches),0),IFNULL((SELECT n FROM marks WHERE k='catch'),0)),?,?,?,?,?,?,?,?,?)"),
   one: db.query("SELECT c.*,p.name,p.color FROM catches c JOIN players p ON p.id=c.pid WHERE c.id=?"),
   recLake: db.query("SELECT MAX(w) w, COUNT(*) n FROM catches WHERE lake=? AND s=?"), recAll: db.query("SELECT MAX(w) w FROM catches WHERE s=?"),
   topLake: db.query("SELECT c.id,c.s,c.v,c.w,c.at,c.pid,p.name FROM catches c JOIN players p ON p.id=c.pid WHERE c.lake=? AND c.s=? AND p.name<>'Server test' ORDER BY c.w DESC, c.id LIMIT 1"),
@@ -226,6 +229,38 @@ async function safety(p: string, q: Request): Promise<Response> {
   }
   return json({ id: by, blocks: R.mine.all(by) });
 }
+/* ---------- deleting a career ----------
+   Whoever holds the key can delete the career it opens, at once and for good. Everything that belongs to it goes, everyone else's careers, awards and
+   catches stay as they are, and boards are worked out again from what is left. Two things are remembered: a one-way fingerprint of the key, so that an
+   old phone cannot bring the career back by saying hello, and the highest catch number ever given out, so that an old card link never shows someone
+   else's fish. The fingerprint is not the career's public id and leads to no name, date or catch. */
+const goneOf = (k: any) => sha("gone:" + k), isGone = (k: any) => typeof k === "string" && KEY.test(k) && !!D.is.get(goneOf(k));
+const D = {
+  is: db.query("SELECT 1 FROM gone WHERE h=?"), add: db.query("INSERT OR IGNORE INTO gone VALUES(?)"), ids: db.query("SELECT id FROM catches WHERE pid=?"),
+  mark: db.query("INSERT INTO marks SELECT 'catch',IFNULL(MAX(id),0) FROM catches WHERE true ON CONFLICT(k) DO UPDATE SET n=MAX(n,excluded.n)"),
+  all: ["catches WHERE pid=?1", "species WHERE pid=?1", "junk WHERE pid=?1", "awards WHERE pid=?1", "blocks WHERE by=?1 OR pid=?1", "holds WHERE pid=?1", "reports WHERE pid=?1", "players WHERE id=?1"].map(t => db.query("DELETE FROM " + t)),
+  /* a report they sent about someone else still protects others; only the sender goes */
+  sent: db.query("UPDATE reports SET by='' WHERE by=?"),
+};
+const erase = db.transaction((pid: string, h: string) => { D.mark.run(); D.sent.run(pid); for (const q of D.all) q.run(pid); D.add.run(h); });
+async function goodbye(q: Request): Promise<Response> {
+  if (!allow("del:" + ipOf(q), 20, 6e5)) return json({ error: "slow down" }, 429);
+  let j: any = null; try { j = JSON.parse(await q.text()); } catch { } const k = j?.key; if (typeof k !== "string" || !KEY.test(k) || !PID.test(j.id)) return json({}, 400);
+  if (temp) return json({}, 503);
+  const p: any = Q.byKey.get(sha("key:" + k));
+  /* asked again because the first answer got lost: say so, and touch nothing else */
+  if (!p) return isGone(k) ? json({ gone: true, before: true }) : json({}, 404);
+  if (p.id !== j.id) return json({ error: "another career" }, 409);
+  const pid = p.id, ids = (D.ids.all(pid) as any[]).map(c => c.id);
+  erase(pid, goneOf(k));
+  for (const id of ids) drawn.delete(id); boards.clear(); wins1 = null; winsT = 0;
+  for (const m of [issues, quiet, muters, heard, runs]) m.delete(pid); hits.delete("say:" + pid);
+  for (const a of heard.values()) for (const q of a) q.to = q.to.filter(x => x !== pid);
+  for (const r of rooms) { r.res?.delete(pid); if (r.big?.pid === pid) r.big = null; if (r.rare?.pid === pid) r.rare = null; }
+  for (const w of wsOf(pid)) { put(w, '{"t":"gone"}'); w.data.pid = undefined; w.data.s = {}; w.data.c = null; w.close(4003, "career deleted"); }
+  try { db.exec("PRAGMA wal_checkpoint(TRUNCATE)"); } catch (e) { console.error("checkpoint", e); }
+  return json({ gone: true });
+}
 const same = (a: string, b: string) => { const x = sha(a), y = sha(b); let d = 0; for (let i = 0; i < x.length; i++) d |= x.charCodeAt(i) ^ y.charCodeAt(i); return !d; };
 async function review(p: string, q: Request): Promise<Response> {
   const H = { "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer", "x-frame-options": "DENY", "content-security-policy": "default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';connect-src 'self';base-uri 'none';form-action 'none'" };
@@ -268,6 +303,7 @@ function command(ws: any, j: any) {
   const d = ws.data, r = d.room, { rd, T } = clock(), now = Date.now();
   if (j.q === "hello") {
     if (d.pid || typeof j.key !== "string" || !KEY.test(j.key)) return;
+    if (isGone(j.key)) return put(ws, '{"t":"gone"}');
     const kh = sha("key:" + j.key), id = sha("id:" + j.key).slice(0, 12), held = hold(id), name = held.name ? "Angler" : S.cleanName(j.n), c = S.clamp(Math.round(Number(j.c) || 0), 0, 5);
     if (!Q.byKey.get(kh)) { if (!allow("new:" + d.ip, 200, 36e5)) return; Q.add.run(id, kh, name, c, now, now); } else Q.seen.run(name, c, now, id);
     d.pid = id; d.noName = !!held.name; d.name = name; d.s.pid = id; (d.c ??= {}).pid = id; return sendMe(ws);
@@ -455,8 +491,9 @@ async function route(q: Request, srv: any): Promise<any> {
     if (p === "/api/me" && q.method === "POST") {
       if (!allow("me:" + ipOf(q), 40, 60000)) return json({ error: "slow down" }, 429);
       let k = ""; try { k = String(((await q.json()) as any).key); } catch { } if (!KEY.test(k)) return json({}, 400);
-      const r = Q.byKey.get(sha("key:" + k)); return r ? json(profile(r)) : json({}, 404);
+      const r = Q.byKey.get(sha("key:" + k)); return r ? json(profile(r)) : isGone(k) ? json({ gone: true }, 410) : json({}, 404);
     }
+    if (p === "/api/delete" && q.method === "POST") return goodbye(q);
     const m = /^\/api\/player\/([0-9a-f]{12})$/.exec(p);
     if (m) { if (!allow("pl:" + ipOf(q), 120, 60000)) return json({ error: "slow down" }, 429); const r = Q.byId.get(m[1]); return r ? json(profile(r)) : json({}, 404); }
     const cm = /^\/c\/(\d{1,12})(\.png)?$/.exec(p);
@@ -464,7 +501,7 @@ async function route(q: Request, srv: any): Promise<any> {
       const row: any = Q.one.get(Number(cm[1])); if (!row || !cards || !SP[row.s]) return cm[2] ? new Response("No such picture", { status: 404, headers: { "content-type": "text/plain", "cache-control": "no-store" } }) : new Response(null, { status: 302, headers: { location: "/" } });
       if (cm[2]) {
         let b = drawn.get(row.id); if (!b) { if (!allow("card:" + ipOf(q), 40, 60000)) return new Response("Slow down", { status: 429 }); try { b = cards(facts(row)); } catch (e) { console.error("card", e); return new Response("", { status: 500 }); } if (drawn.size > 150) drawn.delete(drawn.keys().next().value); drawn.set(row.id, b); }
-        return new Response(b, { headers: { "content-type": "image/png", "cache-control": "public,max-age=86400" } });
+        return new Response(b, { headers: { "content-type": "image/png", "cache-control": "public,max-age=3600" } });
       }
       return new Response(cardPage(row, originOf(q)), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public,max-age=300" } });
     }

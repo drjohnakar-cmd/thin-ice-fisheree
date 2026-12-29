@@ -67,3 +67,15 @@ The reviewer can replace a name, turn a player's chat off, or close the report. 
 Before going live: set all three variables, send a test report and open it. Three tables are added (`blocks`, `reports`, `holds`); existing ones do not change, and an earlier server version ignores them.
 
 Tests: `node tests/safety.cjs`. Origins and catch pictures: `node tests/origins.cjs`. Every address the game talks to: `node tests/endpoints.cjs`.
+
+### Deleting a career
+
+`POST /api/delete` with `{key, id}`: the key proves the career, the id must be the one it opens. Everything of that career is deleted at once: profile, catches, species, junk, awards, blocks in both directions, limits, and reports about it. Reports it sent about others stay, without the sender. Boards are worked out again from what is left; nobody else's career, awards or catch numbers change. Devices that are online with it are told and disconnected.
+
+Two things are remembered. `gone` holds a one-way fingerprint of each deleted key, so an old phone cannot bring the career back; it is not the public id and has no date or name. `marks` holds the highest catch number ever given out, so an old card link never leads to someone else's fish.
+
+- **Rolling back** to a server from before this change: it ignores both tables. It could give out the highest deleted catch numbers again and let an old key start a new, empty career. Avoid it once careers have been deleted.
+- **Restoring a backup** brings deleted careers back and loses their fingerprints. Keep the `gone` table from the newer file, and delete those careers again before opening the server.
+- Card pictures may stay in other people's caches for up to an hour, card pages for five minutes. Copies that others saved or posted stay.
+
+Tests: `node tests/delete.cjs`.
