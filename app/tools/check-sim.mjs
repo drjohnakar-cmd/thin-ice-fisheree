@@ -161,6 +161,14 @@ async function careers() {
   row("App deleted and installed again: same career, same name", a.mark === third && a.name === "Third", a.error || a.name);
   again(); a = await start("15-reinstalled-join", join); now = await stored();
   row("Installed again, straight to the lake: name, colour and XP unchanged", a.ok === true && a.mark === third && now === before, `${before} -> ${now}`);
+  // the career is deleted for good: first the Keychain refuses to let the key go, then a normal start tidies up, then a new career by choice
+  const slot = "let v={};try{v=await Capacitor.nativePromise('CareerVault','read',{})}catch(e){v={state:'closed'}};";
+  a = await start("16-delete", own + "pdel.open=true;await nap(700);const who=dwho.textContent;dyes.click();await till(()=>/was deleted/.test(pmsg.textContent),15000);await nap(500);" + slot + "return {who,msg:pmsg.textContent,state:v.state,offer:!knew.hidden,mark:MARK(game.careerKey())}", "remove");
+  row("Delete my career names it and says so when it is done, also if the Keychain keeps the key", /^Third, level/.test(a.who || "") && /was deleted.*still saved on this iPhone/.test(a.msg || "") && a.state === "found" && a.offer === true && a.mark === "none", a.error || a.msg);
+  a = await start("17-delete-relaunch", "await till(()=>!bon.disabled,15000);await nap(1500);" + slot + "bon.click();document.querySelectorAll('#lakes button')[0].click();bgo.click();await nap(1500);return {state:v.state,msg:pmsg.textContent,offer:!knew.hidden}");
+  row("The next start removes the key; going online makes no new career", a.state === "empty" && a.screen === "title" && /was deleted/.test(a.msg || "") && a.offer === true, a.error || `${a.state}: ${a.msg}`);
+  a = await start("18-new-career", own + "knew.click();await till(()=>!pbody.hidden,10000);await nap(300);" + slot + said.replace("return {", "return {state:v.state,"));
+  row("A new career starts only when asked for, with another key", a.state === "found" && a.mark !== "none" && a.mark !== third, a.error || a.msg);
 }
 function SHIFT_NOW() { return String(((2000 - Date.now() % 330000) + 330000) % 330000); }
 process.exit(rows.every(r => r[1]) ? 0 : 1);

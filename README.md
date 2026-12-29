@@ -89,4 +89,6 @@ Two things are remembered. `gone` holds a one-way fingerprint of each deleted ke
 - How long the host itself keeps volume backups is separate from this and has to be checked with the host and stated in the privacy policy.
 - Card pictures may stay in other people's caches for up to an hour, card pages for five minutes. Copies that others saved or posted stay.
 
-Tests: `node tests/delete.cjs`.
+In the page: My career, Delete my career. The device forgets the key only after the server has confirmed; an unconfirmed attempt is never repeated by itself. A device that learns later that its career is gone removes the key too and starts no new career until the player asks.
+
+Tests: `node tests/delete.cjs` (server), `node tests/delete-app.cjs` (app and web page).
