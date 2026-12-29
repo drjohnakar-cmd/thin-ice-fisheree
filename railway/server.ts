@@ -449,6 +449,13 @@ function cardPage(c: any, o: string) {
 const PRIVACY = (() => { const t = PAGE.slice(PAGE.indexOf("<!-- privacy:start -->") + 22, PAGE.indexOf("<!-- privacy:end -->")), draft = t.includes('class="draft"');
   const text = CONTACT ? t.replace("<p data-contact hidden>", "<p>").replace('<a class="pm"></a>', `<a href="mailto:${CONTACT}">${CONTACT}</a>`) : t;
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Privacy, Thin Ice Fisheree</title>${draft ? '<meta name="robots" content="noindex">' : ""}<style>body{margin:0;background:#10223a;color:#f4f8fa;font:18px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;padding:28px 18px 48px}main{max-width:70ch;margin:auto}h1{font-size:34px;line-height:1.15;margin:0 0 18px}h2,h3{font-size:22px;line-height:1.25;margin:30px 0 8px}p{margin:0 0 12px}a{color:#ffcf9e}.draft{background:#ffcf9e;color:#1c0d02;border-radius:8px;padding:8px 14px}</style></head><body><main><h1>Privacy</h1>${text}<p><a href="/">Thin Ice Fisheree</a></p></main></body></html>`; })();
+/* The support address for the App Store: how to reach a person, in one place that needs no game. Only there once a contact address is set. */
+const SUPPORT = !CONTACT ? "" : `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Support, Thin Ice Fisheree</title>${/<style>[\s\S]*?<\/style>/.exec(PRIVACY)![0]}</head><body><main><h1>Support</h1>
+<p>Questions about Thin Ice Fisheree, or something that does not work? Write to <a href="mailto:${CONTACT}">${CONTACT}</a>. A person reads it.</p>
+<p>Helpful to know: your phone or browser, what you did and what happened. If it is about your career, tell us its nickname, but never send us your career key.</p>
+<h3>Report or block somebody</h3><p>Tap Report or block next to a chat message or on the player's career page. We aim to look at reports within 24 hours.</p>
+<h3>Delete your career</h3><p>On the title screen, open My career, then Delete my career. It is removed from our server right away and cannot be brought back.</p>
+<h3>Your data</h3><p>What we store and for how long: <a href="/privacy">Privacy</a>.</p><p><a href="/">Thin Ice Fisheree</a></p></main></body></html>`;
 const KEYS = new Set("n c rd x l y f m w r hd lb cp sn tp oh bk ch v a pt lc rc".split(" "));
 const json = (o: any, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
 
@@ -517,6 +524,7 @@ async function route(q: Request, srv: any): Promise<any> {
     }
     if ((p === "/api/report" || p === "/api/blocks") && q.method === "POST") return safety(p, q);
     if (p === "/review" || p === "/review/data" || p === "/review/deletions") return review(p, q);
+    if (p === "/support" && SUPPORT) return new Response(SUPPORT, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache", "content-security-policy": "default-src 'none';style-src 'unsafe-inline';base-uri 'none';form-action 'none'", "referrer-policy": "no-referrer" } });
     if (p === "/privacy") return new Response(PRIVACY, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache", "content-security-policy": "default-src 'none';style-src 'unsafe-inline';base-uri 'none';form-action 'none'", "referrer-policy": "no-referrer" } });
     if (p === "/api/run") return json({ run: RUN });
     if (p === "/health") return new Response("ok");
