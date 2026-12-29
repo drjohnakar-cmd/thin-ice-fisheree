@@ -566,7 +566,7 @@ const UP=[
 ];
 let nick='',mc=Math.floor(Math.random()*6);
 try{nick=localStorage.getItem('thin-ice-nick')||'';mc=+(localStorage.getItem('thin-ice-col')??mc)%6||0;/* a colour nobody picked yet still stays the same */localStorage.setItem('thin-ice-col',mc)}catch(e){}
-if(!nick)nick='Angler '+Math.floor(rnd(100,999));
+if(!nick){nick='Angler '+Math.floor(rnd(100,999));/* a name nobody typed stays, too */try{localStorage.setItem('thin-ice-nick',nick)}catch(e){}}
 let sv={lv:0,cash:0,up:{},best:0,bn:'',won:0};
 const KEY='thin-ice-v1';
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.up)sv={...sv,...s}}catch(e){}
@@ -634,7 +634,7 @@ let bid=0,ICE=[],STR=[],KN=[],OP=[],FISH=[],HOLES=[],HS=[],PL=[],snow=null,brk=[
 let camp=null,hand=[],ground=[],tips=[],bird=null,gone=0;
 let P,ev,shake=0,crackT=0,evT=20,warned=0,hot=0,over=0,stepT=0,hs=1;
 let slim=false;
-let dockH=0,dockW=0;
+let dockH=0,dockW=0,hudB=0;
 function size(){
  if(dockW!==innerWidth){dockW=innerWidth;dockH=0}
  {const v=touch||(innerWidth||800)<=820||(innerHeight||600)<=480;if(v!==slim||!$('sled').dataset.k){slim=v;$('sled').dataset.k=1;document.body.classList.toggle('slim',v);if(v)$('side').insertBefore($('sled'),$('bchat'));else $('hud').insertBefore($('sled'),$('hud').querySelector('.r'));$('htn').textContent=v?'Heat':'Body heat';lastHint='';document.body.classList.remove('lead')}}
@@ -776,7 +776,8 @@ function spudTop(){P.sound=1;const i=col(P.x),t=iceAt(P.x,P.fy);for(let d=-7;d<=
 cv.addEventListener('pointerdown',e=>{if(st!=='play'||P.m!=='travel')return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}if(e.pointerType==='mouse'){mouse={id:e.pointerId,dx:0,dy:0};aim(e)}else if(!stick)stick={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0}});
 function aim(e){const b=cv.getBoundingClientRect(),z=tz(),x=e.clientX-b.left-b.width/2-(P.x-tcx)*z,y=e.clientY-b.top-b.height/2-(P.fy*PITCH-tcy)*z,n=Math.hypot(x,y)||1,k=Math.min(1,n/70);mouse.dx=x/n*k;mouse.dy=y/n*k}
 cv.addEventListener('pointermove',e=>{if(stick&&e.pointerId===stick.id){const x=e.clientX-stick.x,y=e.clientY-stick.y,n=Math.hypot(x,y),k=n<6?0:Math.min(1,n/46)/n;stick.dx=x*k;stick.dy=y*k}else if(mouse&&e.pointerId===mouse.id)aim(e)});
-for(const t of['pointerup','pointercancel'])cv.addEventListener(t,e=>{if(stick&&e.pointerId===stick.id)stick=null;if(mouse&&e.pointerId===mouse.id)mouse=null});
+/* the capture can go without a pointerup, when the phone takes over the screen */
+for(const t of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(t,e=>{if(stick&&e.pointerId===stick.id)stick=null;if(mouse&&e.pointerId===mouse.id)mouse=null});
 const tz=()=>{const w=innerWidth||800,h=innerHeight||600;return Math.max(w/(w<700?600:1080),h/(w<700?1220:780))};
 const st0=l=>SHAPE[lakeI][0][l]*CW,en0=l=>SHAPE[lakeI][1][l]*CW,onLand=x=>x<SHORE||x>END;
 function setLane(l){P.l=l;ice=ICE[l];stress=STR[l];known=KN[l];open=OP[l];fish=FISH[l];holes=HOLES[l];SHORE=st0(l);END=en0(l)}
@@ -840,8 +841,9 @@ addEventListener('keydown',e=>{if(!$('chat').hidden){if(e.code==='Escape')shutCh
  const k=MAP[e.code];if(k){e.preventDefault();if(!e.repeat)press(k)}});
 addEventListener('keyup',e=>{const k=MAP[e.code];if(k)K[k]=0});
 const clearK=()=>{for(const k in K)K[k]=0;for(const k in tap)tap[k]=0};
-addEventListener('blur',()=>{clearK();if(st==='play'&&!online)pause()});
-onSleep(()=>{if(st==='play'&&!online)pause()});onSleep(()=>clearK());onWake(t=>{if(NET.again)NET.again(t>4000)});
+const letGo=()=>{clearK();stick=mouse=null};
+addEventListener('blur',()=>{letGo();if(st==='play'&&!online)pause()});
+onSleep(()=>{if(st==='play'&&!online)pause()});onSleep(letGo);onWake(t=>{if(NET.again)NET.again(t>4000)});
 for(const b of document.querySelectorAll('#pad button')){let k='';const off=()=>{if(k)K[k]=0;k='';b.classList.remove('d')};
  b.addEventListener('pointerdown',e=>{if(st!=='play')return;e.preventDefault();audio();try{b.setPointerCapture(e.pointerId)}catch(_){}off();k=b.id==='bmode'&&P.m==='travel'?'f':b.dataset.k;press(k);b.classList.add('d');if(b.dataset.ic&&!b.classList.contains('no'))learned(b.dataset.ic);if(glow&&glow.b===b)glow.end=0});
  for(const t of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,off);b.addEventListener('contextmenu',e=>e.preventDefault());b.addEventListener('mousedown',e=>e.preventDefault());
@@ -1521,7 +1523,7 @@ g.save();g.translate(SHORE-HX,0);pinesNear();g.restore();g.restore()}
   const s=stress[col(P.x)];if(P.m!=='swim'&&P.def>0&&s>.03){const y=62;gauge(P.x,y,s,s>.6?'#ff5a40':'#ffc04a',s>.6?'Move!':'Ice cracking',110)}
   if(campUp()&&camp.l===P.l&&camp.ice-camp.need<.9){const s2=stress[col(camp.x)];gauge(camp.x,84,clamp(1-(camp.ice-camp.need)/.9*.6-.4+s2,0.05,1),camp.ice<camp.need?'#ff5a40':'#ffc04a',`Camp ice ${camp.ice.toFixed(1)}"`,130)}
   for(const t of tips)if(t.s==='up'&&t.l===P.l){const lf=t.h.x<cam+20,rt=t.h.x>cam+W-20;if(lf||rt){const x=lf?cam+22:cam+W-22,d=lf?-1:1;poly([[x-d*8,-62],[x+d*14,-48],[x-d*8,-34]],'#ff6a1f');rr(x-d*46-26,-60,52,24,5,'#ff6a1f');g.fillStyle='#1c0d02';g.font='700 15px Barlow,sans-serif';g.textAlign='center';g.fillText('Flag '+Math.ceil(t.t),x-d*46,-43)}}
-  g.textAlign='center';for(const t of texts){g.globalAlpha=clamp(t.t*2,0,1);g.font=t.big?'700 21px Barlow,sans-serif':'700 17px Barlow,sans-serif';const hw=g.measureText(t.s).width/2+12,tx=clamp(t.x,cam+hw,cam+W-hw);g.lineWidth=5;g.lineJoin='round';g.strokeStyle='#0b1a2e';g.strokeText(t.s,tx,t.y);g.fillStyle=t.c;g.fillText(t.s,tx,t.y)}g.globalAlpha=1}
+  g.textAlign='center';/* below the top row on low screens; the newest keeps its place, older ones move aside */const put=[],y0=slim?(hudB+6)/sc-HY+17:-1e9;for(let i=texts.length;i--;){const t=texts[i];g.globalAlpha=clamp(t.t*2,0,1);g.font=t.big?'700 21px Barlow,sans-serif':'700 17px Barlow,sans-serif';const hw=g.measureText(t.s).width/2+12,tx=clamp(t.x,cam+hw,cam+W-hw);let ty=Math.max(t.y,y0);for(let n=0;n<8;n++){const o=put.find(o=>Math.abs(o[1]-ty)<23.5&&Math.abs(o[0]-tx)<o[2]+hw-12);if(!o)break;ty=o[1]-24>=y0&&ty<=o[1]?o[1]-24:o[1]+24}put.push([tx,ty,hw]);g.lineWidth=5;g.lineJoin='round';g.strokeStyle='#0b1a2e';g.strokeText(t.s,tx,ty);g.fillStyle=t.c;g.fillText(t.s,tx,ty)}g.globalAlpha=1}
  g.restore();
  /* weather */
  const hv=L.snow?1:.28,n=calm?30:flakes.length*hv;g.fillStyle='#ffffffcc';for(let i=0;i<n;i++){const f=flakes[i],u=now/1000*f.z;let x=(f.x*W-u*(L.snow?330:26)-cam*f.z*.6)%W;if(x<0)x+=W;g.fillRect(x,((f.y*HY+u*(L.snow?120:38))%HY),L.snow?7*f.z:2.6*f.z,2.4*f.z)}
@@ -1538,6 +1540,7 @@ var lastHint='',lastHud=0;
 const kb=s=>touch?`<b>${s==='Space'?$(P.m==='travel'&&!$('ba').offsetParent?'bmode':'ba').querySelector('b').textContent:{Q:'Travel',R:P.ride?'Park':'Ride',S:'Test ice',E:camp?(camp.q<3&&camp.d>0?'Build':'Pack up'):'Camp',T:'Tip-up'}[s]||s}</b>`:`<kbd>${s}</kbd>`;
 function hud(now){
  if(now-lastHud<100)return;lastHud=now;
+ hudB=slim?$('hud').getBoundingClientRect().bottom:0;
  if(slim&&(P.m==='fish'||P.m==='fight')){const r=innerHeight-$('dock').getBoundingClientRect().top;if(r>HB()+1&&r<innerHeight*.5){dockH=r;size()}}
  const p=T/L.dur,mi=Math.floor(p*105)+195,h=Math.floor(mi/60),b=sum(bank),atT=P.l===HOME&&P.x<HX,k=sum(bucket)+sum(hand)+ground.reduce((a,q)=>a+q.f.w,0);
  {const C=$('clock'),lf=Math.max(0,Math.ceil(L.dur-T));C.textContent=online?mmss(lf):`${h}:${String(mi%60).padStart(2,'0')} PM`;C.classList.toggle('hot',online&&lf<=RUSH)}$('lake').textContent=(q=>q?`${L.n}, ${q.n}`:L.n)(HS.find(h=>h.l===P.l&&Math.abs(h.x-P.x)<430));
