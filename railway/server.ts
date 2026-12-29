@@ -147,9 +147,11 @@ function legendTick(rd: number, T: number) {
 }
 
 let rooms: any[] = [], total = 0;
+/* everyone may be gone for a moment, with phones asleep. A lake where somebody has landed something stays until its round has been settled */
+const waits = (r: any) => !!r.res?.size && !r.done && r.rd === clock().rd;
 const put = (ws: any, t: string) => { if (ws.getBufferedAmount() > 600000) ws.terminate(); else ws.send(t); };
 const tell = (r: any, o: any, but?: any) => { const t = JSON.stringify(o); for (const w of r.ps.values()) if (w !== but) put(w, t); };
-const resOf = (r: any, rd: number) => { if (r.rd !== rd) { r.rd = rd; r.res = new Map(); r.all = []; r.big = null; r.rare = null; r.done = false; } return r.res; };
+const resOf = (r: any, rd: number) => { if (r.rd !== rd) { r.rd = rd; r.res = new Map(); r.all = []; r.big = null; r.rare = null; r.done = false; r.end = ""; } return r.res; };
 /* the biggest fish and the rarest catch of a round: the first one of equal catches keeps it */
 const ratio = (q: any) => q.rar * 10 + q.w / SP[q.s].w[1];
 const lead = (r: any, c: any) => { const big = !r.big || c.w > r.big.w; if (big) r.big = c; if (!r.rare || ratio(c) > ratio(r.rare)) r.rare = c; return big; };
@@ -269,10 +271,11 @@ async function goodbye(q: Request): Promise<Response> {
   const pid = p.id, ids = (D.ids.all(pid) as any[]).map(c => c.id);
   erase(pid, goneOf(p.kh)); witness(" +" + goneOf(p.kh));
   for (const id of ids) drawn.delete(id); boards.clear(); wins1 = null; winsT = 0;
-  for (const m of [issues, quiet, muters, heard, runs]) m.delete(pid); hits.delete("say:" + pid);
+  for (const m of [issues, quiet, muters, heard, runs, owed]) m.delete(pid); hits.delete("say:" + pid);
+  settled.delete(pid); for (const [k, e] of settled) if (e.includes(pid)) settled.delete(k);
   for (const a of heard.values()) for (const q of a) q.to = q.to.filter(x => x !== pid);
   /* a round still running: the two prizes go to the best of what the others caught in it. A round that has ended keeps the prizes it gave out */
-  for (const r of rooms) { r.res?.delete(pid); if (!r.all?.some((c: any) => c.pid === pid)) continue; const was = r.big; r.all = r.all.filter((c: any) => c.pid !== pid); r.big = r.rare = null; for (const c of r.all) lead(r, c); if (!r.done && r.big && r.big !== was) tell(r, { t: "big", ...r.big }); }
+  for (const r of rooms) { r.res?.delete(pid); if (r.end?.includes(pid)) r.end = ""; if (!r.all?.some((c: any) => c.pid === pid)) continue; const was = r.big; r.all = r.all.filter((c: any) => c.pid !== pid); r.big = r.rare = null; for (const c of r.all) lead(r, c); if (!r.done && r.big && r.big !== was) tell(r, { t: "big", ...r.big }); }
   for (const w of wsOf(pid)) { put(w, '{"t":"gone"}'); w.data.pid = undefined; w.data.s = {}; w.data.c = null; w.close(4003, "career deleted"); }
   try { db.exec("PRAGMA wal_checkpoint(TRUNCATE)"); } catch (e) { console.error("checkpoint", e); }
   return json({ gone: true });
@@ -323,9 +326,13 @@ function command(ws: any, j: any) {
     if (isGone(j.key)) return put(ws, '{"t":"gone"}');
     const kh = sha("key:" + j.key), id = sha("id:" + j.key).slice(0, 12), held = hold(id), name = held.name ? "Angler" : S.cleanName(j.n), c = S.clamp(Math.round(Number(j.c) || 0), 0, 5);
     if (!Q.byKey.get(kh)) { if (!allow("new:" + d.ip, 200, 36e5)) return; Q.add.run(id, kh, name, c, now, now); } else Q.seen.run(name, c, now, id);
-    d.pid = id; d.noName = !!held.name; d.name = name; d.s.pid = id; (d.c ??= {}).pid = id; return sendMe(ws);
+    d.pid = id; d.noName = !!held.name; d.name = name; d.s.pid = id; (d.c ??= {}).pid = id; sendMe(ws);
+    /* back after the round's end was announced: the result once more, and the payout as long as it has not been confirmed */
+    /* first the round this career took part in, wherever it stands now; its lake may have been cleared away or be another one */
+    const e = settled.get(id) || (r.rd === rd ? r.end : ""); if (e && setRd === rd) put(ws, e); const o = owed.get(id); if (o) { if (o.rd >= rd - 270) put(ws, o.m); else owed.delete(id); } return;
   }
   if (!d.pid) return;
+  if (j.q === "paid") { if (owed.get(d.pid)?.rd === j.rd) owed.delete(d.pid); return; }
   if (j.q === "chat") {
     const no = (why: string) => put(ws, JSON.stringify({ t: "nosay", why })), c = S.cleanChat(j.m); if (c.why) return no(c.why);
     if (hold(d.pid).chat) return no("off");
@@ -379,10 +386,15 @@ function command(ws: any, j: any) {
 }
 /* end of a round. A cup means somebody finished behind you: two anglers play for one cup, three for two, four or more for three. */
 const CASH = [40, 25, 15], runs = new Map<string, [number, number]>();
+/* the bait shop's cash is kept on the player's device, so the payout has to arrive there. A line can be gone at that very moment: it stays owed until
+   the page confirms it, for a day at most (about 270 rounds), and only the newest one. The page itself makes sure that it counts once. */
+const owed = new Map<string, { rd: number, m: string }>();
+/* the standings of the round just settled, for everyone who took part in it, until the podium is over */
+const settled = new Map<string, string>(); let setRd = -1;
 function sunset(r: any, rd: number) {
   r.done = true; const res = [...r.res.values()]; const at = Date.now();
   const rank = res.filter(q => q.pt > 0).sort((a, b) => b.pt - a.pt || (a.ptAt || 0) - (b.ptAt || 0)), cups = Math.min(3, Math.max(0, res.length - 1), rank.length);
-  tell(r, { t: "end", rd, top: rank.slice(0, 20).map((q, i) => ({ n: q.n, pid: q.pid, c: q.c, pt: q.pt, cup: i < cups })), big: r.big, rare: r.rare }); if (!res.length) return;
+  const end = { t: "end", rd, top: rank.slice(0, 20).map((q, i) => ({ n: q.n, pid: q.pid, c: q.c, pt: q.pt, cup: i < cups })), big: r.big, rare: r.rare }; tell(r, end); r.end = JSON.stringify(end); if (setRd !== rd) { settled.clear(); setRd = rd; } for (const q of res) settled.set(q.pid, r.end); if (!res.length) return;
   const xp = new Map<string, number>(), plus = (p: string, n: number) => xp.set(p, (xp.get(p) || 0) + n);
   db.transaction(() => {
     for (const q of res) { Q.plus.run(20, q.pid); plus(q.pid, 20); }
@@ -394,9 +406,11 @@ function sunset(r: any, rd: number) {
   for (const q of res) {
     const i = rank.indexOf(q), cup = i >= 0 && i < cups ? i + 1 : 0; let run = 0;
     if (cup) { const o = runs.get(q.pid); run = o && o[0] === rd - 1 ? o[1] + 1 : 1; runs.set(q.pid, [rd, run]); }
-    for (const w of wsOf(q.pid)) { put(w, JSON.stringify({ t: "prize", rd, place: i + 1, of: res.length, cup, xp: xp.get(q.pid) || 0, cash: 10 + (cup ? CASH[cup - 1] : 0), run })); sendMe(w); }
+    const m = JSON.stringify({ t: "prize", rd, place: i + 1, of: res.length, cup, xp: xp.get(q.pid) || 0, cash: 10 + (cup ? CASH[cup - 1] : 0), run }); owed.set(q.pid, { rd, m });
+    for (const w of wsOf(q.pid)) { put(w, m); sendMe(w); }
   }
   if (runs.size > 5000) for (const [k, o] of runs) if (o[0] < rd - 1) runs.delete(k);
+  for (const [k, o] of owed) if (o.rd < rd - 270) owed.delete(k);
 }
 
 /* ---------- web ---------- */
@@ -487,7 +501,7 @@ Bun.serve({
     },
     close(ws: any) {
       if (ws.data.gate) return; total--; const d = ws.data, r = d.room; if (!r) return; r.ps.delete(d.id);
-      if (!r.ps.size) rooms = rooms.filter(x => x !== r); else tell(r, { t: "bye", id: d.id });
+      if (!r.ps.size && !waits(r)) rooms = rooms.filter(x => x !== r); else tell(r, { t: "bye", id: d.id });
     }
   }
 });
@@ -538,8 +552,10 @@ async function route(q: Request, srv: any): Promise<any> {
 setInterval(() => {
   const { rd, T } = clock();
   try { legendTick(rd, T); } catch (e) { console.error("legend", e); }
+  if (settled.size && setRd !== rd) settled.clear();
   for (const r of rooms) {
     if (r.rd === rd && !r.done && T >= DAY + 1.2) try { sunset(r, rd); } catch (e) { console.error("sunset", e); }
+    if (!r.ps.size && !waits(r)) { rooms = rooms.filter(x => x !== r); continue; }
     const mv = [...r.ps.values()].filter((w: any) => w.data.c).map((w: any) => [w.data.id, `"${w.data.id}":${JSON.stringify(w.data.c)}`]); if (!mv.length) continue;
     for (const w of r.ps.values()) { w.data.c = null; const t = mv.filter(m => m[0] !== w.data.id).map(m => m[1]).join(); if (t) put(w, `{"t":"up","d":{${t}}}`); }
   }
