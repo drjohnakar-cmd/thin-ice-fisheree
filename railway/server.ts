@@ -149,7 +149,10 @@ function legendTick(rd: number, T: number) {
 let rooms: any[] = [], total = 0;
 const put = (ws: any, t: string) => { if (ws.getBufferedAmount() > 600000) ws.terminate(); else ws.send(t); };
 const tell = (r: any, o: any, but?: any) => { const t = JSON.stringify(o); for (const w of r.ps.values()) if (w !== but) put(w, t); };
-const resOf = (r: any, rd: number) => { if (r.rd !== rd) { r.rd = rd; r.res = new Map(); r.big = null; r.rare = null; r.done = false; } return r.res; };
+const resOf = (r: any, rd: number) => { if (r.rd !== rd) { r.rd = rd; r.res = new Map(); r.all = []; r.big = null; r.rare = null; r.done = false; } return r.res; };
+/* the biggest fish and the rarest catch of a round: the first one of equal catches keeps it */
+const ratio = (q: any) => q.rar * 10 + q.w / SP[q.s].w[1];
+const lead = (r: any, c: any) => { const big = !r.big || c.w > r.big.w; if (big) r.big = c; if (!r.rare || ratio(c) > ratio(r.rare)) r.rare = c; return big; };
 const sendMe = (ws: any) => { const p: any = Q.byId.get(ws.data.pid); if (p) put(ws, JSON.stringify({ t: "me", id: p.id, xp: p.xp })); if (p) { const lv = S.levelOf(p.xp); if (ws.data.s.lv !== lv) { ws.data.s.lv = lv; (ws.data.c ??= {}).lv = lv; } } };
 const wsOf = (pid: string) => { const o: any[] = []; for (const r of rooms) for (const w of r.ps.values()) if (w.data.pid === pid) o.push(w); return o; };
 
@@ -232,9 +235,9 @@ async function safety(p: string, q: Request): Promise<Response> {
 /* ---------- deleting a career ----------
    Whoever holds the key can delete the career it opens, at once and for good. Everything that belongs to it goes, everyone else's careers, awards and
    catches stay as they are, and boards are worked out again from what is left. Two things are remembered: a one-way fingerprint of the key, so that an
-   old phone cannot bring the career back by saying hello, and the highest catch number ever given out, so that an old card link never shows someone
+   old phone cannot bring the career back by saying hello and a restored backup can be cleaned again, and the highest catch number ever given out, so that an old card link never shows someone
    else's fish. The fingerprint is not the career's public id and leads to no name, date or catch. */
-const goneOf = (k: any) => sha("gone:" + k), isGone = (k: any) => typeof k === "string" && KEY.test(k) && !!D.is.get(goneOf(k));
+const goneOf = (kh: string) => sha("gone:" + kh), isGone = (k: any) => typeof k === "string" && KEY.test(k) && !!D.is.get(goneOf(sha("key:" + k)));
 const D = {
   is: db.query("SELECT 1 FROM gone WHERE h=?"), add: db.query("INSERT OR IGNORE INTO gone VALUES(?)"), ids: db.query("SELECT id FROM catches WHERE pid=?"),
   mark: db.query("INSERT INTO marks SELECT 'catch',IFNULL(MAX(id),0) FROM catches WHERE true ON CONFLICT(k) DO UPDATE SET n=MAX(n,excluded.n)"),
@@ -243,6 +246,12 @@ const D = {
   sent: db.query("UPDATE reports SET by='' WHERE by=?"),
 };
 const erase = db.transaction((pid: string, h: string) => { D.mark.run(); D.sent.run(pid); for (const q of D.all) q.run(pid); D.add.run(h); });
+/* What a restored backup needs: every fingerprint and the highest number, checked by a sum so that a cut off copy is noticed. See railway/recover.ts. */
+const evidence = () => { const gone = (db.query("SELECT h FROM gone ORDER BY h").all() as any[]).map(g => g.h), mark = Math.max((db.query("SELECT IFNULL(MAX(id),0) m FROM catches").get() as any).m, (db.query("SELECT IFNULL(MAX(n),0) m FROM marks WHERE k='catch'").get() as any).m); return { v: 1, at: new Date().toISOString(), n: gone.length, mark, gone, sum: sha(mark + ":" + gone.join()) }; };
+/* THIN_ICE_DELETIONS: how many deletions there were at the last look. A store that knows of fewer is an old copy and is not opened. */
+{ const want = Number(Bun.env.THIN_ICE_DELETIONS) || 0, have = evidence().n;
+  if (have < want) { console.error(`The career store knows of ${have} deleted careers, but there were at least ${want}. It is an older copy. Clean it with railway/recover.ts first.`); process.exit(1); }
+  for (const p of db.query("SELECT id,kh FROM players").all() as any[]) if (D.is.get(goneOf(p.kh))) { erase(p.id, goneOf(p.kh)); console.warn("A deleted career was back in the store and has been removed again"); } }
 async function goodbye(q: Request): Promise<Response> {
   if (!allow("del:" + ipOf(q), 20, 6e5)) return json({ error: "slow down" }, 429);
   let j: any = null; try { j = JSON.parse(await q.text()); } catch { } const k = j?.key; if (typeof k !== "string" || !KEY.test(k) || !PID.test(j.id)) return json({}, 400);
@@ -252,11 +261,12 @@ async function goodbye(q: Request): Promise<Response> {
   if (!p) return isGone(k) ? json({ gone: true, before: true }) : json({}, 404);
   if (p.id !== j.id) return json({ error: "another career" }, 409);
   const pid = p.id, ids = (D.ids.all(pid) as any[]).map(c => c.id);
-  erase(pid, goneOf(k));
+  erase(pid, goneOf(p.kh));
   for (const id of ids) drawn.delete(id); boards.clear(); wins1 = null; winsT = 0;
   for (const m of [issues, quiet, muters, heard, runs]) m.delete(pid); hits.delete("say:" + pid);
   for (const a of heard.values()) for (const q of a) q.to = q.to.filter(x => x !== pid);
-  for (const r of rooms) { r.res?.delete(pid); if (r.big?.pid === pid) r.big = null; if (r.rare?.pid === pid) r.rare = null; }
+  /* a round still running: the two prizes go to the best of what the others caught in it. A round that has ended keeps the prizes it gave out */
+  for (const r of rooms) { r.res?.delete(pid); if (!r.all?.some((c: any) => c.pid === pid)) continue; const was = r.big; r.all = r.all.filter((c: any) => c.pid !== pid); r.big = r.rare = null; for (const c of r.all) lead(r, c); if (!r.done && r.big && r.big !== was) tell(r, { t: "big", ...r.big }); }
   for (const w of wsOf(pid)) { put(w, '{"t":"gone"}'); w.data.pid = undefined; w.data.s = {}; w.data.c = null; w.close(4003, "career deleted"); }
   try { db.exec("PRAGMA wal_checkpoint(TRUNCATE)"); } catch (e) { console.error("checkpoint", e); }
   return json({ gone: true });
@@ -266,9 +276,10 @@ async function review(p: string, q: Request): Promise<Response> {
   const H = { "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer", "x-frame-options": "DENY", "content-security-policy": "default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';connect-src 'self';base-uri 'none';form-action 'none'" };
   if (!REVIEW) return new Response("Not found", { status: 404 });
   if (p === "/review" && q.method === "GET") return new Response(REVIEWPAGE, { headers: { ...H, "content-type": "text/html; charset=utf-8" } });
-  if (p !== "/review/data" || q.method !== "POST") return new Response("Not found", { status: 404 });
+  if (p !== "/review/data" && p !== "/review/deletions" || q.method !== "POST") return new Response("Not found", { status: 404 });
   const ip = ipOf(q), bad = hits.get("rev:" + ip); if (bad && Date.now() < bad[1] && bad[0] >= 8) return json({ error: "slow down" }, 429);
   if (!same(q.headers.get("x-review-key") || "", REVIEW)) { allow("rev:" + ip, 8, 6e5); return json({}, 401); }
+  if (p === "/review/deletions") return new Response(JSON.stringify(evidence()), { headers: { ...H, "content-type": "application/json" } });
   let j: any = {}; try { j = JSON.parse(await q.text()); } catch { }
   const act = { close: "No action", name: "Name replaced", nameok: "Name allowed again", chat: "Chat turned off", chatok: "Chat turned on again" } as any;
   if (j.act && act[j.act]) {
@@ -345,8 +356,7 @@ function command(ws: any, j: any) {
     if (g.j != null) return;
     const res = resOf(r, rd), me = res.get(d.pid) || { n: d.name, pid: d.pid, pt: 0, cnt: 0 }; me.n = d.name; me.c = S.clamp(Math.round(Number(d.s.c) || 0), 0, 5); me.cnt++; res.set(d.pid, me);
     const c = { n: d.name, pid: d.pid, s: g.s, v: g.v, w: g.w, rar: g.rar, at: now };
-    if (!r.big || g.w > r.big.w) { r.big = c; tell(r, { t: "big", ...c }); }
-    const ratio = (q: any) => q.rar * 10 + q.w / SP[q.s].w[1]; if (!r.rare || ratio(c) > ratio(r.rare)) r.rare = c;
+    r.all.push(c); if (lead(r, c)) tell(r, { t: "big", ...c });
     if (f.leg) { for (const q of rooms) if (q.lake === r.lake) tell(q, { t: "legdone", lake: r.lake, pid: d.pid, n: d.name, w: g.w }); }
     else if (g.rec) tell(r, { t: "news", k: g.rec, n: d.name, s: g.s, v: g.v, w: g.w }, ws); else if (g.rar >= 3) tell(r, { t: "news", n: d.name, s: g.s, v: g.v, w: g.w }, ws);
     return;
@@ -482,7 +492,7 @@ async function route(q: Request, srv: any): Promise<any> {
       return srv.upgrade(q, { data: { lake, ip: ipOf(q), gate: S.fits(u.searchParams.get("p"), MIN, MAX), legacy: !u.searchParams.has("p") } } as any) ? undefined : new Response("", { status: 400 });
     }
     if ((p === "/api/report" || p === "/api/blocks") && q.method === "POST") return safety(p, q);
-    if (p === "/review" || p === "/review/data") return review(p, q);
+    if (p === "/review" || p === "/review/data" || p === "/review/deletions") return review(p, q);
     if (p === "/api/run") return json({ run: RUN });
     if (p === "/health") return new Response("ok");
     if (p === "/api/lakes") { const c = Array(LAKES).fill(0); for (const r of rooms) c[r.lake] += r.ps.size; return json({ now: Date.now() + SHIFT, min: MIN, max: MAX, lakes: c, saved: !temp, cards: !!cards, share: shareBase, contact: CONTACT, ...winners() }); }
