@@ -83,7 +83,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .book{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.book div{background:#1d3754;border-radius:10px;padding:8px 12px 12px;font-size:15px;line-height:1.35}.book div.no{background:#17304b}.book canvas{width:100%;height:74px;display:block}.book b{display:block;font-size:17px}.book span{font-weight:500}.book em{font-style:normal;color:#ffcf9e}
 .key{background:#17304b;border-radius:10px;padding:4px 18px}.key summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:9px;font-weight:600;list-style:none}.key summary::-webkit-details-marker{display:none}.key summary::before{content:'+';font:400 20px/1 var(--slab);color:#ffcf9e;width:14px}.key[open] summary::before{content:'-'}.key>div{display:grid;gap:10px;padding:4px 0 14px}
 .ttl{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}.ttl p{background:#2c5a45;border-radius:8px;padding:9px 12px;line-height:1.3}.ttl b{display:block}.ttl span{font-weight:500;font-size:14px}.ttl p.now{background:var(--org);color:#1c0d02}.ttl p.no{background:#17304b;color:#b9cbe0}.cups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.cups div{background:#1d3754;border-radius:10px;padding:10px 12px;text-align:center}.cups div.no{background:#17304b;color:#b9cbe0}.cups canvas{width:100%;height:58px;display:block}.cups b{display:block}.cups span{font-weight:500;font-size:14px;line-height:1.3;display:block}
-.key p{font-weight:500;max-width:64ch}.key input{font:700 17px Barlow,sans-serif;min-height:44px;width:min(330px,100%);border-radius:6px;border:2px solid #ffffff55;background:#0b1a2e;color:#fff;padding:6px 12px;text-transform:uppercase;user-select:text;-webkit-user-select:text}
+.key p{font-weight:500;max-width:64ch}.key.none .kh{display:none}.key .warn{background:#b3261e;color:#fff}.key button:disabled{opacity:.55;cursor:default}.key input{font:700 17px Barlow,sans-serif;min-height:44px;width:min(330px,100%);border-radius:6px;border:2px solid #ffffff55;background:#0b1a2e;color:#fff;padding:6px 12px;text-transform:uppercase;user-select:text;-webkit-user-select:text}
 #awards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}#awards p{background:#1d3754;border-radius:10px;padding:10px 14px;font-weight:500}#awards b{display:block;font:400 20px/1.2 var(--slab);color:#ffcf9e}#rl .who{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:620px){.hero{grid-template-columns:minmax(0,1fr)}.hero canvas{height:180px}.book{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #top{font-size:14px;text-shadow:0 1px 3px #0b1a2e;white-space:pre-line}
@@ -273,12 +273,18 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <details class="key" id="pkey" hidden>
     <summary>Move or restore your career</summary>
     <div>
-    <p>Your career is saved to this device, with no sign-up. To open it on another phone or computer, or get it back after clearing your browser, use your career key. Anyone who has the key can play as you, so keep it private.</p>
+    <p class="kh">Your career is saved to this device, with no sign-up. To open it on another phone or computer, or get it back after clearing your browser, use your career key. Anyone who has the key can play as you, so keep it private.</p>
     <button class="alt" id="knew" hidden style="justify-self:start">Start a new career</button>
     <div class="row" id="kown"><button class="alt" id="kshow">Show my key</button><button class="alt" id="kcopy" hidden>Copy</button><b id="kval" style="font-size:19px;user-select:text;-webkit-user-select:text"></b></div>
-    <p>Have a key from another device? Entering it here replaces the career on this device, so save this one's key first.</p>
+    <p>Have a key from another device? <span class="kh">Entering it here replaces the career on this device, so save this one's key first.</span></p>
     <div class="row"><input id="kin" autocomplete="off" spellcheck="false" aria-label="Career key" placeholder="XXXXX-XXXXX-XXXXX-XXXXX"><button class="alt" id="kuse">Open career</button></div>
     <p id="kmsg"></p>
+  </div></details>
+  <details class="key" id="pdel" hidden><summary>Delete my career</summary><div>
+    <p><b id="dwho"></b></p>
+    <p>Delete your online career? This permanently removes your online progress, catches, awards and leaderboard entries across devices. Your shared card links will stop working. Copies others saved may remain. Your solo season stays on this device.</p>
+    <div class="row"><button class="alt" id="dno">Cancel</button><button class="alt warn" id="dyes">Delete my career</button></div>
+    <p id="dmsg" role="status"></p>
   </div></details>
 </div></div>
 <section class="scr solid" id="how" hidden><div>
@@ -996,11 +1002,11 @@ async function netBoot(){
    w.onmessage=e=>{if(NET.ws!==w)return;let m;try{m=JSON.parse(e.data)}catch(_){return}
     if(m.t==='old'||m.t==='ahead')return stop(m.t);
     if(m.t==='hi'){const g=fits(PROTO,m.min,m.max);if(g)return stop(g);
-     clearTimeout(to);if(!APP&&NET.build&&m.b&&m.b!==NET.build&&done){NET.want=null;if(st==='play')flash('The game was updated','Reloading. Your career is safe',4);setTimeout(()=>location.reload(),st==='play'?2500:0);return}NET.build=m.b||NET.build;greeted++;NET.off=m.now-Date.now();NET.raw=m.peers||{};NET.peers={};for(const k in NET.raw)heard(k,NET.raw[k]);NET.up=true;sent={};tries=0;NET.cmd({q:'hello',key:careerKey(),n:nick,c:mc});if(done){if(st==='play')NET.cmd({q:'start',rd:round});if(Math.floor(now()/1000/(DAY+GAP))===round)for(const m of NET.pend.values())NET.cmd(m);else NET.pend.clear()}if(!done){done=1;ok()}}
+     clearTimeout(to);if(!APP&&NET.build&&m.b&&m.b!==NET.build&&done){NET.want=null;if(st==='play')flash('The game was updated','Reloading. Your career is safe',4);setTimeout(()=>location.reload(),st==='play'?2500:0);return}NET.build=m.b||NET.build;greeted++;NET.off=m.now-Date.now();NET.raw=m.peers||{};NET.peers={};for(const k in NET.raw)heard(k,NET.raw[k]);NET.up=true;sent={};tries=0;NET.cmd({q:'hello',key:NET.hk=careerKey(),n:nick,c:mc});if(done){if(st==='play')NET.cmd({q:'start',rd:round});if(Math.floor(now()/1000/(DAY+GAP))===round)for(const m of NET.pend.values())NET.cmd(m);else NET.pend.clear()}if(!done){done=1;ok()}}
     else if(m.t==='up'){for(const k in m.d){NET.raw[k]={...(NET.raw[k]||{}),...m.d[k]};heard(k,NET.raw[k])}}
     else if(chatMsg(m)||careerMsg(m)){}
     else if(m.t==='bye'){delete NET.raw[m.id];delete NET.peers[m.id]}};
-   w.onclose=e=>{clearTimeout(to);if(NET.ws!==w)return drop();if(e.code===4001||e.code===4002){NET.up=false;NET.peers={};return stop(e.code===4001?'old':'ahead')}NET.up=false;NET.peers={};if(!mine())return drop();if(!done&&++tries>2){NET.want=null;no(new Error('closed'));return}/* asleep: no attempt, NET.again makes it on waking */re=setTimeout(()=>{if(!mine())drop();else if(!asleep)go()},Math.min(8000,700*2**Math.min(tries++,4)))}};
+   w.onclose=e=>{clearTimeout(to);if(NET.ws!==w)return drop();if(e.code===4001||e.code===4002){NET.up=false;NET.peers={};return stop(e.code===4001?'old':'ahead')}NET.up=false;NET.peers={};if(!mine())return drop();if(e.code===4003&&done)return goneNow();if(!done&&++tries>2){NET.want=null;no(new Error('closed'));return}/* asleep: no attempt, NET.again makes it on waking */re=setTimeout(()=>{if(!mine())drop();else if(!asleep)go()},Math.min(8000,700*2**Math.min(tries++,4)))}};
   /* a new round can begin while the app is away: join on waking */
   if(!asleep)go()});
  NET.cmd=d=>{if(NET.ws&&NET.ws.readyState===1)NET.ws.send(JSON.stringify(d))};
@@ -1626,12 +1632,12 @@ async function headOut(now1){
 async function headOut2(now1){
  if(!online){build(sv.lv);lastHint='';show('play');document.activeElement?.blur?.();return}
  $('bgo').disabled=true;if(!$('bgo').textContent.startsWith('Next'))$('bgo').textContent='Walking out...';
- if(APP){try{await keyOpen()}catch(e){if(online){title();openProf()}return}if(NET.gate||!online)return}
+ try{await keyOpen()}catch(e){if(online){title();openProf()}return}if(APP&&(NET.gate||!online))return;
  try{await whoAmI();if(APP&&(NET.gate||!online))return;if(!NET.up||NET.at!==lakeI){if(NET.at!=null&&NET.at!==lakeI)NET.leave();await NET.join(lakeI);NET.at=lakeI}
   const q=now()/1000,rd=Math.floor(q/(DAY+GAP)),t=q-rd*(DAY+GAP);if(t>DAY-(now1===1?4:45)){if(st!=='brief')show('brief');$('bgo').textContent=`Next round in ${mmss(Math.ceil(DAY+GAP-t))}`;$('bnow').hidden=t>DAY-12;$('bnow').textContent=`Play the last ${mmss(DAY-t)}`;const B=++waitN;setTimeout(()=>{if(st==='brief'&&online&&B===waitN)headOut()},400);return}$('bnow').hidden=true;waitN++;
   round=rd;sent={};NET.big=NET.end=null;NET.pend.clear();if(NET.kind==='ws'){NET.fish=null;NET.cmd({q:'start',rd});for(let i=0;i<50&&!NET.fish&&online&&!NET.gate;i++)await new Promise(q=>setTimeout(q,100));if(!NET.fish)throw new Error('no fish')}
   build(lakeI,roundSeed(lakeI,rd),(now()/1000)-rd*(DAY+GAP));joinT=T;lastHint='';show('play');document.activeElement?.blur?.();$('bgo').disabled=false;$('bgo').textContent='Head out'}
- catch(e){NET.at=null;if(NET.gate||!online)return;$('bgo').disabled=false;$('bgo').textContent='Try again';if(st!=='brief')show('brief');$('btext').textContent='Could not reach the lake. Check your connection and try again.'}}
+ catch(e){NET.at=null;if(e.message==='deleted'){if(online)title();openProf();return}if(NET.gate||!online)return;$('bgo').disabled=false;$('bgo').textContent='Try again';if(st!=='brief')show('brief');$('btext').textContent='Could not reach the lake. Check your connection and try again.'}}
 function quit(){if(online){NET.leave&&NET.leave();NET.at=null}title()}
 function brief(){const l=LV[online?lakeI:sv.lv];$('bday').textContent=online?`Online derby. ${l.d}`:`Day ${sv.lv+1} of 5. ${l.d}`;$('bqp').hidden=online;$('brec').hidden=!online||NET.kind!=='ws';$('bnow').hidden=true;waitN++;$('bgo').textContent='Head out';$('bgo').disabled=false;$('bname').textContent=l.n;$('btext').textContent=l.x;$('bqq').textContent=l.q+' lb';shop();show('brief');$('brief').scrollTop=0}
 function finish(why,lost){
@@ -1669,7 +1675,7 @@ const goodKey=k=>/^[0-9A-HJKMNP-TV-Z]{20}$/.test(k),newKey=()=>[...crypto.getRan
 /* In the iPhone app the key lives in the Keychain and nowhere else. Only an empty Keychain on a phone that never had a career starts a new one.
    closed: it could not be read or written now; missing: this phone had a career and its key is gone; damaged: what is there is not a key.
    In all three online play waits, and nothing is replaced until the player enters a key or asks for a new career. */
-const vault=async(m,o)=>{const C=window.Capacitor;let q;try{q=await C.nativePromise('CareerVault',m,o||{})}catch(e){if(e&&e.code==='unwritten')throw new Error('unwritten')}if(!q||!/^(found|empty|stored)$/.test(q.state))throw new Error('closed');return q};
+const vault=async(m,o)=>{const C=window.Capacitor;let q;try{q=await C.nativePromise('CareerVault',m,o||{})}catch(e){if(e&&e.code==='unwritten')throw new Error('unwritten')}if(!q||!/^(found|empty|stored|removed|other)$/.test(q.state))throw new Error('closed');return q};
 const HAD='thin-ice-had';let keyJob=null,keyWrite=null;
 /* 'unwritten' is the only answer that proves the old key is still there. After any other trouble nobody knows which key was saved, so no career
    stays open until the Keychain itself has been read again. */
@@ -1677,10 +1683,10 @@ async function keyStore(k){mem(EDIT,edits='');try{if((await vault('store',{key:k
   if(e.message==='unwritten')throw e;keyMem='';NET.me=null;if(NET.leave){NET.leave();NET.at=null}
   let q=null;try{q=await vault('read')}catch(_){}if(!q||q.state!=='found'||!goodKey(q.key))throw new Error('unsure');if(q.key!==k){keyMem=q.key;throw new Error('unwritten')}}
  keyMem=k;try{localStorage.setItem(HAD,'1')}catch(e){}}
-function keyOpen(){if(!APP)return Promise.resolve(careerKey());if(keyWrite)return keyWrite.then(keyOpen);if(keyMem)return Promise.resolve(keyMem);return keyJob=keyJob||(async()=>{const q=await vault('read');
+function keyOpen(){if(!APP)return careerKey()?Promise.resolve(keyMem):Promise.reject(new Error('deleted'));if(keyWrite)return keyWrite.then(keyOpen);if(keyMem)return Promise.resolve(keyMem);return keyJob=keyJob||(async()=>{const q=await vault('read');
  if(q.state==='found'){if(!goodKey(q.key))throw new Error('damaged');keyMem=q.key;try{localStorage.setItem(HAD,'1');if(localStorage.getItem(KK)===keyMem)localStorage.removeItem(KK)}catch(e){}return keyMem}
  let old,had;try{old=localStorage.getItem(KK)||'';had=localStorage.getItem(HAD)}catch(e){throw new Error('closed')}
- if(!goodKey(old)&&had)throw new Error('missing');
+ if(!goodKey(old)&&had)throw new Error(had==='gone'?'deleted':'missing');
  await keyStore(goodKey(old)?old:newKey());try{localStorage.removeItem(KK)}catch(e){}return keyMem})().finally(()=>{keyJob=null})}
 /* The name and jacket colour on this phone may belong to another career than the key: after a reinstall, or when a save could not be confirmed.
    Joining would write them over the right ones, so in the app the career on the server settles it first. Its own name and colour win, unless the
@@ -1691,15 +1697,28 @@ let meOk='',edits=mem(EDIT);
 const edited=c=>{if(APP&&!edits.includes(c))mem(EDIT,edits+=c)};
 function wear(p,c=''){if(!c.includes('n')){nick=cleanName(p.name);$('nick').value=nick;mem('thin-ice-nick',nick)}if(!c.includes('c')){mc=Math.round(num(p.color,0,5));mem('thin-ice-col',String(mc));swatch()}}
 function settleCareer(k,p){if(k!==keyMem)return;if(p&&mem(WHO)!==p.id){wear(p,edits);mem(WHO,p.id)}mem(EDIT,edits='');meOk=k}
-async function whoAmI(){if(!APP||meOk===keyMem)return;const k=keyMem,q=await careerOf(k);if(q.status!==404&&!q.ok)throw new Error('who');const p=q.ok?await q.json():null;if(k!==keyMem){await keyOpen();return whoAmI()}settleCareer(k,p)}
+async function whoAmI(){if(!APP||meOk===keyMem)return;const k=keyMem,q=await careerOf(k);if(q.status===410){await careerGone(k);throw new Error('deleted')}if(q.status!==404&&!q.ok)throw new Error('who');const p=q.ok?await q.json():null;if(k!==keyMem){await keyOpen();return whoAmI()}settleCareer(k,p)}
 /* at the start, only to show the right name; it never makes a key and leaves every problem to the moment the career is needed */
 async function keyPeek(){try{const q=await vault('read');if(q.state==='found'&&goodKey(q.key)){await keyOpen();await whoAmI()}}catch(e){}}
 const KEYBAD={closed:'This iPhone could not open your saved career just now. Nothing was changed or replaced. Unlock the phone and try again. The solo season still works.',
  missing:'This iPhone had a career, but its key is no longer here. Enter your career key below to get it back, or start a new career.',
- damaged:'The career key saved on this iPhone cannot be read. Enter your career key below to get your career back, or start a new one.'};
-function careerKey(){if(APP)return keyMem;let k=keyMem;try{k=k||localStorage.getItem(KK)||''}catch(e){}if(!goodKey(k)){k=newKey();try{localStorage.setItem(KK,k)}catch(e){}}return keyMem=k}
+ damaged:'The career key saved on this iPhone cannot be read. Enter your career key below to get your career back, or start a new one.',
+ deleted:'Your online career was deleted. Start a new career when you want to fish online again. Your solo season is still here.'};
+function careerKey(){if(APP)return keyMem;let k=keyMem;try{k=k||localStorage.getItem(KK)||''}catch(e){}if(!goodKey(k)){if(mem(HAD)==='gone')return'';k=newKey();try{localStorage.setItem(KK,k)}catch(e){}}return keyMem=k}
+/* The server says that this career was deleted, here or on another device. Its key and everything kept on this device for it go; the solo season, blocks
+   made without a career and any other career stay. No new career starts until the player asks for one. Answers null if another career is open by now,
+   else whether the old key had to stay in the Keychain. It opens nothing any more, and the next start tries again to remove it. */
+async function careerGone(k){if(!k||k!==keyMem)return null;keyMem=meOk='';NET.me=null;if(NET.leave){NET.leave();NET.at=null}
+ mem(HAD,'gone');mem(WHO,'');mem(EDIT,edits='');if(mem(KK)===k)mem(KK,'');
+ {const wait={...BLK.wait};delete wait[BLK.id];BLK={id:'',list:[],todo:{},wait};blkFull=false;blkApply()}
+ nick='Angler '+Math.floor(rnd(100,999));mem('thin-ice-nick',nick);$('nick').value=nick;mc=Math.floor(Math.random()*6);mem('thin-ice-col',String(mc));swatch();
+ if(online)title();if(!APP)return false;const w=vault('remove',{key:k});keyWrite=w.catch(()=>{}).finally(()=>{keyWrite=null});try{await w;return false}catch(e){return true}}
+function openGone(kept){++profN;kAsk();clearK();profW=delW=null;$('prof').hidden=false;$('prof').scrollTop=0;$('pname').textContent='My career';$('pmsg').textContent=KEYBAD.deleted+(kept?' The old key is still saved on this iPhone, but it opens nothing. The app removes it the next time it can.':'');
+ $('pbody').hidden=$('kown').hidden=$('pact').hidden=$('pblk').hidden=$('pdel').hidden=true;$('kval').textContent=$('kmsg').textContent='';$('knew').hidden=$('pkey').hidden=false;$('pkey').open=true;$('pkey').classList.add('none')}
+const goneNow=()=>{careerGone(NET.hk).then(kept=>{if(kept!==null)openGone(kept)})};
 const pretty=k=>k.match(/.{5}/g).join('-');
 function careerMsg(m){
+ if(m.t==='gone'){goneNow();return 1}
  if(m.t==='me'){const was=NET.me;NET.me=m;if(APP&&meOk===keyMem)mem(WHO,m.id);syncBlocks();if(was&&levelOf(m.xp)>levelOf(was.xp)){const n=levelOf(m.xp);toast(titleOf(n)!==titleOf(n-1)?`Level ${n}. You are now ${/^[AEIOU]/.test(titleOf(n))?'an':'a'} ${titleOf(n)}!`:`Level ${n}!`);S.lead()}return 1}
  if(m.t==='fish'){const fresh=NET.sid&&NET.sid!==m.sid&&st==='play'&&m.rd===round;NET.sid=m.sid;NET.leg=m.f.find(q=>q[1]===-2)||null;m.f=m.f.filter(q=>q[1]!==-2);NET.fish=m.f;if(m.big)NET.big=m.big;if(fresh){NET.pend.clear();for(let l=0;l<LN;l++){const keep=FISH[l].filter(f=>f===P.fi);FISH[l].length=0;FISH[l].push(...keep)}for(const q of m.f)putFish(q)}return 1}
  if(m.t==='legdone'){NET.leg=null;if(st==='play'){const mine=NET.me&&NET.me.id===m.pid;for(const l of FISH)for(let i=l.length-1;i>=0;i--)if(l[i].leg!=null&&l[i]!==P.fi)l.splice(i,1);if(!mine){if(P.fi&&P.fi.leg!=null&&!P.wait){say(P.hole.x,-80,`${nameOf(m)} got it first!`,'#ffd58a',1);FISH[P.l].splice(FISH[P.l].indexOf(P.fi),1);endFight()}flash('A legend is on the ice',`${nameOf(m)} landed ${LEG[m.lake].n}, ${num(m.w,0,999).toFixed(1)} lb`,12);S.lead()}}return 1}
@@ -1738,14 +1757,15 @@ $('cclose').onclick=()=>{$('cardv').hidden=true};
 const LIVE='https://thin-ice-fisheree-production.up.railway.app/';
 let profN=0;
 async function openProf(id){const n=++profN;
- const own=!id||(NET.me&&NET.me.id===id);$('prof').hidden=false;$('prof').scrollTop=0;$('pbody').hidden=true;$('pkey').hidden=true;$('pkey').open=false;$('pname').textContent=own?nick:'Angler';$('pmsg').textContent='Opening career...';$('knew').hidden=true;$('kown').hidden=false;$('pact').hidden=$('pblk').hidden=true;profW=null;kAsk();clearK();
+ const own=!id||(NET.me&&NET.me.id===id);$('prof').hidden=false;$('prof').scrollTop=0;$('pbody').hidden=true;$('pkey').hidden=true;$('pkey').open=false;$('pkey').classList.remove('none');$('pname').textContent=own?nick:'Angler';$('pmsg').textContent='Opening career...';$('knew').hidden=true;$('kown').hidden=false;$('pact').hidden=$('pblk').hidden=$('pdel').hidden=true;profW=delW=null;kAsk();clearK();
  if(NET.kind!=='ws'){if(APP)return showProf(noCareer(),true,'Your career opens as soon as the lakes can be reached.');showProf(noCareer(),true,'Careers are kept on the online game: ');const a=document.createElement('a');a.href=LIVE;a.target='_blank';a.rel='noopener';a.style.color='#ffcf9e';a.textContent=LIVE.slice(8,-1);$('pmsg').append(a);return}
- if(own&&APP)try{await keyOpen()}catch(e){if(n!==profN)return;const w=KEYBAD[e.message]?e.message:'closed';$('pname').textContent='My career';$('pmsg').textContent=KEYBAD[w];if(w!=='closed'){$('kown').hidden=true;$('knew').hidden=false;$('pkey').hidden=false;$('pkey').open=true}return}
+ if(own)try{await keyOpen()}catch(e){if(n!==profN)return;if(e.message==='deleted')return openGone(false);const w=KEYBAD[e.message]?e.message:'closed';$('pname').textContent='My career';$('pmsg').textContent=KEYBAD[w];if(w!=='closed'){$('kown').hidden=true;$('knew').hidden=false;$('pkey').hidden=false;$('pkey').open=true}return}
  const k0=careerKey();try{const q=own?await careerOf(k0):await fetch(BASE+'/api/player/'+id);if(n!==profN)return;
-  if(own)$('pkey').hidden=false;if(q.status===404){if(own)showProf(noCareer(),true,'Everything here is waiting for you. Your first online fish starts your career.');else $('pmsg').textContent='No career yet.';return}if(!q.ok)throw 0;const p=await q.json();if(own&&APP)settleCareer(k0,p);if(n===profN)showProf(p,own)}
+  if(own&&q.status===410){const kept=await careerGone(k0);if(n===profN&&kept!==null)openGone(kept);return}if(own)$('pkey').hidden=false;if(q.status===404){if(own)showProf(noCareer(),true,'Everything here is waiting for you. Your first online fish starts your career.');else $('pmsg').textContent='No career yet.';return}if(!q.ok)throw 0;const p=await q.json();if(own&&APP)settleCareer(k0,p);if(n===profN)showProf(p,own)}
  catch(e){if(n===profN)$('pmsg').textContent='Could not open this career. Try again in a moment.'}}
 const noCareer=()=>({xp:0,fish:0,lb:0,wins:0,silver:0,bronze:0,bigwins:0,rarewins:0,earned:0,rescues:0,species:[],junk:[],big:null});
 function showProf(p,own,note=''){
+ if(own&&p.id){delW={key:careerKey(),id:p.id};$('dwho').textContent=`${cleanName(p.name)}, level ${levelOf(p.xp)}, ${p.fish} fish caught`;$('pdel').open=false;$('pdel').hidden=false;$('dmsg').textContent='';$('dyes').textContent='Delete my career'}
  if(own){blockList();syncBlocks().then(()=>{if(!$('prof').hidden&&!profW)blockList()})}else if(p.id){profW=p;$('pact').hidden=false}$('pmsg').textContent=p.temp?'The career store is offline right now, so new progress may not be kept.':note;$('pbody').hidden=false;const name=own?nick:nameOf({pid:p.id,name:p.name});$('pname').textContent=name;
  const n=levelOf(p.xp),a=xpFor(n),b=xpFor(n+1);$('ptitle').textContent=titleOf(n);$('plevel').textContent=`Level ${n}`;$('pxp').style.width=clamp((p.xp-a)/(b-a)*100,2,100)+'%';const nt=TITLES.find(t=>t[0]>n);$('pnext').textContent=`${b-p.xp} XP to level ${n+1}`+(nt?`. ${nt[1]} at level ${nt[0]}`:'');
  const got={};for(const q of p.species){const o=got[q.s]=got[q.s]||{n:0,best:null,v:{}};o.n+=q.n;if(!o.best||q.best>o.best.best)o.best=q;if(q.v)o.v[q.v]=q}
@@ -1816,7 +1836,7 @@ function repBlock(){const on=muted.has(repW.pid);$('repb').textContent=on?'Unblo
 $('repb').onclick=async()=>{const t=repN,w=repW,on=!muted.has(w.pid);$('repb').disabled=true;const a=await setBlock(w.pid,on,w.n);$('repb').disabled=false;if(t!==repN)return;repBlock();if(a==='old')return;$('repm').textContent=(on?BLKSAY:UNSAY)[a];if(!$('prof').hidden&&profW&&profW.id===w.pid)$('pname').textContent=on?'Blocked angler':w.n};
 const shutRep=()=>{repN++;$('rep').hidden=true};$('repx').onclick=shutRep;
 addEventListener('keydown',e=>{if($('rep').hidden)return;if(e.code==='Escape')shutRep();e.stopImmediatePropagation()},true);
-let profW=null;$('prep').onclick=()=>{if(profW)openRep(profW.id,cleanName(profW.name))};
+let profW=null,delW=null;$('prep').onclick=()=>{if(profW)openRep(profW.id,cleanName(profW.name))};
 function blockList(){const B=$('pbl');B.textContent='';const L=[...muted].map(p=>({pid:p,name:(BLK.list.find(b=>b.pid===p)||{}).name||(BLK.todo[p]||[])[1]||lone.get(p)||'',wait:!BLK.list.some(b=>b.pid===p)}));$('pblk').hidden=!L.length;for(const q of L){const p=document.createElement('p'),b=document.createElement('button');b.className='alt';b.textContent='Unblock';p.append((q.name?cleanName(q.name):'An angler')+(q.wait?blkFull?', on this phone only, the list is full':', on this phone only so far':''),b);b.onclick=async()=>{b.disabled=true;await setBlock(q.pid,false,q.name);blockList()};B.append(p)}}
 function chatNote(t,w){$('chm').textContent=t||'Only anglers close to you see this. Keep it friendly and keep personal details to yourself.';$('chm').className=w?'warn':''}
 function chatLog(){const B=$('chl');B.textContent='';for(const q of chlog.slice(-20)){if(q.pid&&muted.has(q.pid))continue;const p=document.createElement('p'),t=document.createElement('span'),b=document.createElement('b');b.textContent=(q.pid?q.n:'You')+': ';t.append(b,q.m);p.append(t);if(q.pid){const m=document.createElement('button');m.type='button';m.textContent='Report or block';m.setAttribute('aria-label','Report or block '+q.n);m.onclick=()=>openRep(q.pid,q.n);p.append(m)}B.append(p)}B.scrollTop=B.scrollHeight}
@@ -1862,21 +1882,22 @@ $('kcopy').onclick=()=>{copyText(pretty(careerKey())).then(()=>{$('kmsg').textCo
 let keyBusy=false,keyTurn=0,kWant='',kFrom='';
 function kAsk(){keyTurn++;kWant=kFrom='';$('kuse').textContent='Open career'}
 $('kin').addEventListener('input',()=>{kAsk();$('kmsg').textContent=''});
-async function keyTurnOf(f){if(keyBusy)return;keyBusy=true;$('kuse').disabled=$('knew').disabled=true;const n=keyTurn;
- try{await f(()=>n===keyTurn&&st!=='play'&&!busy&&!$('prof').hidden)}finally{keyBusy=false;$('kuse').disabled=$('knew').disabled=false}}
+async function keyTurnOf(f){if(keyBusy)return;keyBusy=true;$('kuse').disabled=$('knew').disabled=$('dyes').disabled=true;const n=keyTurn;
+ try{await f(()=>n===keyTurn&&st!=='play'&&!busy&&!$('prof').hidden)}finally{keyBusy=false;$('kuse').disabled=$('knew').disabled=$('dyes').disabled=false}}
 const keyPut=k=>{const w=keyStore(k);keyWrite=w.catch(()=>{}).finally(()=>{keyWrite=null});return w};
 const KEYNO={unwritten:'This iPhone could not save the key, so the career here stays open. Try again in a moment.',
  unsure:'This iPhone could not confirm which career it saved. Online play waits until it can. Close this page and open My career again.'};
-$('knew').onclick=()=>keyTurnOf(async live=>{let q;try{q=await vault('read')}catch(e){if(live())$('pmsg').textContent=KEYBAD.closed;return}if(!live())return;
- if(!goodKey(q.key))try{await keyPut(newKey())}catch(e){if(e.message==='unwritten')$('pmsg').textContent=KEYBAD.closed;else unsure();return}NET.me=null;if(!$('prof').hidden)openProf()});
+$('knew').onclick=()=>keyTurnOf(async live=>{if(!APP){mem(HAD,'');careerKey();return openProf()}let q;try{q=await vault('read')}catch(e){if(live())$('pmsg').textContent=KEYBAD.closed;return}if(!live())return;
+ /* a key that is there after all is used, unless its career was deleted */let use=goodKey(q.key);if(use)try{use=(await careerOf(q.key)).status!==410}catch(e){if(live())$('pmsg').textContent='Could not reach the lakes. Try again in a moment.';return}if(!live())return;
+ if(!use)try{await keyPut(newKey())}catch(e){if(e.message==='unwritten')$('pmsg').textContent=KEYBAD.closed;else unsure();return}NET.me=null;if(!$('prof').hidden)openProf()});
 /* nobody knows which career is saved: put the last one's page away and say it at the top */
 function unsure(){NET.me=null;$('pname').textContent='My career';$('pbody').hidden=true;$('kown').hidden=true;$('kval').textContent=$('kmsg').textContent=$('kin').value='';$('pmsg').textContent=KEYNO.unsure;$('prof').scrollTop=0}
 $('kuse').onclick=()=>keyTurnOf(async live=>{const say=t=>{$('kmsg').textContent=t;$('kmsg').scrollIntoView({block:'nearest'})},k=$('kin').value.toUpperCase().replace(/O/g,'0').replace(/[IL]/g,'1').replace(/[^0-9A-Z]/g,'');if(!goodKey(k))return say('That is not a full career key. It has 20 letters and numbers.');
  if(st==='play')return say('Finish or quit the current day first.');
  say('Checking...');let p,now='';
  try{if(APP){try{now=(await vault('read')).key||keyMem}catch(e){if(live())say(KEYBAD.closed);return}if(!live())return;if(k===now&&k===keyMem)return say('This career is already on this iPhone.')}
-  const q=await careerOf(k);if(!live())return;if(q.status===404)return say('No career found for that key.');if(!q.ok)throw 0;p=await q.json();
-  if(APP&&goodKey(now)&&now!==k&&!(kWant===k&&kFrom===now)){let played=true;try{played=(await careerOf(now)).status!==404}catch(e){}if(!live())return;
+  const q=await careerOf(k);if(!live())return;if(q.status===404)return say('No career found for that key.');if(q.status===410)return say('That career was deleted. Its key opens nothing any more.');if(!q.ok)throw 0;p=await q.json();
+  if(APP&&goodKey(now)&&now!==k&&!(kWant===k&&kFrom===now)){let played=true;try{played=![404,410].includes((await careerOf(now)).status)}catch(e){}if(!live())return;
    if(played){kWant=k;kFrom=now;$('kuse').textContent='Replace career';say(`Key found: ${cleanName(p.name)}, level ${levelOf(p.xp)}. Opening it replaces the career on this iPhone. Save this one's key first, then press Replace career.`);await new Promise(r=>setTimeout(r,400));return}}
   if(!live())return}
  catch(e){if(live())say('Could not check the key. Try again in a moment.');return}
@@ -1884,7 +1905,19 @@ $('kuse').onclick=()=>keyTurnOf(async live=>{const say=t=>{$('kmsg').textContent
  if(APP)try{await keyPut(k)}catch(e){kAsk();return e.message==='unwritten'?say(KEYNO.unwritten):unsure()}
  else{keyMem=k;try{localStorage.setItem(KK,k)}catch(e){}}
  kAsk();NET.me=null;if(NET.leave){NET.leave();NET.at=null}wear(p);if(APP){mem(WHO,p.id);meOk=k}blkCareer();syncBlocks();$('kin').value='';$('kval').textContent='';$('kcopy').hidden=true;
- $('pname').textContent=nick;$('knew').hidden=true;$('kown').hidden=false;showProf(p,true);say('Welcome back. This career is now on this device.')});
+ $('pkey').classList.remove('none');$('pname').textContent=nick;$('knew').hidden=true;$('kown').hidden=false;showProf(p,true);say('Welcome back. This career is now on this device.')});
+/* ---------- deleting the career: only by pressing the button, once per press, and never again by itself ---------- */
+let delAt=0;$('pdel').addEventListener('toggle',()=>{delAt=performance.now();if($('pdel').open)$('pdel').scrollIntoView({block:'nearest'})});
+$('dno').onclick=()=>{if(keyBusy)return;$('pdel').open=false;$('dmsg').textContent=''};
+const DELNO={lost:'No answer came back, so it is not known yet whether your career was deleted. Nothing is tried again by itself. Check your connection, then press Try again.',slow:'Too many tries. Nothing was deleted. Wait a few minutes.',
+ no:'The server refused. Nothing was deleted. Close this page, open My career again and try once more.',closed:'This iPhone could not open your saved career just now. Nothing was deleted. Unlock the phone and try again.',
+ other:'Another career is open on this device now. Nothing was deleted. Close this page and open My career again.',play:'Finish or quit the current day first. Nothing was deleted.'};
+$('dyes').onclick=()=>keyTurnOf(async live=>{const w=delW,say=t=>{$('dmsg').textContent=t;$('dmsg').scrollIntoView({block:'nearest'})};if(!w||performance.now()-delAt<450)return;if(!live()||st==='pause')return say(DELNO.play);say('Deleting...');$('dno').disabled=true;
+ try{let now=careerKey();if(APP)try{now=(await vault('read')).key}catch(e){return say(DELNO.closed)}if(now!==w.key||w.key!==careerKey())return say(DELNO.other);
+  let a='lost';try{const q=await post('/api/delete',{key:w.key,id:w.id}),j=await q.json().catch(()=>null);a=q.ok?j&&j.gone===true?'gone':'lost':q.status===429?'slow':q.status>=500?'lost':'no'}catch(e){}
+  if(a!=='gone'){if(a==='lost')$('dyes').textContent='Try again';return say(DELNO[a])}
+  /* confirmed: from here on it is done, whatever is on screen */
+  const kept=await careerGone(w.key);if(!$('prof').hidden)openGone(kept)}finally{$('dno').disabled=false}});
 addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('cardv').hidden){$('cardv').hidden=true;e.stopImmediatePropagation();return}if(e.code==='Escape'&&!$('prof').hidden){$('pclose').click();e.stopImmediatePropagation()}},true);
 
 /* ---------- loop ---------- */
