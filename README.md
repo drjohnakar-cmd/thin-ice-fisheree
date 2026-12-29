@@ -92,3 +92,11 @@ Two things are remembered. `gone` holds a one-way fingerprint of each deleted ke
 In the page: My career, Delete my career. The device forgets the key only after the server has confirmed; an unconfirmed attempt is never repeated by itself. A device that learns later that its career is gone removes the key too and starts no new career until the player asks.
 
 Tests: `node tests/delete.cjs` (server), `node tests/delete-app.cjs` (app and web page).
+
+### Privacy text
+
+One source: the block between `privacy:start` and `privacy:end` in `wwwroot/index.html`. The app shows it without a connection (How to play, My career), the server serves the same words at `/privacy`. The address comes from `THIN_ICE_CONTACT`. As long as the draft line is in the text, it says so and stays out of search engines.
+
+To do before publishing, each needs a decision or a check: how long the host keeps logs and backups, the legal name of the operator, whether an age statement is needed, the date, and the owner's approval. Then remove the draft line and the "to be checked" notes.
+
+Tests: `node tests/privacy.cjs`. It also compares the promises with the code; if a table, a time limit or an outside service changes, it fails until the text is changed too.
