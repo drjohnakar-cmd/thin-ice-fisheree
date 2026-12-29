@@ -60,7 +60,7 @@ Players can report a name or chat, and block anyone. Blocks belong to the career
 | -- | -- | -- |
 | `THIN_ICE_REVIEW_KEY` | At least 24 characters. Opens the review page at `/review` | The page does not exist; reports are stored and wait |
 | `THIN_ICE_REPORT_HOOK` | https address told that a report is waiting, at most every 10 minutes, without names or text | No notice |
-| `THIN_ICE_CONTACT` | Monitored address shown under How to play | Nothing is shown |
+| `THIN_ICE_CONTACT` | Monitored address shown under How to play, in `/privacy` and on the support page `/support` | Nothing is shown, `/support` is not found |
 
 The reviewer can replace a name, turn a player's chat off, or close the report. The first two can be undone. XP, catches and records are not touched. Settled reports are deleted after 90 days; the server checks at the start and every hour. Open reports stay until someone settles them. A notice that does not get through is tried again, and `/review` says so. **Draft, for John to decide:** who reviews, how fast (Apple expects a timely answer; 24 hours is the usual promise), and the 90 days.
 
@@ -86,7 +86,7 @@ Two things are remembered. `gone` holds a one-way fingerprint of each deleted ke
 
   The tool cannot know whether a newer log exists somewhere else: it prints the time of the newest line, which has to be the moment the server stopped. If neither the log nor the current store can be had, do not reopen the old careers.
   `THIN_ICE_DELETIONS` (`deletions:highest number`) makes the server refuse a store that knows of less. It protects against opening a raw old copy only as far as it was kept up to date.
-- How long the host itself keeps volume backups is separate from this and has to be checked with the host and stated in the privacy policy.
+- The privacy policy says that no backups of the volume are made. Before a backup or a schedule is turned on, change that sentence: the host keeps daily ones 6 days, weekly ones 27 and monthly ones 89.
 - Card pictures may stay in other people's caches for up to an hour, card pages for five minutes. Copies that others saved or posted stay.
 
 In the page: My career, Delete my career. The device forgets the key only after the server has confirmed; an unconfirmed attempt is never repeated by itself. A device that learns later that its career is gone removes the key too and starts no new career until the player asks.
