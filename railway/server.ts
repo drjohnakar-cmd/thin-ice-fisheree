@@ -454,7 +454,8 @@ const SUPPORT = !CONTACT ? "" : `<!DOCTYPE html><html lang="en"><head><meta char
 <p>Questions about Thin Ice Fisheree, or something that does not work? Write to <a href="mailto:${CONTACT}">${CONTACT}</a>. A person reads it.</p>
 <p>Helpful to know: your phone or browser, what you did and what happened. If it is about your career, tell us its nickname, but never send us your career key.</p>
 <h3>Report or block somebody</h3><p>Tap Report or block next to a chat message or on the player's career page. We aim to look at reports within 24 hours.</p>
-<h3>Delete your career</h3><p>On the title screen, open My career, then Delete my career. It is removed from our server right away and cannot be brought back.</p>
+<h3>Delete your career</h3><p>On the title screen, open My career, then Delete my career. The page shows which career it is and what will be removed. Press the second Delete my career button to confirm, or Cancel to keep everything as it is.</p>
+<p>Keep the page open until it says that your online career was deleted. From then on it cannot be brought back. If it says that no answer came back, it is not known yet whether it was deleted: check your connection and press Try again. If you closed the page in between, open My career again. It shows either your career or that it was deleted.</p>
 <h3>Your data</h3><p>What we store and for how long: <a href="/privacy">Privacy</a>.</p><p><a href="/">Thin Ice Fisheree</a></p></main></body></html>`;
 const KEYS = new Set("n c rd x l y f m w r hd lb cp sn tp oh bk ch v a pt lc rc".split(" "));
 const json = (o: any, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
