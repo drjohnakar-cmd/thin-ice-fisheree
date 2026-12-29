@@ -272,6 +272,7 @@ async function goodbye(q: Request): Promise<Response> {
   erase(pid, goneOf(p.kh)); witness(" +" + goneOf(p.kh));
   for (const id of ids) drawn.delete(id); boards.clear(); wins1 = null; winsT = 0;
   for (const m of [issues, quiet, muters, heard, runs, owed]) m.delete(pid); hits.delete("say:" + pid);
+  settled.delete(pid); for (const [k, e] of settled) if (e.includes(pid)) settled.delete(k);
   for (const a of heard.values()) for (const q of a) q.to = q.to.filter(x => x !== pid);
   /* a round still running: the two prizes go to the best of what the others caught in it. A round that has ended keeps the prizes it gave out */
   for (const r of rooms) { r.res?.delete(pid); if (r.end?.includes(pid)) r.end = ""; if (!r.all?.some((c: any) => c.pid === pid)) continue; const was = r.big; r.all = r.all.filter((c: any) => c.pid !== pid); r.big = r.rare = null; for (const c of r.all) lead(r, c); if (!r.done && r.big && r.big !== was) tell(r, { t: "big", ...r.big }); }
@@ -327,7 +328,8 @@ function command(ws: any, j: any) {
     if (!Q.byKey.get(kh)) { if (!allow("new:" + d.ip, 200, 36e5)) return; Q.add.run(id, kh, name, c, now, now); } else Q.seen.run(name, c, now, id);
     d.pid = id; d.noName = !!held.name; d.name = name; d.s.pid = id; (d.c ??= {}).pid = id; sendMe(ws);
     /* back after the round's end was announced: the result once more, and the payout as long as it has not been confirmed */
-    if (r.end && r.rd === rd) put(ws, r.end); const o = owed.get(id); if (o) { if (o.rd >= rd - 270) put(ws, o.m); else owed.delete(id); } return;
+    /* first the round this career took part in, wherever it stands now; its lake may have been cleared away or be another one */
+    const e = settled.get(id) || (r.rd === rd ? r.end : ""); if (e && setRd === rd) put(ws, e); const o = owed.get(id); if (o) { if (o.rd >= rd - 270) put(ws, o.m); else owed.delete(id); } return;
   }
   if (!d.pid) return;
   if (j.q === "paid") { if (owed.get(d.pid)?.rd === j.rd) owed.delete(d.pid); return; }
@@ -387,10 +389,12 @@ const CASH = [40, 25, 15], runs = new Map<string, [number, number]>();
 /* the bait shop's cash is kept on the player's device, so the payout has to arrive there. A line can be gone at that very moment: it stays owed until
    the page confirms it, for a day at most (about 270 rounds), and only the newest one. The page itself makes sure that it counts once. */
 const owed = new Map<string, { rd: number, m: string }>();
+/* the standings of the round just settled, for everyone who took part in it, until the podium is over */
+const settled = new Map<string, string>(); let setRd = -1;
 function sunset(r: any, rd: number) {
   r.done = true; const res = [...r.res.values()]; const at = Date.now();
   const rank = res.filter(q => q.pt > 0).sort((a, b) => b.pt - a.pt || (a.ptAt || 0) - (b.ptAt || 0)), cups = Math.min(3, Math.max(0, res.length - 1), rank.length);
-  const end = { t: "end", rd, top: rank.slice(0, 20).map((q, i) => ({ n: q.n, pid: q.pid, c: q.c, pt: q.pt, cup: i < cups })), big: r.big, rare: r.rare }; tell(r, end); r.end = JSON.stringify(end); if (!res.length) return;
+  const end = { t: "end", rd, top: rank.slice(0, 20).map((q, i) => ({ n: q.n, pid: q.pid, c: q.c, pt: q.pt, cup: i < cups })), big: r.big, rare: r.rare }; tell(r, end); r.end = JSON.stringify(end); if (setRd !== rd) { settled.clear(); setRd = rd; } for (const q of res) settled.set(q.pid, r.end); if (!res.length) return;
   const xp = new Map<string, number>(), plus = (p: string, n: number) => xp.set(p, (xp.get(p) || 0) + n);
   db.transaction(() => {
     for (const q of res) { Q.plus.run(20, q.pid); plus(q.pid, 20); }
@@ -548,6 +552,7 @@ async function route(q: Request, srv: any): Promise<any> {
 setInterval(() => {
   const { rd, T } = clock();
   try { legendTick(rd, T); } catch (e) { console.error("legend", e); }
+  if (settled.size && setRd !== rd) settled.clear();
   for (const r of rooms) {
     if (r.rd === rd && !r.done && T >= DAY + 1.2) try { sunset(r, rd); } catch (e) { console.error("sunset", e); }
     if (!r.ps.size && !waits(r)) { rooms = rooms.filter(x => x !== r); continue; }
