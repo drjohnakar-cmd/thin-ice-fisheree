@@ -297,7 +297,6 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div id="priv" hidden><div>
 <div class="lhead"><h2>Privacy</h2><button class="alt" id="pvx">Close</button></div>
 <!-- privacy:start -->
-<p class="draft"><b>Draft.</b> This text has not been approved or published yet.</p>
 <p>Thin Ice Fisheree is a game by RAKAS GAMES, the studio name of John Akar, who runs the game and is responsible for it. You can play without an account, an email address or your real name. There are no ads, we do not track you across other apps or websites, and we do not sell your information.</p>
 <h3>Who the game is for</h3>
 <p>The game is meant for people aged 13 and over. We do not ask for your age. If a child under 13 has started an online career, a parent can delete it in the game as described below, or write to us and we will help.</p>
@@ -323,7 +322,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <p>Two things remain: a one-way fingerprint of the deleted key, in the career store and the server's log, so that an old device cannot bring the career back, and the number of the last catch, so that an old link never shows someone else's fish. Neither tells who you were. Our server allows browsers and other services to keep a catch card for up to an hour. Copies that people saved or shared, or that other services made, are outside our control. We do not make backups of the career store at present. If that changes, this text will say how long they are kept.</p>
 <h3>Questions</h3>
 <p data-contact hidden>Write to <a class="pm"></a>. If you ask about your career, tell us its nickname, but never send us your career key.</p>
-<p>If this text changes, the new version appears here with its date. Date: set when published.</p>
+<p>If this text changes, the new version appears here with its date. Date: December 30, 2026.</p>
 <!-- privacy:end -->
 </div></div>
 <section class="scr solid" id="how" hidden><div>
@@ -770,7 +769,7 @@ function standings(){const t=topOf()||board().map(q=>({...q})),B=$('rl');B.textC
 const PAID='thin-ice-paid';let paidL=null;
 function prize(m){const c=Math.round(num(m.cash,0,100)),k=(NET.me?NET.me.id:'')+':'+m.rd;if(!paidL)paidL=mem(PAID).split(' ').filter(Boolean);
  if(paidL.includes(k)){NET.cmd({q:'paid',rd:m.rd});return}
- paidL=[...paidL,k].slice(-12);mem(PAID,paidL.join(' '));sv.cash+=c;save();NET.cmd({q:'paid',rd:m.rd});
+ paidL=[...paidL,k].slice(-12);mem(PAID,paidL.join(' '));sv.cash+=c;save();if(st==='brief')shop();NET.cmd({q:'paid',rd:m.rd});
  if(m.rd===round){prizeM=m;if(st==='result')prizes(m)}
  else{const cup=['Gold cup','Silver cup','Bronze cup'][m.cup-1],t=`From your last round: ${cup?cup+', ':''}+${Math.round(num(m.xp,0,999))} XP, +$${c} for the bait shop`;let n=90;const tellIt=()=>{if(st==='play')toast(t);else if(n-->0)setTimeout(tellIt,1000)};tellIt()}}
 function prizes(m){const c=Math.round(num(m.cash,0,100)),B=$('rprize');B.textContent='';B.hidden=false;const add=(t,q)=>{const e=document.createElement('span');if(q)e.className='q';e.textContent=t;B.append(e)};
@@ -1974,10 +1973,10 @@ if(APP){const e=$('studio'),[A,B]=e.children,A12='3F87FCFFEE0EE0EE0EFFEFFEFFEE0E
  const place=()=>{const d=window.devicePixelRatio||1,big=innerHeight>=760&&innerWidth<=600,n=Math.max(1,Math.floor((big?1.5:1)*d));e.style.width=80*n/d+'px';e.style.height=25*n/d+'px';e.style.transform='';const r=e.getBoundingClientRect();if(r.width)e.style.transform=`translate(${(Math.round(r.left*d)-r.left*d)/d}px,${(Math.round(r.top*d)-r.top*d)/d}px)`};
  /* the built app page starts with an unseen title (build-www.mjs). The mark takes its place in it here. Only two frames later, with name, colors,
     buttons and lettering settled, is the title shown, so the first one anyone sees is the finished one and nothing jumps. The lettering is in the app
-    and takes a moment; if it does not come, the title does not wait for it */
+    and takes a moment, and so does the safe area on a phone with a notch, 62 points on some; if one does not come, the title is shown after 0.4 s */
  const up=()=>{const s=$('title').style;if(!s.visibility)return;place();s.visibility='';setTimeout(()=>{e.className=st==='title'?'lift':'';setTimeout(()=>{e.className=''},450)},350)};
  addEventListener('resize',place);new MutationObserver(place).observe($('title'),{attributes:true,attributeFilter:['hidden']});
- e.hidden=false;e.className='down';place();setTimeout(up,400);Promise.all(['400 20px "Alfa Slab One"','500 20px Barlow','600 20px Barlow','700 20px Barlow'].map(f=>document.fonts.load(f))).catch(()=>{}).then(()=>requestAnimationFrame(()=>requestAnimationFrame(up)))}
+ e.hidden=false;e.className='down';place();setTimeout(up,400);Promise.all(['400 20px "Alfa Slab One"','500 20px Barlow','600 20px Barlow','700 20px Barlow'].map(f=>document.fonts.load(f))).catch(()=>{}).then(()=>requestAnimationFrame(function safe(){const b=getComputedStyle($('title'));if(Math.max(innerWidth,innerHeight)/Math.min(innerWidth,innerHeight)>2&&!(parseFloat(b.borderTopWidth)+parseFloat(b.borderLeftWidth))&&$('title').style.visibility)return requestAnimationFrame(safe);requestAnimationFrame(up)}))}
 $('hpriv').onclick=$('ppriv').onclick=openPriv;$('pvx').onclick=shutPriv;
 addEventListener('keydown',e=>{if($('priv').hidden)return;if(e.code==='Escape')shutPriv();e.stopImmediatePropagation()},true);
 /* ---------- deleting the career: only by pressing the button, once per press, and never again by itself ---------- */
