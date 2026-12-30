@@ -1796,15 +1796,20 @@ $('reveal').onclick=()=>{$('reveal').hidden=true};
 let cardNow=null;
 /* the picture is fetched again for the share sheet; asked for this way from the start, the stored copy may be used for both */
 if(APP)$('cimg').crossOrigin='anonymous';
-function openCard(id,m){if(!id||!NET.cards)return;const u=(NET.share||BASE)+'/c/'+id,pic=BASE+'/c/'+id+'.png';cardNow={id,u,m,pic};$('cardv').hidden=false;$('cmsg').textContent='Drawing your card...';const im=$('cimg');im.onload=()=>{$('cmsg').textContent=''};im.onerror=()=>{$('cmsg').textContent='The card could not be drawn. Try again in a moment.'};im.src=pic;
+function openCard(id,m){if(!id||!NET.cards)return;const u=(NET.share||BASE)+'/c/'+id,pic=BASE+'/c/'+id+'.png';shareOff();cardNow={id,u,m,pic};$('cardv').hidden=false;$('cmsg').textContent='Drawing your card...';const im=$('cimg');im.onload=()=>{$('cmsg').textContent=''};im.onerror=()=>{$('cmsg').textContent='The card could not be drawn. Try again in a moment.'};im.src=pic;
  const t=m&&m.s?`I landed ${SP[m.s].leg!=null?SP[m.s].n:'a '+m.w.toFixed(1)+' lb '+spoken(m.s,m.v)} in Thin Ice Fisheree`:'My catch in Thin Ice Fisheree';cardNow.t=t;$('cpost').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(t)+'&url='+encodeURIComponent(u);$('csave').href=pic;$('csave').download='thin-ice-catch-'+id+'.png';$('cshare').hidden=!APP&&!navigator.share;$('csave').hidden=!!APP;clearK()}
 const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=no;r.readAsDataURL(b)});
-let sharing=false;async function sheet(c){if(sharing)return;sharing=true;$('cshare').disabled=true;$('cmsg').textContent='';
- try{let image='';try{const q=await fetch(c.pic);if(q.ok)image=await b64(await q.blob())}catch(e){}const r=await phone('share',{image,text:c.t,url:c.u});if(cardNow===c&&r&&r.done)$('cmsg').textContent='Shared.'}catch(e){if(cardNow===c)$('cmsg').textContent='Sharing did not open here. Use Copy link instead.'}
- sharing=false;$('cshare').disabled=false}
-$('cshare').onclick=async()=>{const c=cardNow;if(APP)return sheet(c);try{let f=null;try{const q=await fetch(c.pic);if(q.ok)f=new File([await q.blob()],'thin-ice-catch.png',{type:'image/png'})}catch(e){}if(f&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],text:c.t+' '+c.u});else await navigator.share({text:c.t,url:c.u})}catch(e){if(e.name!=='AbortError')$('cmsg').textContent='Sharing did not open here. Use Copy link instead.'}};
-$('clink').onclick=()=>copyText(cardNow.u).then(()=>{$('cmsg').textContent='Link copied. The card shows up when you paste it in a post.'},()=>{$('cmsg').textContent=cardNow.u});
-$('cclose').onclick=()=>{$('cardv').hidden=true};
+/* sharing belongs to the card it was pressed on. The picture is fetched first, which can take a while: closing the card or opening another one before
+   the share sheet is asked for calls it off, and the next card can be shared at once */
+let share=null;const shareOff=()=>{if(share&&!share.up){share.stop.abort();share=null;$('cshare').disabled=false}},shutCard=()=>{shareOff();$('cardv').hidden=true};
+$('cshare').onclick=async()=>{const c=cardNow;if(share||!c)return;const me=share={up:false,stop:new AbortController()},say=t=>{if(share===me&&cardNow===c)$('cmsg').textContent=t};$('cshare').disabled=true;say('');
+ try{let pic=null;try{const q=await fetch(c.pic,{signal:me.stop.signal});if(q.ok)pic=await q.blob()}catch(e){}
+  if(APP){const image=pic?await b64(pic).catch(()=>''):'';if(share!==me)return;me.up=true;const r=await phone('share',{image,text:c.t,url:c.u});if(r&&r.done)say('Shared.')}
+  else{if(share!==me)return;me.up=true;const f=pic&&new File([pic],'thin-ice-catch.png',{type:'image/png'});if(f&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],text:c.t+' '+c.u});else await navigator.share({text:c.t,url:c.u})}
+ }catch(e){if(e.name!=='AbortError')say('Sharing did not open here. Use Copy link instead.')}
+ finally{if(share===me){share=null;$('cshare').disabled=false}}};
+$('clink').onclick=()=>{const c=cardNow,say=t=>{if(cardNow===c)$('cmsg').textContent=t};copyText(c.u).then(()=>say('Link copied. The card shows up when you paste it in a post.'),()=>say(c.u))};
+$('cclose').onclick=shutCard;
 const LIVE='https://thin-ice-fisheree-production.up.railway.app/';
 let profN=0;
 async function openProf(id){const n=++profN;
@@ -1992,7 +1997,7 @@ $('dyes').onclick=()=>keyTurnOf(async live=>{const w=delW,no=k=>{const t=DELNO[k
   if(a!=='gone'){if(a!=='lost')delUnk=before;if(delUnk===w.key)$('dyes').textContent='Try again';if(delW===w)no(a);return}
   /* confirmed: from here on it is done, whatever is on screen */
   delUnk='';const kept=await careerGone(w.key);if(!$('prof').hidden)openGone(kept)}finally{delSent=false;delLast=performance.now();$('dno').disabled=false}});
-addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('cardv').hidden){$('cardv').hidden=true;e.stopImmediatePropagation();return}if(e.code==='Escape'&&!$('prof').hidden){$('pclose').click();e.stopImmediatePropagation()}},true);
+addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('cardv').hidden){shutCard();e.stopImmediatePropagation();return}if(e.code==='Escape'&&!$('prof').hidden){$('pclose').click();e.stopImmediatePropagation()}},true);
 
 /* ---------- loop ---------- */
 function step(dt){
