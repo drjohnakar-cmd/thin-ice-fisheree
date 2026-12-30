@@ -148,7 +148,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #pad #bc.go1{background:linear-gradient(90deg,#2f7d4f var(--p,0%),#0b1a2eee var(--p,0%));border-color:#8fe07a}
 #board .pts,.podium b{font-family:var(--slab);font-weight:400}
 #map{position:fixed;inset:0;background:#0b1a2ef5;padding:14px max(14px,3vw);display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;z-index:3}
-#map canvas{width:100%;height:100%;display:block;touch-action:none}
+/* laid over its row: Safari takes a canvas with height:100% in such a row for taller than the row, over the line below */
+#mapw{position:relative;min-height:0}#map canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none}
 #map h2{font-size:clamp(24px,4vw,36px)}#map .row button{padding:10px 14px;font-size:15px}
 .lk{display:grid;gap:8px}.lk button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;text-align:left;background:#1d3754;border-radius:8px;padding:13px 16px}
 .lk button span{font-weight:500;font-size:15px}.lk button b{font:400 21px/1.2 var(--slab)}.lk .ld{grid-column:1/-1}.lk .lw{grid-column:1/-1;color:#ffcf6e}.lk .lw:empty{display:none}.lk button em{font-style:normal;color:#ffb27d}
@@ -230,7 +231,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 </div></section>
 <div id="map" hidden>
   <div class="row" style="justify-content:space-between"><h2 id="mapn"></h2><button class="alt" id="bmc">Close map</button></div>
-  <canvas id="mapc"></canvas>
+  <div id="mapw"><canvas id="mapc"></canvas></div>
   <div class="row" id="says"></div>
 </div>
 <div id="reveal" hidden><canvas></canvas><h3></h3><p></p><div class="tags"></div><p class="tale"></p><div class="row" style="justify-content:center;margin-top:12px"><button class="go" id="rcard" hidden>Catch card</button><button class="alt" id="rclose">Close</button></div></div>
@@ -1971,11 +1972,12 @@ if(APP){const e=$('studio'),[A,B]=e.children,A12='3F87FCFFEE0EE0EE0EFFEFFEFFEE0E
   [8,21,20,'7EC0CEC67E'],[8,34,20,'7CC6FEC6C6'],[8,46,20,'C3E7FFDBC3'],[8,59,20,'FEC0FCC0FE'],[8,71,20,'7EC07C06FC']])put(A,w,x,y,t,I);
  put(B,16,0,0,'1FE01FE01FF81FFE1FFE','#FF7625');
  const place=()=>{const d=window.devicePixelRatio||1,big=innerHeight>=760&&innerWidth<=600,n=Math.max(1,Math.floor((big?1.5:1)*d));e.style.width=80*n/d+'px';e.style.height=25*n/d+'px';e.style.transform='';const r=e.getBoundingClientRect();if(r.width)e.style.transform=`translate(${(Math.round(r.left*d)-r.left*d)/d}px,${(Math.round(r.top*d)-r.top*d)/d}px)`};
- /* a rule in the app's head (build-www.mjs) keeps the title unseen while the mark is hidden, so the first title anyone sees is the finished one: name, colors, buttons and lettering in
-    place, nothing jumps. The lettering is in the app and takes a moment; if it does not come, the title does not wait for it */
- const up=()=>{if(!e.hidden)return;e.hidden=false;place();e.className='down';setTimeout(()=>{e.className=st==='title'?'lift':'';setTimeout(()=>{e.className=''},450)},350)};
+ /* the built app page starts with an unseen title (build-www.mjs). The mark takes its place in it here. Only two frames later, with name, colors,
+    buttons and lettering settled, is the title shown, so the first one anyone sees is the finished one and nothing jumps. The lettering is in the app
+    and takes a moment; if it does not come, the title does not wait for it */
+ const up=()=>{const s=$('title').style;if(!s.visibility)return;place();s.visibility='';setTimeout(()=>{e.className=st==='title'?'lift':'';setTimeout(()=>{e.className=''},450)},350)};
  addEventListener('resize',place);new MutationObserver(place).observe($('title'),{attributes:true,attributeFilter:['hidden']});
- setTimeout(up,400);Promise.all(['400 20px "Alfa Slab One"','500 20px Barlow','600 20px Barlow','700 20px Barlow'].map(f=>document.fonts.load(f))).then(up,up)}
+ e.hidden=false;e.className='down';place();setTimeout(up,400);Promise.all(['400 20px "Alfa Slab One"','500 20px Barlow','600 20px Barlow','700 20px Barlow'].map(f=>document.fonts.load(f))).catch(()=>{}).then(()=>requestAnimationFrame(()=>requestAnimationFrame(up)))}
 $('hpriv').onclick=$('ppriv').onclick=openPriv;$('pvx').onclick=shutPriv;
 addEventListener('keydown',e=>{if($('priv').hidden)return;if(e.code==='Escape')shutPriv();e.stopImmediatePropagation()},true);
 /* ---------- deleting the career: only by pressing the button, once per press, and never again by itself ---------- */
